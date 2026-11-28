@@ -193,7 +193,7 @@
             ]}
             onchange={(v) => (v === "random" ? shuffle() : toggleFav(v === "favorites"))}
           >
-            {#snippet trigger(cur)}<span>{cur}</span><Icon name="chevron-down" size={16} />{/snippet}
+            {#snippet trigger(cur)}<Icon name={filterValue === "random" ? "rotate-ccw" : filterValue === "favorites" ? "heart" : "grid"} size={16} /><span>{cur}</span><Icon name="chevron-down" size={16} />{/snippet}
           </DropdownMenu>
         </div>
       </div>

@@ -111,7 +111,7 @@
           onclick={() => scrollBy(-1)}><Icon name="chevron-left" size={20} /></button
         >
         <div
-          class="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex min-w-0 snap-x snap-proximity items-start gap-2 overflow-x-auto py-1 *:shrink-0 *:grow-0 *:basis-[var(--tw)] *:snap-start"
+          class="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex min-w-0 snap-x snap-proximity items-start gap-2 overflow-x-auto py-1 *:[content-visibility:visible]! *:shrink-0 *:grow-0 *:basis-[var(--tw)] *:snap-start"
           bind:this={strip}
           onscroll={updateMetrics}
         >

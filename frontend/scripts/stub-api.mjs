@@ -69,11 +69,53 @@ function mergedRow(mode, have, call) {
   };
 }
 
+// Library fixtures (T-445): deterministic items for Library strips and See-all. Flat placeholder thumbs.
+// Set with /__library?mode=ok|empty|error|loading; the default is ok.
+const LIB = {
+  "/api/library/stash/images": ["image", "#4f8cff", 150],
+  "/api/library/stash/videos": ["video", "#d9a441", 90],
+  "/api/library/stump/series": ["series", "#3fb97f", 60],
+  "/api/library/stump/books": ["book", "#e0568a", 80],
+};
+const libThumb = (color, label, w, h) =>
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${color}" opacity="0.35"/><text x="${w / 2}" y="${h / 2}" font-size="40" text-anchor="middle" fill="#888">${label}</text></svg>`,
+  );
+function libItem(kind, color, n) {
+  const sq = kind === "video" ? [640, 360] : kind === "image" ? (n % 3 === 0 ? [300, 400] : [400, 300]) : [300, 450];
+  return {
+    kind,
+    id: `${kind}-${n}`,
+    title: `${kind[0].toUpperCase()}${kind.slice(1)} ${n}`,
+    thumb_url: libThumb(color, `${kind[0].toUpperCase()}${n}`, sq[0], sq[1]),
+    rating: n % 4 === 0 ? 4 : n % 5 === 0 ? 5 : null,
+    favorite: n % 7 === 0,
+    tags: ["alpha", "beta"],
+    width: sq[0],
+    height: sq[1],
+    duration_s: kind === "video" ? 60 + n * 13 : null,
+    preview_url: null,
+    studio: null,
+    date: null,
+    size_bytes: 1000000 + n,
+    file_name: `${kind}-${n}`,
+    gif_url: null,
+    page_count: kind === "book" || kind === "series" ? 20 + n : null,
+    read_page: null,
+    book_count: kind === "series" ? 3 + (n % 5) : null,
+    read_count: kind === "series" ? n % 3 : null,
+    blur: null,
+    added_at: new Date(Date.UTC(2026, 0, 1) + n * 86400e3).toISOString(),
+  };
+}
+
 export function createStub() {
   let key = { ...OFF };
   let failing = false;
   let mergedMode = "ok";
   let mergedCalls = 0;
+  let libMode = "ok";
   return http.createServer((req, res) => {
     const url = new URL(req.url, "http://stub");
     let body = "";
@@ -95,6 +137,23 @@ export function createStub() {
         mergedMode = url.searchParams.get("mode") ?? "ok";
         mergedCalls = 0;
         return send(200, { mode: mergedMode });
+      }
+      if (url.pathname === "/__library") {
+        libMode = url.searchParams.get("mode") ?? "ok";
+        return send(200, { mode: libMode });
+      }
+      if (LIB[url.pathname] && req.method === "GET") {
+        if (libMode === "loading") return; // never answers: the loading frame
+        if (libMode === "error") return send(500, { detail: "stub error" });
+        const [kind, color, total] = LIB[url.pathname];
+        const size = Number(url.searchParams.get("page_size") ?? "40");
+        const page = Number(url.searchParams.get("page") ?? "1");
+        const all = libMode === "empty" ? 0 : url.searchParams.get("favorite") === "true" ? Math.floor(total / 7) : total;
+        const fav = url.searchParams.get("favorite") === "true";
+        const items = [];
+        for (let i = (page - 1) * size; i < Math.min(all, page * size); i++) items.push(libItem(kind, color, fav ? (i + 1) * 7 : i + 1));
+        const pages = Math.max(1, Math.ceil(all / size));
+        return send(200, { items, page, page_size: size, total: all, pages, next_page: page < pages ? page + 1 : null, seed: null });
       }
       if (url.pathname === "/api/discover/merged") {
         if (mergedMode === "loading") return; // never answers: the loading frame

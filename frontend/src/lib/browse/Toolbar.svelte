@@ -95,8 +95,8 @@
     {/if}
   {/if}
   {#if favorites}
-    <Button variant="pill" size="icon" aria-label="Favorites" aria-pressed={favorite} onclick={onfavorite}>
-      <Icon name={favorite ? "heart-filled" : "heart"} />
+    <Button variant="pill" size={phone ? "icon" : "default"} class={phone ? "" : "px-4"} aria-label="Favorites" aria-pressed={favorite} onclick={onfavorite}>
+      <Icon name={favorite ? "heart-filled" : "heart"} size={phone ? undefined : 16} />{#if !phone}Favorites{/if}
     </Button>
   {/if}
   {#if canReset}

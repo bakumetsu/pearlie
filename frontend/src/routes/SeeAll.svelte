@@ -598,21 +598,23 @@
   {#if shell}
     <header class={"sticky top-12 z-10 bg-background py-3 transition-transform duration-200 motion-reduce:transition-none " + (barHidden ? "-translate-y-full" : "")} bind:this={headerEl} onfocusin={() => (barHidden = false)}>
       <div class="flex items-center gap-3">
-        <IconButton class="hidden lg:inline-flex" icon="arrow-left" label="Back" onclick={() => history.back()} />
+        <IconButton class="hidden lg:inline-flex" variant="outline" icon="arrow-left" label="Back" onclick={() => history.back()} />
         <h2 class="m-0 text-xl font-bold"><span class="hidden lg:inline">{title}</span>{#if grid.total != null}<span class="font-normal text-muted-foreground lg:ml-2">{grid.total}</span>{/if}</h2>
         {#if !isLibrary && grid.total == null && grid.status === "done" && grid.items.length > 0}<span class="ml-auto text-sm text-muted-foreground" data-testid="shown">{grid.items.length} shown</span>{/if}
       </div>
 
       <div class="mt-3 flex flex-col gap-2">
         {#if caps?.search !== false && !merged}
-          <SeeAllSearch value={q} web={!isLibrary} onsubmit={setQuery} />
+          <div class="lg:max-w-[560px]"><SeeAllSearch value={q} web={!isLibrary} onsubmit={setQuery} /></div>
         {/if}
         <div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
         {#if !merged}<Toolbar sort={sortValue} {rating} sorts={sortOptions} ratings={isLibrary ? [] : ratingOptions} {orderBlocked} favorites={favoritesAvail} {favorite} {canReset} onapply={onToolbar} onfavorite={onFavToggle} onreset={onReset} />{/if}
-      {#if viewSettings.ready}
-        <ViewBar zoomOnly={merged} modes={vs.modes as Mode[]} mode={vs.mode as Mode} perPage={vs.per_page} zoom={vs.zoom} options={vs.per_page_options} max={vs.per_page_max} onmode={onMode} onperpage={onPerPage} onzoom={onZoom} onzoompreview={onZoomPreview} />
-      {/if}
       {#if isLibrary}<SelectBar onchanged={() => void grid.goTo(grid.page)} />{/if}
+      {#if viewSettings.ready}
+        <div class="ml-auto flex items-center gap-2">
+        <ViewBar zoomOnly={merged} modes={vs.modes as Mode[]} mode={vs.mode as Mode} perPage={vs.per_page} zoom={vs.zoom} options={vs.per_page_options} max={vs.per_page_max} onmode={onMode} onperpage={onPerPage} onzoom={onZoom} onzoompreview={onZoomPreview} />
+        </div>
+      {/if}
         </div>
       </div>
     </header>
