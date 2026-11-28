@@ -83,7 +83,7 @@ const libThumb = (color, label, w, h) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${color}" opacity="0.35"/><text x="${w / 2}" y="${h / 2}" font-size="40" text-anchor="middle" fill="#888">${label}</text></svg>`,
   );
 function libItem(kind, color, n) {
-  const sq = kind === "video" ? [640, 360] : kind === "image" ? (n % 3 === 0 ? [300, 400] : [400, 300]) : [300, 450];
+  const sq = kind === "video" ? [640, 360] : kind === "image" ? (n % 3 === 0 ? [300, 450] : [450, 300]) : [300, 450];
   return {
     kind,
     id: `${kind}-${n}`,
