@@ -376,7 +376,7 @@
           </aside>
           <div class="pane min-w-0">
             {#if isSearching}
-              <h1 bind:this={h1El} tabindex="-1" class="mb-3 text-xl font-semibold outline-none">Search results</h1>
+              <h1 bind:this={h1El} tabindex="-1" class="mb-3 text-xl font-semibold !outline-none">Search results</h1>
               {#if searchResults.length === 0}
                 <p class="text-sm text-muted-foreground" role="status">Nothing found</p>
               {:else}
@@ -392,7 +392,7 @@
                 </div>
               {/if}
             {:else}
-              <h1 bind:this={h1El} tabindex="-1" class="mb-3 text-xl font-semibold outline-none">{activeSection.title}</h1>
+              <h1 bind:this={h1El} tabindex="-1" class="mb-3 text-xl font-semibold !outline-none">{activeSection.title}</h1>
               <div class="opts-alias">
                 {@render shellSection()}
               </div>

@@ -316,6 +316,32 @@
   color: var(--primary-foreground);
   font-weight: 600;
 }
+.opts-shell .opts-alias .card .row.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+/* Scoped old cards pad their own rows by 16px (old cards have no padding): the shell card pads once. */
+.opts-shell .opts-alias .card .shead,
+.opts-shell .opts-alias .card .srow,
+.opts-shell .opts-alias .card .delay-line {
+  margin-left: 0;
+  margin-right: 0;
+}
+.opts-shell .opts-alias .card .delay-title {
+  padding: 16px 0 2px;
+}
+.opts-shell .opts-alias .card .delay-name {
+  padding-left: 0;
+}
+.opts-shell .opts-alias .card .head {
+  padding-right: 0;
+}
+.opts-shell .opts-alias .card .btn.pri {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
 .opts-shell .opts-alias .slider {
   width: 200px;
 }
