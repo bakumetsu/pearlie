@@ -11,7 +11,7 @@
   import { gridFor } from "../lib/stores/shared.svelte";
   import { sfw } from "../lib/stores/sfw.svelte";
   import Icon from "../lib/components/Icon.svelte";
-  import { shellEnabled } from "../lib/shell/nav";
+  import { shellEnabled, setSeeAllTitle } from "../lib/shell/nav";
   import Button from "../lib/ui/Button.svelte";
   import IconButton from "../lib/ui/IconButton.svelte";
   import { toasts } from "../lib/stores/toasts.svelte";
@@ -104,6 +104,12 @@
       case "merged": return "Latest from your sites";
       default: return source || "Results";
     }
+  });
+
+  $effect(() => {
+    if (!shellEnabled()) return;
+    setSeeAllTitle(title);
+    return () => setSeeAllTitle("");
   });
 
   const grid = $derived(gridFor(kind));

@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { createRawSnippet } from "svelte";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/svelte";
 import AppShell from "./AppShell.svelte";
-import { isActive, hidesBars, isDeep, titleFor, shellEnabled, TABS } from "./nav";
+import { isActive, hidesBars, isDeep, titleFor, shellEnabled, setSeeAllTitle, TABS } from "./nav";
 import { undoToast } from "$lib/ui/undoToast";
 import { toasts } from "$lib/stores/toasts.svelte";
 import { sfw } from "$lib/stores/sfw.svelte";
@@ -108,5 +108,17 @@ describe("ToastRegion", () => {
     expect(region.textContent).toMatch(/^gone/);
     expect(region.querySelectorAll("span.min-w-0").length).toBe(3);
     expect(region.textContent).not.toContain("+");
+  });
+});
+
+describe("See-all phone title", () => {
+  it("shows the page title on seeall and library_* routes, falls back when unset", () => {
+    expect(titleFor("library_images")).toBe("Library");
+    setSeeAllTitle("Images");
+    expect(titleFor("library_images")).toBe("Images");
+    expect(titleFor("seeall")).toBe("Images");
+    expect(titleFor("queue")).toBe("Queue");
+    setSeeAllTitle("");
+    expect(titleFor("seeall")).toBe("See all");
   });
 });
