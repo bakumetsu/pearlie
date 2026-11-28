@@ -4,6 +4,8 @@
 	import { BACKDROP_DEFAULTS } from "./backdrop";
 	import { options } from "../stores/options.svelte";
 	import type { OptionsStore } from "../stores/options.svelte";
+	import { shellEnabled } from "../shell/nav";
+	import UiSlider from "../ui/Slider.svelte";
 
 	let { store = options }: { store?: OptionsStore } = $props();
 
@@ -56,16 +58,28 @@
 			<span class="row-hint">Blurred copy behind the image. 0 = plain dark.</span>
 		</div>
 		<div class="slider">
-			<input
-				id="backdrop-strength"
-				type="range"
-				min={0}
-				max={100}
-				step={1}
-				aria-label="Backdrop strength"
-				value={strength}
-				oninput={onStrengthInput}
-			/>
+			{#if shellEnabled()}
+				<UiSlider
+					id="backdrop-strength"
+					min={0}
+					max={100}
+					step={1}
+					aria-label="Backdrop strength"
+					value={strength}
+					oninput={onStrengthInput}
+				/>
+			{:else}
+				<input
+					id="backdrop-strength"
+					type="range"
+					min={0}
+					max={100}
+					step={1}
+					aria-label="Backdrop strength"
+					value={strength}
+					oninput={onStrengthInput}
+				/>
+			{/if}
 			<span class="row-value">{strength}</span>
 		</div>
 	</div>
