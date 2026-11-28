@@ -247,8 +247,7 @@
 		escapeCloses={dialog === "pick"}
 	>
 		{#snippet icon()}{#if dialog === "shown" && created}<Icon name="shield" size={18} />{/if}{/snippet}
-		{#snippet children()}
-			{#if dialog === "shown" && created}
+					{#if dialog === "shown" && created}
 				<p class="text-muted-foreground" aria-live="polite">{created.expires_at ? `Expires ${rel(created.expires_at, true)}.` : "It never expires."}</p>
 				<div class="mt-3 flex items-center gap-2">
 					<div
@@ -277,7 +276,7 @@
 					{/each}
 				</div>
 			{/if}
-		{/snippet}
+		
 		{#snippet actions()}
 			{#if dialog === "shown" && created}
 				<button class={buttonVariants()} onclick={closeDialog}>Done</button>

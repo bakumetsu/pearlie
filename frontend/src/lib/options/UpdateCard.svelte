@@ -253,8 +253,7 @@
 		destructive={restoring}
 		onconfirm={runSheet}
 	>
-		{#snippet children()}
-			<div class="flex flex-col gap-2">
+					<div class="flex flex-col gap-2">
 				{#if jobs > 0}
 					<p class="text-destructive">{plural(jobs)}. They go back to the queue and restart from the beginning.</p>
 				{/if}
@@ -270,7 +269,7 @@
 					{/if}
 				{/if}
 			</div>
-		{/snippet}
+		
 	</UiAlertDialog>
 {:else}
 {#if confirming}
