@@ -17,5 +17,5 @@
   {@render thumb()}
   <div class="flex min-w-0 flex-col gap-1">{@render children()}</div>
   {@render cells?.()}
-  <div class="flex items-center gap-1">{@render actions?.()}</div>
+  <div class="flex items-center justify-end gap-1">{@render actions?.()}</div>
 </li>
