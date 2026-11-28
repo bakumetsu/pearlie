@@ -9,7 +9,7 @@
   import { options } from "../stores/options.svelte";
   import { selection } from "../library/selection.svelte";
 
-  let { item, href, onnavigate, saveState = "idle", savedHref, onsave, onopen, onopenitem, variant = "grid", aspect, onaspect, landscape = false, selectable = false, revealed: revealedProp = false, onreveal, badge }: {
+  let { item, href, onnavigate, saveState = "idle", savedHref, onsave, onopen, onopenitem, variant = "grid", aspect, onaspect, landscape = false, selectable = false, revealed: revealedProp = false, onreveal, badge, rowRatio }: {
     item: LibraryItem | WebItem;
     href?: string;
     onnavigate?: (e: MouseEvent) => void;
@@ -23,6 +23,8 @@
     // Reports the real picture shape when it differs from `aspect` by more than 3 %.
     onaspect?: (aspect: number) => void;
     landscape?: boolean;
+    /** Library strip (flag on): one thumb ratio per row kind, so tiles in a row are even. */
+    rowRatio?: string;
     // Shows the select circle and lets a click toggle in select mode; only where a SelectBar exists.
     selectable?: boolean;
     // A grid that unmounts tiles keeps the reveal for them: it passes the state and hears the change.
@@ -166,6 +168,7 @@
 
   const aspectRatio = $derived.by(() => {
     if (variant === "list") return "1 / 1";
+    if (rowRatio && !isWeb) return rowRatio;
     if (landscape && !isWeb && (item as LibraryItem).kind === "video") return "16 / 9";
     if (variant === "wall" || variant === "masonry") {
       if (aspect != null && Number.isFinite(aspect) && aspect > 0) return `${aspect}`;
@@ -431,6 +434,19 @@
     text-overflow: ellipsis;
     margin-top: var(--s-1);
     color: var(--text);
+  }
+  /* Flag on (D-50): the screen sits under .ui-root. A pick shows the filled check badge only; the site
+     badge ring is drawn above the icon (inset shadow on the badge itself is hidden by its content). */
+  :global(.ui-root) .tile.picked .media {
+    outline: none;
+  }
+  :global(.ui-root) .site-badge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--accent);
+    pointer-events: none;
   }
   /* Web tile */
   .web .media {

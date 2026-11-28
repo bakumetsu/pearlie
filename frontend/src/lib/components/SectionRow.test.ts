@@ -57,4 +57,11 @@ describe("SectionRow", () => {
     expect(source.slice(start, start + 80)).toContain(".arrow");
     expect(source.slice(start, start + 120)).toContain("display: none");
   });
+
+  it("flag-on strip: N whole tiles plus half a tile from container queries", () => {
+    for (const [min, n] of [[304, 2], [512, 3], [720, 4], [1136, 6], [1760, 9]]) {
+      expect(source).toContain(`@min-[${min}px]:[--cols:${n}]`);
+    }
+    expect(source).toContain("calc((100cqw - var(--cols) * 8px) / (var(--cols) + 0.5))");
+  });
 });
