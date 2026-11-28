@@ -53,7 +53,7 @@
 
 {#if shell}
   <div class="ui-root @container min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
-    <div class="flex min-w-0 flex-col gap-4 px-4 py-4 lg:py-6">
+    <div class="mx-auto flex w-full max-w-[960px] min-w-0 flex-col gap-4 px-4 py-4 lg:py-6">
       <h1 tabindex="-1" bind:this={h1} class="text-xl font-semibold outline-none max-lg:sr-only">Queue</h1>
 
       {#if jobs.offline}
@@ -184,7 +184,7 @@
       {/if}
     </span>
     <span class="flex items-center gap-1 truncate text-[13px] text-muted-foreground">
-      {#if job.source}<SiteMark id={job.source} name={job.source} size={16} class="@[640px]:hidden" />{/if}
+      {#if job.source}<SiteMark id={job.source} name={job.source} size={16} />{/if}
       <span class="capitalize @[640px]:hidden">{job.source ?? ""}</span> → {job.target === "stash" ? "Stash" : "Stump"}
     </span>
     <Badge variant={badgeVariant(job.state)} class={job.state === "skipped" ? "w-fit bg-muted text-muted-foreground" : "w-fit"}>
