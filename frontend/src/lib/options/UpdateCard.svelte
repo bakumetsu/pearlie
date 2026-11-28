@@ -3,7 +3,7 @@
 	import { getApi } from "../api/client";
 	import { createUpdate } from "../stores/update.svelte";
 	import Icon from "../components/Icon.svelte";
-	import Switch from "../components/Switch.svelte";
+	import Switch from "./OptSwitch.svelte";
 	import ChangeGroups from "./ChangeGroups.svelte";
 
 	const update = createUpdate(getApi());

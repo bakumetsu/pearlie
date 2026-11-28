@@ -1,4 +1,4 @@
-import { DEFAULT_THEME_ID, THEMES, findTheme, type Theme } from "./themes";
+import { DEFAULT_THEME_ID, SHIPPED_THEMES, findTheme, type Theme } from "./themes";
 
 export const THEME_KEY = "pearlie.theme";
 
@@ -42,7 +42,7 @@ export function createTheme(
     get current(): Theme {
       return current;
     },
-    list: THEMES,
+    list: SHIPPED_THEMES,
     set(id: string): void {
       apply(findTheme(id));
       try {

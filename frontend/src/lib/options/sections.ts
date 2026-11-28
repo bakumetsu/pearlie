@@ -286,6 +286,21 @@ export const SECTIONS: Section[] = [
   },
 ]
 
+/**
+ * Sections for the D-07 look (flag on): General holds the theme list instead of the
+ * "Coming later" stub, and the Video player placeholder card is hidden.
+ */
+export const SHELL_SECTIONS: Section[] = SECTIONS.map((s) => {
+  if (s.id === 'general') {
+    return {
+      ...s,
+      later: false,
+      cards: [{ title: 'Theme', rows: [{ label: 'Theme', hint: 'Saved in this browser only.' }] }],
+    }
+  }
+  return { ...s, cards: s.cards.filter((c) => c.title !== 'Video player') }
+})
+
 export interface SearchHit {
   section: Section
   count: number
@@ -304,11 +319,11 @@ export function rowMatches(row: OptionRow, q: string): boolean {
  * row label, or row hint.  Empty / whitespace-only query returns every
  * section with `count: 0` (sentinel meaning "no filter applied").
  */
-export function searchSections(query: string): SearchHit[] {
+export function searchSections(query: string, sections: Section[] = SECTIONS): SearchHit[] {
   const q = query.trim().toLowerCase()
 
   if (q === '') {
-    return SECTIONS.map((section) => ({
+    return sections.map((section) => ({
       section,
       count: 0,
       cards: section.cards,
@@ -317,7 +332,7 @@ export function searchSections(query: string): SearchHit[] {
 
   const results: SearchHit[] = []
 
-  for (const section of SECTIONS) {
+  for (const section of sections) {
     let count = 0
     const matchedCards: OptionCard[] = []
 

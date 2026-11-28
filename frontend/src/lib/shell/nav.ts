@@ -1,3 +1,4 @@
+import { createSubscriber } from "svelte/reactivity";
 import type { IconName } from "$lib/components/Icon.svelte";
 
 /** Same six tabs, names and paths as Nav.svelte:13-20. */
@@ -21,8 +22,29 @@ export function hidesBars(current: string): boolean {
   return current === "read" || current === "read-web";
 }
 
+// /options/<id> on a phone is a page below the Options list. The route name stays "options",
+// so Options.svelte reports it here and the top bar re-reads isDeep() when it changes.
+let optionsDeep = false;
+let notifyOptionsDeep: (() => void) | undefined;
+const watchOptionsDeep = createSubscriber((update) => {
+  notifyOptionsDeep = update;
+  return () => {
+    notifyOptionsDeep = undefined;
+  };
+});
+
+export function setOptionsDeep(deep: boolean): void {
+  if (deep === optionsDeep) return;
+  optionsDeep = deep;
+  notifyOptionsDeep?.();
+}
+
 /** Pages below a tab: the phone top bar shows a back arrow. */
 export function isDeep(current: string): boolean {
+  if (current === "options") {
+    watchOptionsDeep();
+    return optionsDeep;
+  }
   return current === "item" || current === "seeall" || current === "web-book" || current.startsWith("library_");
 }
 

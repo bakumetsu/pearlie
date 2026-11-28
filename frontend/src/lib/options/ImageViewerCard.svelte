@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Switch from "../components/Switch.svelte";
+	import Switch from "./OptSwitch.svelte";
 	import Backdrop from "../components/Backdrop.svelte";
 	import { BACKDROP_DEFAULTS } from "./backdrop";
 	import { options } from "../stores/options.svelte";

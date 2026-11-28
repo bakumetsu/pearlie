@@ -4,7 +4,7 @@
 	import type { LogFileInfo, LogLevel, LogLine } from "../api/client";
 	import Icon from "../components/Icon.svelte";
 	import type { IconName } from "../components/Icon.svelte";
-	import Switch from "../components/Switch.svelte";
+	import Switch from "./OptSwitch.svelte";
 	import { toasts } from "../stores/toasts.svelte";
 
 	const api = getApi();
