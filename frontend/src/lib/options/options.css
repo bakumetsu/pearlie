@@ -334,6 +334,11 @@
 .opts-shell .opts-alias .card .delay-name {
   padding-left: 0;
 }
+/* D-49: "No key" is a problem state, danger tone. */
+.opts-shell .opts-alias .card .pill.nokey {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
 .opts-shell .opts-alias .card .head {
   padding-right: 0;
 }

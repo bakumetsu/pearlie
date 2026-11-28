@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import ThemeCard from "./ThemeCard.svelte";
 import { SHELL_SECTIONS } from "./sections";
-import { isDeep, setOptionsDeep } from "../shell/nav";
+import { isDeep, setOptionsDeep, titleFor } from "../shell/nav";
 
 describe("ThemeCard", () => {
   it("lists Dark only, selected, with the browser-only copy", () => {
@@ -31,7 +31,11 @@ describe("options deep page", () => {
     setOptionsDeep(true);
     expect(isDeep("options")).toBe(true);
     expect(isDeep("queue")).toBe(false);
+    expect(titleFor("options")).toBe("Options");
+    setOptionsDeep(true, "Update");
+    expect(titleFor("options")).toBe("Update");
     setOptionsDeep(false);
+    expect(titleFor("options")).toBe("Options");
     expect(isDeep("options")).toBe(false);
   });
 });

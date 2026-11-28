@@ -33,9 +33,13 @@ const watchOptionsDeep = createSubscriber((update) => {
   };
 });
 
-export function setOptionsDeep(deep: boolean): void {
-  if (deep === optionsDeep) return;
+let optionsTitle = "";
+
+/** `title` is the section label shown in the top bar next to the back arrow. */
+export function setOptionsDeep(deep: boolean, title = ""): void {
+  if (deep === optionsDeep && title === optionsTitle) return;
   optionsDeep = deep;
+  optionsTitle = deep ? title : "";
   notifyOptionsDeep?.();
 }
 
@@ -49,6 +53,10 @@ export function isDeep(current: string): boolean {
 }
 
 export function titleFor(current: string): string {
+  if (current === "options") {
+    watchOptionsDeep();
+    if (optionsDeep && optionsTitle) return optionsTitle;
+  }
   const tab = TABS.find((t) => isActive(t.name, current));
   if (tab) return tab.label;
   if (current === "item") return "Item";

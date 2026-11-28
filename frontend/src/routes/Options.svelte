@@ -211,7 +211,7 @@
   // Phone: /options/<id> is one level below the list; the top bar shows the back arrow.
   $effect(() => {
     if (!shell) return;
-    setOptionsDeep(isPhone && !!match.params.section);
+    setOptionsDeep(isPhone && !!match.params.section, activeSection.title);
     return () => setOptionsDeep(false);
   });
 
