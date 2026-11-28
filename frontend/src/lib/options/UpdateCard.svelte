@@ -3,8 +3,11 @@
 	import { getApi } from "../api/client";
 	import { createUpdate } from "../stores/update.svelte";
 	import Icon from "../components/Icon.svelte";
-	import Switch from "../components/Switch.svelte";
+	import Switch from "./OptSwitch.svelte";
 	import ChangeGroups from "./ChangeGroups.svelte";
+	import { shellEnabled } from "../shell/nav";
+	import UiAlertDialog from "../ui/AlertDialog.svelte";
+	import UiCheckbox from "../ui/Checkbox.svelte";
 
 	const update = createUpdate(getApi());
 	onMount(() => {
@@ -233,6 +236,42 @@
 {/if}
 
 <svelte:window onkeydown={(e) => { if ((confirming || sheet) && e.key === "Escape") closeSheets(); }} />
+{#if shellEnabled()}
+	{@const heading = sheet === "restart" ? "Restart server" : `Roll back to ${rb?.version ?? ""}`}
+	{@const restoring = sheet === "rollback" && askRestore && restoreDb}
+	<UiAlertDialog
+		bind:open={() => confirming, (v) => { if (!v) closeSheets(); }}
+		title="Confirm update"
+		description="Pearlie restarts for about a minute. Your settings and library are not changed."
+		confirmLabel="Confirm"
+		onconfirm={confirm}
+	/>
+	<UiAlertDialog
+		bind:open={() => sheet !== null, (v) => { if (!v) closeSheets(); }}
+		title={heading}
+		confirmLabel={sheet === "restart" ? (jobs > 0 ? "Restart anyway" : "Restart") : restoring ? "Roll back and restore" : jobs > 0 ? "Roll back anyway" : "Roll back"}
+		destructive={restoring}
+		onconfirm={runSheet}
+	>
+					<div class="flex flex-col gap-2">
+				{#if jobs > 0}
+					<p class="text-destructive">{plural(jobs)}. They go back to the queue and restart from the beginning.</p>
+				{/if}
+				{#if sheet === "restart"}
+					<p class="text-muted-foreground">Pearlie restarts for about a minute.{jobs > 0 ? "" : " Running jobs restart from the beginning."}</p>
+				{:else}
+					<p class="text-muted-foreground">Go back to {rb?.version}. {rb?.schema === "same" ? "Your database and library are not changed. " : ""}Pearlie restarts for about a minute.</p>
+					{#if rb && rb.schema !== "same"}
+						<p class="text-muted-foreground">The database layout may have changed since {rb.version}. If Pearlie does not start, restore the backup.</p>
+					{/if}
+					{#if askRestore}
+						<UiCheckbox bind:checked={restoreDb} label={`Also restore the database backup from ${when(rb?.backup_at)} (loses changes since the update)`} />
+					{/if}
+				{/if}
+			</div>
+		
+	</UiAlertDialog>
+{:else}
 {#if confirming}
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div class="scrim" role="presentation" onclick={closeSheets}>
@@ -283,6 +322,7 @@
 			</div>
 		</div>
 	</div>
+{/if}
 {/if}
 
 <style>

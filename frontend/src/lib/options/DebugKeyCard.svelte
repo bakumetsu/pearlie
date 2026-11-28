@@ -4,6 +4,9 @@
 	import type { CreatedDebugKey as Created, DebugKeyStatus as Status, DebugKeyTtl as Ttl } from "../api/client";
 	import Icon from "../components/Icon.svelte";
 	import { toasts } from "../stores/toasts.svelte";
+	import { shellEnabled } from "../shell/nav";
+	import UiAlertDialog from "../ui/AlertDialog.svelte";
+	import { buttonVariants } from "../ui/variants";
 
 	const api = getApi();
 	const TTLS: { id: Ttl; label: string }[] = [
@@ -237,7 +240,55 @@
 	{/if}
 </section>
 
-{#if dialog}
+{#if shellEnabled()}
+	<UiAlertDialog
+		bind:open={() => dialog !== null, (v) => { if (!v && dialog === "pick") closeDialog(); }}
+		title={dialog === "shown" && created ? "Key created" : status?.state === "off" ? "Create key" : "Replace the current key?"}
+		escapeCloses={dialog === "pick"}
+	>
+		{#snippet icon()}{#if dialog === "shown" && created}<Icon name="shield" size={18} />{/if}{/snippet}
+					{#if dialog === "shown" && created}
+				<p class="text-muted-foreground" aria-live="polite">{created.expires_at ? `Expires ${rel(created.expires_at, true)}.` : "It never expires."}</p>
+				<div class="mt-3 flex items-center gap-2">
+					<div
+						class="min-h-11 min-w-0 flex-1 select-all break-all rounded-md border border-input bg-card px-3 py-2.5 font-mono text-xs"
+						bind:this={keyBox}
+						role="textbox"
+						tabindex="0"
+						aria-readonly="true"
+						aria-label="Debug key, shown once"
+						onclick={selectKey}
+						onkeydown={(e) => (e.key === "Enter" ? selectKey() : null)}
+					>{created.key}</div>
+					<button class={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Copy key" title="Copy key" onclick={copy}>
+						<Icon name={copied ? "check" : "copy"} size={18} />
+					</button>
+				</div>
+				<p class="mt-3 flex items-center gap-2 text-sm text-destructive"><Icon name="triangle-alert" size={16} />Shown once. Store it now; Pearlie keeps only a hash.</p>
+			{:else}
+				<div class="flex" role="group" aria-label="Key lifetime">
+					{#each TTLS as t (t.id)}
+						<button
+							class="-ml-px h-11 flex-1 border border-input px-2 text-sm text-foreground! first:ml-0 first:rounded-l-md last:rounded-r-md aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary! focus-visible:outline-2 focus-visible:outline-ring"
+							aria-pressed={ttl === t.id}
+							onclick={() => (ttl = t.id)}>{t.label}</button
+						>
+					{/each}
+				</div>
+			{/if}
+		
+		{#snippet actions()}
+			{#if dialog === "shown" && created}
+				<button class={buttonVariants()} onclick={closeDialog}>Done</button>
+			{:else}
+				<button class={buttonVariants({ variant: "outline" })} onclick={closeDialog}>Cancel</button>
+				<button class={buttonVariants()} disabled={busy} onclick={create}>
+					{status?.state === "off" ? "Create key" : "Replace"}
+				</button>
+			{/if}
+		{/snippet}
+	</UiAlertDialog>
+{:else if dialog}
 	<div
 		class="overlay"
 		role="presentation"

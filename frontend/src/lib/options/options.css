@@ -1,5 +1,5 @@
 /* Shared Options look (design v12): floating surface cards, airy 68px rows. */
-.options .card {
+:is(.options, .opts-shell) .card {
   background: var(--surface);
   border: 0;
   border-radius: var(--r-sm);
@@ -8,22 +8,22 @@
   max-inline-size: 960px;
 }
 
-.options .card-title,
-.options .card > h2 {
+:is(.options, .opts-shell) .card-title,
+:is(.options, .opts-shell) .card > h2 {
   margin: 0;
   padding: 16px 16px 2px;
   font-size: var(--t-15);
   font-weight: 600;
 }
 
-.options .card .hint {
+:is(.options, .opts-shell) .card .hint {
   margin: 0;
   padding: 2px 16px 4px;
   font-size: var(--t-13);
   color: var(--muted);
 }
 
-.options .card .row {
+:is(.options, .opts-shell) .card .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -36,53 +36,53 @@
   font-size: var(--t-15);
 }
 
-.options .card .card-title + .row,
-.options .card .hint + .row,
-.options .card > h2 + .row,
-.options .card .statusrows > .row:first-child,
-.options .card .rows > .row:first-child {
+:is(.options, .opts-shell) .card .card-title + .row,
+:is(.options, .opts-shell) .card .hint + .row,
+:is(.options, .opts-shell) .card > h2 + .row,
+:is(.options, .opts-shell) .card .statusrows > .row:first-child,
+:is(.options, .opts-shell) .card .rows > .row:first-child {
   border-top: 0;
 }
 
-.options .row-text,
-.options .row-label {
+:is(.options, .opts-shell) .row-text,
+:is(.options, .opts-shell) .row-label {
   flex: 1;
   min-width: 0;
 }
 
-.options .row-text {
+:is(.options, .opts-shell) .row-text {
   display: flex;
   flex-direction: column;
 }
 
-.options .row-hint {
+:is(.options, .opts-shell) .row-hint {
   display: block;
   margin-top: 4px;
   font-size: var(--t-13);
   color: var(--muted);
 }
 
-.options .slider .row-value::after {
+:is(.options, .opts-shell) .slider .row-value::after {
   content: "%";
 }
 
-.options .row-value {
+:is(.options, .opts-shell) .row-value {
   min-width: 44px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.options .muted {
+:is(.options, .opts-shell) .muted {
   font-size: var(--t-13);
   color: var(--muted);
 }
 
-.options .err {
+:is(.options, .opts-shell) .err {
   font-size: var(--t-13);
   color: var(--danger-hot);
 }
 
-.options .card input[type="number"] {
+:is(.options, .opts-shell) .card input[type="number"] {
   min-height: 44px;
   min-width: 44px;
   width: 84px;
@@ -96,23 +96,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-.options .card input[type="number"] {
+:is(.options, .opts-shell) .card input[type="number"] {
   appearance: textfield;
   -moz-appearance: textfield;
 }
 
-.options .card input[type="number"]::-webkit-inner-spin-button,
-.options .card input[type="number"]::-webkit-outer-spin-button {
+:is(.options, .opts-shell) .card input[type="number"]::-webkit-inner-spin-button,
+:is(.options, .opts-shell) .card input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-.options .card input[type="number"]:disabled {
+:is(.options, .opts-shell) .card input[type="number"]:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.options .card .chip {
+:is(.options, .opts-shell) .card .chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -124,19 +124,19 @@
   color: var(--muted);
 }
 
-.options .card .chip.ok,
-.options .card .chip.set {
+:is(.options, .opts-shell) .card .chip.ok,
+:is(.options, .opts-shell) .card .chip.set {
   background: var(--ok-bg);
   color: var(--ok-fg);
 }
 
-.options .card .chip.down,
-.options .card .chip.missing {
+:is(.options, .opts-shell) .card .chip.down,
+:is(.options, .opts-shell) .card .chip.missing {
   background: var(--danger-bg);
   color: var(--danger-fg);
 }
 
-.options .card .btn {
+:is(.options, .opts-shell) .card .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -153,26 +153,26 @@
   cursor: pointer;
 }
 
-.options .card .btn:disabled {
+:is(.options, .opts-shell) .card .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.options .card .btn.primary {
+:is(.options, .opts-shell) .card .btn.primary {
   background: var(--accent-bg);
   border-color: transparent;
   color: var(--accent);
 }
 
 /* Slider: accent track, 44 px touch height. */
-.options .slider {
+:is(.options, .opts-shell) .slider {
   display: flex;
   align-items: center;
   gap: var(--s-3);
   width: 170px;
 }
 
-.options .slider input[type="range"] {
+:is(.options, .opts-shell) .slider input[type="range"] {
   flex: 1;
   min-width: 0;
   height: 44px;
@@ -181,19 +181,19 @@
 }
 
 /* Live preview card */
-.options .card.live {
+:is(.options, .opts-shell) .card.live {
   background: #1a1a20;
   outline: 1px dashed var(--line-strong);
   outline-offset: -1px;
 }
 
-.options .card.live > h2 {
+:is(.options, .opts-shell) .card.live > h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.options .live-on {
+:is(.options, .opts-shell) .live-on {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -202,14 +202,14 @@
   color: var(--ok-fg);
 }
 
-.options .live-on i {
+:is(.options, .opts-shell) .live-on i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--ok-fg);
 }
 
-.options .live-body {
+:is(.options, .opts-shell) .live-body {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -217,33 +217,141 @@
   padding: 14px 16px 16px;
 }
 
-.options .live-cap {
+:is(.options, .opts-shell) .live-cap {
   font-size: var(--t-12);
   color: var(--muted);
   text-align: center;
 }
 
 @media (max-width: 767px) {
-  .options .card .row {
+  :is(.options, .opts-shell) .card .row {
     flex-wrap: wrap;
   }
 
-  .options .slider {
+  :is(.options, .opts-shell) .slider {
     width: 100%;
   }
 }
 
 /* Connection rows: name, status chip, address, then Test and edit on the right. */
-.options .card .row.conn {
+:is(.options, .opts-shell) .card .row.conn {
   justify-content: flex-start;
 }
 
-.options .card .row.conn .row-label {
+:is(.options, .opts-shell) .card .row.conn .row-label {
   flex: 0 0 5.5rem;
 }
 
-.options .card .row.conn .muted {
+:is(.options, .opts-shell) .card .row.conn .muted {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* D-07 look (flag on, D-49). Wrapper: `ui-root opts-shell`. Flag off never sees these rules. */
+/* Screen-card alias step: the old tokens the cards use, mapped to the D-07 tokens, only inside the wrapper. */
+.opts-shell {
+  --o-primary: var(--primary);
+  --o-accent: var(--accent);
+}
+.opts-shell .opts-alias {
+  --bg: var(--background);
+  --surface: var(--card);
+  --line: var(--border);
+  --line-strong: var(--border-strong);
+  --text: var(--foreground);
+  --muted: var(--muted-foreground);
+  --accent: var(--o-primary);
+  --accent-bg: var(--o-accent);
+  --on-accent: var(--primary-foreground);
+  --danger-hot: var(--destructive);
+  --danger-fg: var(--destructive);
+  --danger-bg: color-mix(in oklch, var(--destructive) 15%, transparent);
+  --ok-fg: var(--ok);
+  --ok-bg: color-mix(in oklch, var(--ok) 15%, transparent);
+  --r-sm: 8px;
+  --r-md: 10px;
+  --font: var(--font-sans);
+}
+.opts-shell .opts-alias .card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 16px 4px;
+  margin: 0 0 16px;
+  max-inline-size: none;
+}
+.opts-shell .opts-alias .card-title,
+.opts-shell .opts-alias .card > h2 {
+  padding: 12px 0 2px;
+  font-size: 15px;
+}
+.opts-shell .opts-alias .card .hint {
+  padding: 2px 0 8px;
+  font-size: 12px;
+}
+.opts-shell .opts-alias .card .row {
+  min-height: 60px;
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.opts-shell .opts-alias .row-hint {
+  font-size: 12px;
+  max-width: 75ch;
+}
+.opts-shell .opts-alias .card input[type="number"] {
+  border-radius: 8px;
+  border-color: var(--input);
+  background: var(--card);
+}
+.opts-shell .opts-alias .card .btn {
+  border-radius: 8px;
+  border-color: var(--input);
+  font-size: 14px;
+}
+.opts-shell .opts-alias .card .btn.primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.opts-shell .opts-alias .card .row.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+/* Scoped old cards pad their own rows by 16px (old cards have no padding): the shell card pads once. */
+.opts-shell .opts-alias .card .shead,
+.opts-shell .opts-alias .card .srow,
+.opts-shell .opts-alias .card .delay-line {
+  margin-left: 0;
+  margin-right: 0;
+}
+.opts-shell .opts-alias .card .delay-title {
+  padding: 16px 0 2px;
+}
+.opts-shell .opts-alias .card .delay-name {
+  padding-left: 0;
+}
+/* D-49: "No key" is a problem state, danger tone. */
+.opts-shell .opts-alias .card .pill.nokey {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.opts-shell .opts-alias .card .head {
+  padding-right: 0;
+}
+.opts-shell .opts-alias .card .btn.pri {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.opts-shell .opts-alias .slider {
+  width: 200px;
+}
+@media (max-width: 767px) {
+  .opts-shell .opts-alias .slider {
+    width: 100%;
+  }
 }

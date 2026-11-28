@@ -4,6 +4,8 @@
 	import type { OptionsStore } from "../stores/options.svelte";
 	import { getApi } from "../api/client";
 	import type { Api, TrashRoot } from "../api/client";
+	import { shellEnabled } from "../shell/nav";
+	import UiAlertDialog from "../ui/AlertDialog.svelte";
 
 	let {
 		store = options,
@@ -151,7 +153,16 @@
 	{/each}
 </section>
 
-{#if dialogOpen}
+{#if shellEnabled()}
+	<UiAlertDialog
+		bind:open={() => dialogOpen, (v) => { if (!v && dialogOpen) closeDialog(); }}
+		title={`Delete ${dialogCount} item${dialogCount === 1 ? "" : "s"} now?`}
+		description={`Retention drops to ${dialogDays} days. Items in the Trash older than that are deleted now.`}
+		confirmLabel="Delete"
+		destructive
+		onconfirm={confirmDelete}
+	/>
+{:else if dialogOpen}
 	<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) closeDialog(); }}>
 		<div
 			role="dialog"

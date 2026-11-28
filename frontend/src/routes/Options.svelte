@@ -4,6 +4,7 @@
   import { getRouter } from "../lib/ctx";
   import {
     SECTIONS,
+    SHELL_SECTIONS,
     searchSections,
     type SearchHit,
     rowMatches,
@@ -36,10 +37,16 @@
   import SitesCard from "../lib/options/SitesCard.svelte";
   import DiscoverRailCard from "../lib/options/DiscoverRailCard.svelte";
   import { guardedNavigate } from "../lib/stores/rules.svelte";
+  import ThemeCard from "../lib/options/ThemeCard.svelte";
+  import { shellEnabled, setOptionsDeep } from "../lib/shell/nav";
 
   let { match }: { match: Match } = $props();
 
   const router = getRouter();
+
+  // Flag on (VITE_UI_SHELL): D-07 look in a .ui-root wrapper. Flag off: today's markup, untouched.
+  const shell = shellEnabled();
+  const secs = shell ? SHELL_SECTIONS : SECTIONS;
 
   // ── Responsive ──────────────────────────────────────────────
   let isPhone = $state(false);
@@ -58,7 +65,7 @@
   // ── Search ──────────────────────────────────────────────────
   let searchQuery = $state("");
   let searchInput = $state<HTMLInputElement | null>(null);
-  let searchResults = $derived(searchSections(searchQuery));
+  let searchResults = $derived(searchSections(searchQuery, secs));
 
   // Focus search with "/" (unless already in an input/textarea)
   $effect(() => {
@@ -185,7 +192,7 @@
   // ── Grouped sections for list ───────────────────────────────
   let groups = $derived.by<[Group, Section[]][]>(() => {
     const m = new SvelteMap<Group, Section[]>();
-    for (const s of SECTIONS) {
+    for (const s of secs) {
       const arr = m.get(s.group) ?? [];
       arr.push(s);
       m.set(s.group, arr);
@@ -195,11 +202,18 @@
 
   // ── Active section object ───────────────────────────────────
   let activeSection = $derived(
-    SECTIONS.find((s) => s.id === activeSectionId) ?? SECTIONS[0],
+    secs.find((s) => s.id === activeSectionId) ?? secs[0],
   );
 
   // ── Whether we are in "search mode" (non-empty query) ─────
   let isSearching = $derived(searchQuery.trim().length > 0);
+
+  // Phone: /options/<id> is one level below the list; the top bar shows the back arrow.
+  $effect(() => {
+    if (!shell) return;
+    setOptionsDeep(isPhone && !!match.params.section, activeSection.title);
+    return () => setOptionsDeep(false);
+  });
 
   const LIBRARY_NAMES = [
     { key: "stash", label: "Stash" },
@@ -208,7 +222,9 @@
 </script>
 
 {#snippet cardView(sectionId: SectionId, card: OptionCard, q: string)}
-  {#if sectionId === "viewing" && card.title === "Image viewer"}
+  {#if sectionId === "general" && card.title === "Theme"}
+    <ThemeCard />
+  {:else if sectionId === "viewing" && card.title === "Image viewer"}
     <ImageViewerCard />
   {:else if sectionId === "viewing" && card.title === "Lists"}
     <ListsCard />
@@ -258,6 +274,135 @@
     </section>
   {/if}
 {/snippet}
+
+{#snippet shellSearch(id: string)}
+  <div class="relative" role="search">
+    <label for={id} class="sr-only">Search options</label>
+    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"><Icon name="search" size={18} /></span>
+    <input
+      {id}
+      bind:this={searchInput}
+      type="search"
+      placeholder="Search options"
+      aria-label="Search options"
+      bind:value={searchQuery}
+      onkeydown={onSearchKeydown}
+      class="h-11 w-full min-w-0 rounded-md border border-input bg-card pl-10 pr-11 text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none"
+    />
+    {#if searchQuery}
+      <button
+        type="button"
+        class="absolute right-0 top-0 grid size-11 place-items-center rounded-md text-muted-foreground! hover:text-foreground!"
+        aria-label="Clear search"
+        onclick={clearSearch}
+      >
+        <Icon name="x" size={16} />
+      </button>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet shellList()}
+  <nav aria-label="Options sections">
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <div role="group" onkeydown={onListKeydown}>
+      {#if isSearching && searchResults.length === 0}
+        <p class="px-3 py-4 text-sm text-muted-foreground" role="status">Nothing found</p>
+      {:else}
+        {#each groups as [group, sections] (group)}
+          <h2 class="mb-1 mt-4 px-3 text-xs text-muted-foreground">{group}</h2>
+          <ul class="flex flex-col gap-0.5">
+            {#each sections as s (s.id)}
+              {@const hit = searchResults.find((h) => h.section.id === s.id)}
+              {#if !isSearching || hit !== undefined}
+                <li>
+                  <button
+                    type="button"
+                    data-section
+                    aria-current={s.id === activeSectionId ? "page" : undefined}
+                    onclick={() => goTo(s.id)}
+                    class={[
+                      "flex h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring",
+                      s.id === activeSectionId
+                        ? "bg-accent font-semibold! text-primary!"
+                        : "text-foreground! hover:bg-border",
+                    ]}
+                  >
+                    <Icon name={SECTION_ICONS[s.id]} size={18} />
+                    <span class="min-w-0 flex-1 truncate">{s.title}</span>
+                    {#if isSearching && hit}
+                      <span class="min-w-5 text-center text-xs text-muted-foreground">{hit.count}</span>
+                    {/if}
+                  </button>
+                </li>
+              {/if}
+            {/each}
+          </ul>
+        {/each}
+      {/if}
+    </div>
+  </nav>
+{/snippet}
+
+{#snippet shellSection()}
+  {#if activeSectionId === "rules"}
+    <Rules />
+  {:else}
+    {#each activeSection.cards as card (card.title)}
+      {@render cardView(activeSectionId, card, "")}
+    {/each}
+  {/if}
+{/snippet}
+
+{#if shell}
+  <div class="ui-root opts-shell min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+    <div class="mx-auto w-full max-w-[1200px] min-w-0 px-4 py-4 lg:py-6">
+      {#if isPhone && !match.params.section}
+        <h1 class="sr-only">Options</h1>
+        <div class="flex flex-col gap-2">
+          {@render shellSearch("options-search")}
+          {@render shellList()}
+        </div>
+      {:else if isPhone}
+        <h1 bind:this={h1El} tabindex="-1" class="sr-only outline-none">{activeSection.title}</h1>
+        <div class="opts-alias min-w-0">
+          {@render shellSection()}
+        </div>
+      {:else}
+        <div class="grid grid-cols-[240px_minmax(0,1fr)] items-start gap-6">
+          <aside class="flex flex-col gap-2">
+            {@render shellSearch("options-search-desktop")}
+            {@render shellList()}
+          </aside>
+          <div class="pane min-w-0">
+            {#if isSearching}
+              <h1 bind:this={h1El} tabindex="-1" class="mb-3 text-xl font-semibold !outline-none">Search results</h1>
+              {#if searchResults.length === 0}
+                <p class="text-sm text-muted-foreground" role="status">Nothing found</p>
+              {:else}
+                <div class="opts-alias">
+                  {#each searchResults as hit (hit.section.id)}
+                    <h2 class="mb-2 mt-5 text-sm font-semibold text-muted-foreground">{hit.section.title}</h2>
+                    {#each resolveCards(hit) as card (card.title)}
+                      <div data-hit class="mb-4 rounded-lg outline outline-1 outline-primary/40 [&_.card]:mb-0 [&_.row-hit]:rounded-md [&_.row-hit]:bg-primary/10">
+                        {@render cardView(hit.section.id, card, searchQuery.trim().toLowerCase())}
+                      </div>
+                    {/each}
+                  {/each}
+                </div>
+              {/if}
+            {:else}
+              <h1 bind:this={h1El} tabindex="-1" class="mb-3 text-xl font-semibold !outline-none">{activeSection.title}</h1>
+              <div class="opts-alias">
+                {@render shellSection()}
+              </div>
+            {/if}
+          </div>
+        </div>
+      {/if}
+    </div>
+  </div>
+{:else}
 
 <!-- ═══════════════════════════════════════════════════════════ -->
 <!-- PHONE: /options → list only                                  -->
@@ -483,6 +628,7 @@
       {/if}
     </div>
   </div>
+{/if}
 {/if}
 
 <style>

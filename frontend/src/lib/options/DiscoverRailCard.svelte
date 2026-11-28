@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Switch from "../components/Switch.svelte";
+	import Switch from "./OptSwitch.svelte";
 	import { SITE_ORDER } from "../query";
 	import { options } from "../stores/options.svelte";
 	import type { OptionsStore } from "../stores/options.svelte";
