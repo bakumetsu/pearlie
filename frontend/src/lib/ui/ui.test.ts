@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { createRawSnippet } from "svelte";
-import { render, screen, fireEvent, cleanup } from "@testing-library/svelte";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/svelte";
 import RadioGroup from "./RadioGroup.svelte";
 import Switch from "./Switch.svelte";
 import Button from "./Button.svelte";
@@ -90,6 +90,27 @@ describe("DropdownMenu", () => {
     const btn = screen.getByRole("button", { name: "Sort" });
     expect(btn.getAttribute("aria-haspopup")).toBe("menu");
     expect(btn.className).toContain("h-11");
+  });
+
+  it("multiple mode: checks toggle and the menu stays open", async () => {
+    const onvalues = vi.fn();
+    render(DropdownMenu, {
+      label: "Rating",
+      multiple: true,
+      values: ["a"],
+      onvalues,
+      options: [{ value: "a", label: "A" }, { value: "b", label: "B" }],
+      trigger: createRawSnippet<[string]>((cur) => ({ render: () => `<span>${cur()}</span>` })),
+    });
+    const btn = screen.getByRole("button", { name: "Rating" });
+    await fireEvent.keyDown(btn, { key: "Enter" });
+    const b = await screen.findByRole("menuitemcheckbox", { name: /B/ });
+    expect(screen.getByRole("menuitemcheckbox", { name: /A/ }).getAttribute("aria-checked")).toBe("true");
+    await fireEvent.click(b);
+    expect(onvalues).toHaveBeenLastCalledWith(["a", "b"]);
+    expect(screen.queryAllByRole("menuitemcheckbox").length).toBe(2);
+    await fireEvent.keyDown(document.activeElement ?? screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 });
 
