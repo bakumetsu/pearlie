@@ -10,6 +10,9 @@
   import { selection } from "../lib/library/selection.svelte";
   import SectionRow from "../lib/components/SectionRow.svelte";
   import Tile from "../lib/components/Tile.svelte";
+  import WallOverlay from "../lib/browse/WallOverlay.svelte";
+  import { onePageGrid } from "../lib/browse/onePageGrid";
+  import { toasts } from "../lib/stores/toasts.svelte";
   import { onMount } from "svelte";
   import { SvelteURLSearchParams } from "svelte/reactivity";
   import { HUBS, loadHub, saveHub, hubKinds } from "../lib/library/hub";
@@ -165,6 +168,17 @@
   function onNav(e: MouseEvent) {
     linkClick(e, router);
   }
+
+  // D-29 (flag on): a local image opens in the layer over a one-page list of its row; other kinds keep their pages.
+  let localOpen: { id: string; grid: ReturnType<typeof onePageGrid> } | null = $state(null);
+  function openLocal(e: MouseEvent, item: LibraryItem, row: LibraryItem[]) {
+    if (shellEnabled() && item.kind === "image" && inPageClick(e)) {
+      e.preventDefault();
+      localOpen = { id: String(item.id), grid: onePageGrid(row) };
+      return;
+    }
+    onNav(e);
+  }
 </script>
 
 {#if shell}
@@ -226,7 +240,7 @@
               {/each}
             {:else}
               {#each rs.items as item (item.id)}
-                <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); onNav(e); }} landscape selectable rowRatio={row.kind === "series" ? "2 / 3" : row.kind === "videos" ? "16 / 9" : "4 / 3"} />
+                <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); openLocal(e, item, rs.items); }} landscape selectable rowRatio={row.kind === "series" ? "2 / 3" : row.kind === "videos" ? "16 / 9" : "4 / 3"} />
               {/each}
             {/if}
           </SectionRow>
@@ -300,13 +314,25 @@
           {/each}
         {:else}
           {#each rs.items as item (item.id)}
-            <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); onNav(e); }} landscape selectable />
+            <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); openLocal(e, item, rs.items); }} landscape selectable />
           {/each}
         {/if}
       </SectionRow>
     {/each}
   {/if}
 </div>
+{/if}
+
+{#if localOpen}
+  <WallOverlay
+    id={localOpen.id}
+    grid={localOpen.grid}
+    perPage={localOpen.grid.items.length || 1}
+    api={api}
+    toasts={toasts}
+    onstep={(id) => { if (localOpen) localOpen = { ...localOpen, id }; }}
+    onclose={() => (localOpen = null)}
+  />
 {/if}
 
 <style>
