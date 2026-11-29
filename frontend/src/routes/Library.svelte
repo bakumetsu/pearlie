@@ -15,6 +15,17 @@
   import { HUBS, loadHub, saveHub, hubKinds } from "../lib/library/hub";
   import type { Hub } from "../lib/library/hub";
   import { seedVideoQueue } from "../lib/item/rowQueue";
+  import { shellEnabled } from "../lib/shell/nav";
+  import Button from "../lib/ui/Button.svelte";
+  import DropdownMenu from "../lib/ui/DropdownMenu.svelte";
+  import Skeleton from "../lib/ui/Skeleton.svelte";
+  import EmptyState from "../lib/ui/EmptyState.svelte";
+  import Icon from "../lib/components/Icon.svelte";
+  import { buttonVariants } from "../lib/ui/variants";
+  import "../lib/libCompat.css";
+
+  // Flag on (VITE_UI_SHELL): D-07 look in a .ui-root wrapper. Flag off: today's markup, untouched.
+  const shell = shellEnabled();
 
   const ROW_PAGE_SIZE = 28;
 
@@ -156,6 +167,74 @@
   }
 </script>
 
+{#if shell}
+  {@const filterValue = random ? "random" : fav ? "favorites" : "all"}
+  <div class="ui-root @container min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+    <div class="flex min-w-0 flex-col gap-4 px-[var(--gutter)] py-6">
+      <h1 class="sr-only" tabindex="-1" bind:this={h1}>Library</h1>
+      <h2 class="m-0 hidden text-[28px] font-semibold lg:block">Library</h2>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Source">
+          {#each HUBS as h (h.id)}
+            <Button variant="pill" class="px-4" aria-pressed={hub === h.id} onclick={() => setHub(h.id)}>{h.label}</Button>
+          {/each}
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <SelectBar onchanged={reloadRows} />
+          <DropdownMenu
+            label="Filter"
+            value={filterValue}
+            class="rounded-full"
+            options={[
+              { value: "all", label: "All" },
+              { value: "random", label: "Random" },
+              { value: "favorites", label: "Favorites" },
+            ]}
+            onchange={(v) => (v === "random" ? shuffle() : toggleFav(v === "favorites"))}
+          >
+            {#snippet trigger(cur)}<Icon name={filterValue === "random" ? "rotate-ccw" : filterValue === "favorites" ? "heart" : "grid"} size={16} /><span>{cur}</span><Icon name="chevron-down" size={16} />{/snippet}
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {#if notice}<p class="m-0 text-sm text-muted-foreground" role="status">{notice}</p>{/if}
+
+      {#if allEmpty}
+        <EmptyState title="Nothing here yet. Save something from Discover">
+          {#snippet action()}
+            <a class={buttonVariants({ variant: "outline" })} href="/" onclick={onNav}>Go to Discover</a>
+          {/snippet}
+        </EmptyState>
+      {:else}
+        {#each visibleRows as row (row.kind)}
+          {@const rs = rowStates[row.kind]}
+          <SectionRow
+            shell
+            wide={false}
+            thumbRatio={row.kind === "series" ? 2 / 3 : row.kind === "videos" ? 16 / 9 : 4 / 3}
+            title={row.title}
+            count={rs.total}
+            seeAllHref={seeAllHref(row.seeAll)}
+            onnavigate={onNav}
+            error={rs.status === "error" ? `Could not load ${row.title}` : null}
+            onretry={() => loadRow(row.kind)}
+          >
+            {#if rs.status === "loading"}
+              {#each Array.from({ length: 7 }, (_, i) => i) as i (i)}
+                <Skeleton class={"bg-border " + (row.kind === "series" ? "aspect-[2/3]" : row.kind === "videos" ? "aspect-video" : "aspect-[4/3]")} />
+              {/each}
+            {:else}
+              {#each rs.items as item (item.id)}
+                <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); onNav(e); }} landscape selectable rowRatio={row.kind === "series" ? "2 / 3" : row.kind === "videos" ? "16 / 9" : "4 / 3"} />
+              {/each}
+            {/if}
+          </SectionRow>
+        {/each}
+      {/if}
+    </div>
+  </div>
+{:else}
 <div class="content">
   <h1 class="sr-only" tabindex="-1" bind:this={h1}>Library</h1>
   <h2 class="page-title">Library</h2>
@@ -228,6 +307,7 @@
     {/each}
   {/if}
 </div>
+{/if}
 
 <style>
   .content {

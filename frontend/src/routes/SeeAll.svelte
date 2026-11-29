@@ -11,6 +11,9 @@
   import { gridFor } from "../lib/stores/shared.svelte";
   import { sfw } from "../lib/stores/sfw.svelte";
   import Icon from "../lib/components/Icon.svelte";
+  import { shellEnabled, setSeeAllTitle } from "../lib/shell/nav";
+  import Button from "../lib/ui/Button.svelte";
+  import IconButton from "../lib/ui/IconButton.svelte";
   import { toasts } from "../lib/stores/toasts.svelte";
   import { onMount } from "svelte";
   import { restoreSaved } from "../lib/web/restoreSaved";
@@ -101,6 +104,12 @@
       case "merged": return "Latest from your sites";
       default: return source || "Results";
     }
+  });
+
+  $effect(() => {
+    if (!shellEnabled()) return;
+    setSeeAllTitle(title);
+    return () => setSeeAllTitle("");
   });
 
   const grid = $derived(gridFor(kind));
@@ -567,6 +576,7 @@
   }
 
   // Hide the sticky header on scroll down, show on scroll up. Never while a menu or sheet is open.
+  const shell = shellEnabled();
   let barHidden = $state(false);
   let headerEl: HTMLElement | undefined = $state();
   let lastY = 0;
@@ -588,9 +598,33 @@
 
 <svelte:window onkeydown={onKey} onscroll={onScrollBar} />
 
-<div class="content" inert={openId !== null}>
+<div class={shell ? "ui-root min-w-0 bg-background px-[var(--gutter)] text-foreground" : "content"} inert={openId !== null}>
   <h1 class="sr-only" tabindex="-1" bind:this={h1}>{title}</h1>
 
+  {#if shell}
+    <header class={"sticky top-12 z-10 bg-background py-3 transition-transform duration-200 motion-reduce:transition-none " + (barHidden ? "-translate-y-full" : "")} bind:this={headerEl} onfocusin={() => (barHidden = false)}>
+      <div class="flex items-center gap-3">
+        <IconButton class="hidden lg:inline-flex" variant="outline" icon="arrow-left" label="Back" onclick={() => history.back()} />
+        <h2 class="m-0 text-xl font-bold"><span class="hidden lg:inline">{title}</span>{#if grid.total != null}<span class="font-normal text-muted-foreground lg:ml-2">{grid.total}</span>{/if}</h2>
+        {#if !isLibrary && grid.total == null && grid.status === "done" && grid.items.length > 0}<span class="ml-auto text-sm text-muted-foreground" data-testid="shown">{grid.items.length} shown</span>{/if}
+      </div>
+
+      <div class="mt-3 flex flex-col gap-2">
+        {#if caps?.search !== false && !merged}
+          <div class="lg:max-w-[560px]"><SeeAllSearch value={q} web={!isLibrary} onsubmit={setQuery} /></div>
+        {/if}
+        <div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+        {#if !merged}<Toolbar sort={sortValue} {rating} sorts={sortOptions} ratings={isLibrary ? [] : ratingOptions} {orderBlocked} favorites={favoritesAvail} {favorite} {canReset} onapply={onToolbar} onfavorite={onFavToggle} onreset={onReset} />{/if}
+      {#if isLibrary}<SelectBar onchanged={() => void grid.goTo(grid.page)} />{/if}
+      {#if viewSettings.ready}
+        <div class="ml-auto flex items-center gap-2">
+        <ViewBar zoomOnly={merged} modes={vs.modes as Mode[]} mode={vs.mode as Mode} perPage={vs.per_page} zoom={vs.zoom} options={vs.per_page_options} max={vs.per_page_max} onmode={onMode} onperpage={onPerPage} onzoom={onZoom} onzoompreview={onZoomPreview} />
+        </div>
+      {/if}
+        </div>
+      </div>
+    </header>
+  {:else}
   <header class="sticky-header" class:hidden={barHidden} bind:this={headerEl} onfocusin={() => (barHidden = false)}>
     <div class="header-row">
       <button class="back-btn" aria-label="Back" onclick={() => history.back()}>
@@ -612,8 +646,9 @@
     {#if isLibrary}<SelectBar onchanged={() => void grid.goTo(grid.page)} />{/if}
     </div>
   </header>
+  {/if}
 
-  {#if notice}<p class="notice" role="status">{notice}</p>{/if}
+  {#if notice}<p class={shell ? "m-0 text-sm text-muted-foreground" : "notice"} role="status">{notice}</p>{/if}
 
   {#if viewSettings.ready}
     {#if !infinite && grid.status !== "error" && grid.status !== "idle"}
@@ -621,12 +656,35 @@
     {/if}
 
     {#if grid.status === "loading" || grid.status === "idle"}
-      <ResultsGrid items={[]} mode={vs.mode as Mode} zoom={vs.zoom} loading={true} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} />
+      <div class={shell ? "lib-compat contents" : "contents"} aria-busy="true">
+        <ResultsGrid items={[]} mode={vs.mode as Mode} zoom={vs.zoom} loading={true} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} />
+      </div>
+    {:else if grid.status === "error" && shell}
+      <div class="my-4 rounded-lg bg-destructive/15 p-4 text-center text-foreground" role="alert">
+        <p class="m-0">Could not load this list.</p>
+        {#if !isLibrary && grid.error?.message}<p class="m-0 mt-1 text-muted-foreground">{grid.error.message}</p>{/if}
+        <Button class="mt-3" onclick={() => grid.retry()}>Retry</Button>
+      </div>
     {:else if grid.status === "error"}
       <div class="error-box">
         <p>Could not load this list.</p>
         {#if !isLibrary && grid.error?.message}<p class="muted">{grid.error.message}</p>{/if}
         <button class="retry-btn" onclick={() => grid.retry()}>Retry</button>
+      </div>
+    {:else if grid.items.length === 0 && shell}
+      <div class="px-4 py-10 text-center text-foreground" data-testid="empty">
+        {#if q.trim()}
+          <p class="m-0 mb-2">No results for “{q.trim()}”</p>
+        {:else if filtersSet}
+          <p class="m-0 mb-2">Nothing matches these filters</p>
+        {:else}
+          <p class="m-0 mb-2">Nothing here.</p>
+        {/if}
+        {#if grid.hidden > 0}<p class="m-0 mb-2 text-muted-foreground" data-testid="hidden-note">{grid.hidden} hidden by rules or Safe mode</p>{/if}
+        <div class="flex flex-wrap justify-center gap-2">
+          {#if q.trim()}<Button onclick={() => setQuery("")}>Clear search</Button>{/if}
+          {#if filtersSet}<Button onclick={clearFilters}>Clear filters</Button>{/if}
+        </div>
       </div>
     {:else if grid.items.length === 0}
       <div class="empty" data-testid="empty">
@@ -644,21 +702,28 @@
         </div>
       </div>
     {:else}
-      <ResultsGrid bind:this={gridEl} onready={onGridReady} items={grid.items} mode={vs.mode as Mode} zoom={vs.zoom} loading={false} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} onopenitem={wallMode ? openItem : undefined} onopenweb={(w) => { const h = webItemHref(w.source, w.post_id); if (h) router.navigate(h); else openWeb(w); }} webHref={(w) => webTileHref(match.path, match.query, w)} badge={merged ? siteLetter : undefined} landscape={source === "stash_videos"} selectable={isLibrary} />
+      <div class={shell ? "lib-compat contents" : "contents"}>
+        <ResultsGrid bind:this={gridEl} onready={onGridReady} items={grid.items} mode={vs.mode as Mode} zoom={vs.zoom} loading={false} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} onopenitem={wallMode ? openItem : undefined} onopenweb={(w) => { const h = webItemHref(w.source, w.post_id); if (h) router.navigate(h); else openWeb(w); }} webHref={(w) => webTileHref(match.path, match.query, w)} badge={merged ? siteLetter : undefined} landscape={source === "stash_videos"} selectable={isLibrary} />
+      </div>
     {/if}
 
     {#if infinite && grid.status === "done"}
-      {#if grid.more === "error"}
+      {#if grid.more === "error" && shell}
+        <div class="min-h-11 p-4 text-center text-foreground" role="alert">
+          <p class="m-0">Could not load more.</p>
+          <Button class="mt-3" onclick={() => grid.loadMore(true)}>Retry</Button>
+        </div>
+      {:else if grid.more === "error"}
         <div class="more-box">
           <p>Could not load more.</p>
           <button class="retry-btn" onclick={() => grid.loadMore(true)}>Retry</button>
         </div>
       {:else if grid.hasNext}
-        <div class="more-box" data-testid="more-sentinel" bind:this={sentinelEl}>
+        <div class={shell ? "min-h-11 p-4 text-center" : "more-box"} data-testid="more-sentinel" bind:this={sentinelEl}>
           <span class="sr-only" role="status">{grid.more === "loading" ? "Loading more" : ""}</span>
         </div>
       {:else if grid.items.length > 0}
-        <p class="end-note" data-testid="end-note">{notice?.includes("page limit") ? "Site page limit reached" : "End of results"}</p>
+        <p class={shell ? "m-0 p-4 text-center text-sm text-muted-foreground" : "end-note"} data-testid="end-note">{notice?.includes("page limit") ? "Site page limit reached" : "End of results"}</p>
       {/if}
     {:else if !infinite && grid.status !== "error" && grid.status !== "idle"}
       <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} stats={grid.stats ? { megapixels: grid.stats.megapixels ?? null, size_bytes: grid.stats.size_bytes ?? null } : null} onpage={setPage} showStats={false} spaced />

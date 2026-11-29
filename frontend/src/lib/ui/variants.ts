@@ -33,3 +33,6 @@ export const menuPanelClass =
 export const menuItemClass =
   "flex h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left hover:bg-border " +
   "aria-checked:bg-accent aria-checked:text-primary! focus-visible:outline-2 focus-visible:outline-ring";
+
+/** Pill look for a native `ui/Select` (See-all Sort, Pager page, View per page). */
+export const selectPillClass = "rounded-full border-border bg-card px-4 text-foreground";

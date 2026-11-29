@@ -43,6 +43,17 @@ export function setOptionsDeep(deep: boolean, title = ""): void {
   notifyOptionsDeep?.();
 }
 
+let seeAllTitle = "";
+
+/** See-all pages report their title (for example "Images"); the phone top bar shows it next to the back arrow. */
+export function setSeeAllTitle(title: string): void {
+  if (title === seeAllTitle) return;
+  seeAllTitle = title;
+  notifyOptionsDeep?.();
+}
+
+const isSeeAll = (current: string) => current === "seeall" || current.startsWith("library_");
+
 /** Pages below a tab: the phone top bar shows a back arrow. */
 export function isDeep(current: string): boolean {
   if (current === "options") {
@@ -56,6 +67,10 @@ export function titleFor(current: string): string {
   if (current === "options") {
     watchOptionsDeep();
     if (optionsDeep && optionsTitle) return optionsTitle;
+  }
+  if (isSeeAll(current)) {
+    watchOptionsDeep();
+    if (seeAllTitle) return seeAllTitle;
   }
   const tab = TABS.find((t) => isActive(t.name, current));
   if (tab) return tab.label;

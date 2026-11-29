@@ -3,6 +3,14 @@
   import { ZOOM_MIN, ZOOM_MAX } from "./layout";
   import { clampInput } from "./pager";
   import Icon from "../components/Icon.svelte";
+  import { shellEnabled } from "../shell/nav";
+  import Button from "../ui/Button.svelte";
+  import IconButton from "../ui/IconButton.svelte";
+  import Select from "../ui/Select.svelte";
+  import Slider from "../ui/Slider.svelte";
+  import Sheet from "../ui/Sheet.svelte";
+  import { fieldClass, selectPillClass } from "../ui/variants";
+  import { cn } from "$lib/utils";
   import { toasts } from "../stores/toasts.svelte";
 
   let {
@@ -41,6 +49,7 @@
   let customVal = $state("");
   let customBad = $state(false);
 
+  const shell = shellEnabled();
   const phone = $derived(vw < 720);
 
   const MODE_LABELS: Record<Mode, string> = {
@@ -173,6 +182,61 @@
   </div>
 {/snippet}
 
+{#snippet shellControls()}
+  {#if !zoomOnly}
+    <div class="flex items-center gap-1.5">
+      <Select aria-label="Per page" class={selectPillClass} value={String(perPage)} onchange={onPerPageChange}>
+        {#each selectOptions as n (n)}
+          <option value={String(n)}>{n}</option>
+        {/each}
+        <option value="custom">Custom...</option>
+      </Select>
+      {#if custom}
+        <input
+          aria-label="Custom per page"
+          inputmode="numeric"
+          class={cn(fieldClass, "w-[4.5em] rounded-full px-3 aria-invalid:border-destructive")}
+          placeholder={String(max)}
+          bind:value={customVal}
+          aria-invalid={customBad}
+          oninput={() => (customBad = false)}
+          onkeydown={(e) => e.key === "Enter" && commitCustom()}
+          onblur={() => commitCustom(true)}
+        />
+        {#if customBad}
+          <span class="text-[13px] text-destructive" role="alert">Use 1 to {max}</span>
+        {/if}
+      {/if}
+    </div>
+    <div class="flex gap-1" role="group" aria-label="View mode">
+      {#each modes as m (m)}
+        <IconButton variant="pill" icon={m} label={MODE_LABELS[m]} aria-pressed={mode === m} onclick={() => onmode(m)} />
+      {/each}
+    </div>
+  {/if}
+  <Slider
+    aria-label="Zoom"
+    class="w-[120px] min-w-0"
+    min={ZOOM_MIN}
+    max={ZOOM_MAX}
+    step={1}
+    value={zoom}
+    oninput={(e) => onzoompreview(Number((e.currentTarget as HTMLInputElement).value))}
+    onchange={(e) => onzoom(Number((e.currentTarget as HTMLInputElement).value))}
+  />
+{/snippet}
+
+{#if shell}
+  {#if !phone}
+    <div class="flex min-w-0 flex-1 items-center gap-2">{@render shellControls()}</div>
+  {:else}
+    <IconButton variant="pill" icon={mode} label="View" aria-haspopup="dialog" onclick={() => (sheet = true)} />
+    <Sheet bind:open={sheet} title="View settings">
+      <div class="flex flex-col items-start gap-3">{@render shellControls()}</div>
+      <Button variant="default" class="mt-4 w-full" onclick={() => (sheet = false)}>Done</Button>
+    </Sheet>
+  {/if}
+{:else}
 {#if !phone}
   <div class="viewbar">{@render controls(false)}</div>
 {:else}
@@ -192,6 +256,7 @@
       <button type="button" class="done" onclick={() => (sheet = false)}>Done</button>
     </div>
   {/if}
+{/if}
 {/if}
 
 <style>
