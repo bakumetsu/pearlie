@@ -201,7 +201,7 @@ export function createStub() {
           books: kind === "series" ? Array.from({ length: item.book_count ?? 3 }, (_, i) => ({ ...libItem("book", color, i + 1), id: `book-${i + 1}`, read_page: i === 0 ? 20 : i === 1 ? 7 : null })) : [],
           notice: null,
           source_url_text: null,
-          page_url: null,
+          page_url: kind === "book" ? "/api/stub/page/{n}.svg" : null,
           page_thumb_url: kind === "book" ? "/api/stub/page/{n}.svg" : null,
         };
         return send(200, detail);
