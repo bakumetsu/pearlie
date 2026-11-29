@@ -179,17 +179,6 @@
     navigateState({ ...saved, pill });
   }
 
-  // Build from the saved state so hidden sites stay, and keep the unsaved draft chips and pending text.
-  function removeFilterChip(change: Partial<typeof query>): void {
-    const draft = draftChips;
-    const keep = change.sites;
-    const next = keep ? { ...saved, sites: saved.sites.filter((id) => hidden.includes(id) || keep.includes(id)) } : { ...saved, ...change };
-    navigateState(next);
-    void tick().then(() => {
-      draftChips = draft;
-    });
-  }
-
   function clearFilters(): void {
     navigateState({ ...saved, pill: "all", sites: DEFAULT_SITES, all: true });
   }
@@ -200,8 +189,10 @@
   }
 
   // All is exclusive: the site selection shows empty and stays in memory for the next site tap.
+  // It also clears the query text and the filter chips, so the merged row shows.
   function handleAll(): void {
-    navigateState({ ...saved, all: true });
+    pending = "";
+    navigateState({ ...saved, all: true, chips: [], pill: "all" });
   }
 
   function tileSaveState(item: WebItem): "idle" | "queued" | "in_library" {
@@ -402,18 +393,6 @@
         <Button variant="default" size="icon" class="rounded-full" aria-label="Search" onclick={runSearch}><Icon name="search" size={20} /></Button>
       </div>
     </div>
-    {#if chips.length}
-      <div class={"flex items-center gap-1 overflow-x-auto [scrollbar-width:none] " + (pinned || landscape ? "px-3" : "")} role="group" aria-label="Active filters">
-        {#each chips as c (c.key)}
-          <span class="inline-flex min-h-9 flex-none items-center whitespace-nowrap rounded-pill bg-accent pl-3 text-[13px] text-primary!">
-            {c.label}
-            <button type="button" class="grid size-11 place-items-center rounded-full border-0 bg-transparent p-0 text-inherit! hover:bg-border focus-visible:outline-2 focus-visible:outline-ring" aria-label="Remove {c.label}" onclick={() => removeFilterChip(c.remove)}>
-              <Icon name="x" size={14} />
-            </button>
-          </span>
-        {/each}
-      </div>
-    {/if}
   </header>
 
   <main class={"flex min-w-0 flex-1 flex-col gap-6 px-[var(--gutter)] py-4 " + (pinned ? "pb-24" : "")}>

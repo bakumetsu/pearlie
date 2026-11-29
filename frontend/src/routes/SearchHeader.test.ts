@@ -73,14 +73,22 @@ describe("Discover header", () => {
     expect(within(marks).getByRole("button", { name: "Gelbooru" }).textContent).toContain("Gelbooru");
   });
 
-  it("hides the chips row at defaults and shows it when filters are set", async () => {
+  it("has no Active filters row; the filter button shows the count", async () => {
     render(App);
-    expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
     await fireEvent.click(screen.getByRole("button", { name: "Gelbooru" }));
-    const row = await screen.findByRole("group", { name: "Active filters" });
-    expect(within(row).getByRole("button", { name: "Remove Gelbooru" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Filters (2 set)" })).toBeTruthy();
-    await fireEvent.click(within(row).getByRole("button", { name: "Remove Gelbooru" }));
+    expect(await screen.findByRole("button", { name: "Filters (2 set)" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+  });
+
+  it("All clears the query and filter chips and shows the merged row", async () => {
+    history.replaceState({}, "", "/?q=cat&src=images&sites=danbooru");
+    render(App);
+    expect(location.search).toMatch(/q=cat/);
+    await fireEvent.click(screen.getByRole("button", { name: "All" }));
+    await waitFor(() => expect(location.search).not.toMatch(/q=cat/));
+    expect(location.search).not.toMatch(/src=/);
+    expect(location.search).toMatch(/all=1/);
+    expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
   });
 
@@ -98,7 +106,7 @@ describe("Discover header", () => {
     expect(src).toMatch(/data-testid="site-opts"/);
 
     await fireEvent.click(within(panel).getByRole("button", { name: "Images" }));
-    expect(screen.getByRole("group", { name: "Active filters" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filters (1 set)" })).toBeTruthy();
     await fireEvent.click(within(panel).getByRole("button", { name: "Clear all" }));
     expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
 
