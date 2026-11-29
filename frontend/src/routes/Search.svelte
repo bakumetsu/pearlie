@@ -25,6 +25,10 @@
   import SectionRow from "../lib/components/SectionRow.svelte";
   import MergedRow from "../lib/components/MergedRow.svelte";
   import Tile from "../lib/components/Tile.svelte";
+  import Button from "../lib/ui/Button.svelte";
+  import Skeleton from "../lib/ui/Skeleton.svelte";
+  import EmptyState from "../lib/ui/EmptyState.svelte";
+  import { shellEnabled } from "../lib/shell/nav";
   import { saveWebItem } from "../lib/web/saveFlow";
   import { restoreSaved } from "../lib/web/restoreSaved";
   import Lightbox from "../lib/components/Lightbox.svelte";
@@ -305,8 +309,127 @@
   const orderedSections = $derived(Object.entries(search.sections));
 
   const SKELETONS = Array.from({ length: 6 }, (_, i) => i);
+
+  // Flag on (D-51): D-07 look under .ui-root; flag off keeps today's markup and CSS.
+  const shell = shellEnabled();
+  const pinned = $derived(phone && !landscape);
+  function rowRatio(id: string): string {
+    return id === "stash_videos" ? "16 / 9" : "2 / 3";
+  }
+  function thumbRatioOf(id: string, items: readonly unknown[] | undefined): number {
+    if (items?.[0] && "post_id" in (items[0] as object)) return 3 / 4;
+    return id === "stash_videos" ? 16 / 9 : 2 / 3;
+  }
 </script>
 
+{#if shell}
+<div class="ui-root @container flex min-h-[calc(100dvh-6.5rem)] flex-col bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+  <header class={pinned || landscape ? "contents" : "sticky top-12 z-30 flex flex-col gap-2 border-b border-border bg-background px-[var(--gutter)] py-3"}>
+    <h1 class="sr-only" tabindex="-1" bind:this={h1}>Discover</h1>
+    <div class={pinned || landscape ? "px-3 pt-2" : ""}>
+      <SiteMarks sites={mergedMode ? [] : query.sites} all={rail.length >= 2 ? mergedMode : undefined} onall={handleAll} onsites={handleSitesChange} {hidden} order={siteOrder} ontap={(id) => (tappedSite.id = id)} onreorder={(o) => options.set({ site_order: o })} {names} />
+    </div>
+    <div
+      class={pinned
+        ? "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-border bg-background px-3 py-2"
+        : landscape
+          ? "sticky top-12 z-30 border-b border-border bg-background px-3 py-2"
+          : ""}
+    >
+      <div class="flex items-center gap-2">
+        <div class="min-w-0 flex-1">
+          <ChipField bind:pending chips={draftChips} onchange={handleChipsChange} onsubmit={runSearch} intercept={interceptEnter}>
+            {#snippet trailing()}
+              <button
+                class={"relative ml-auto grid size-11 flex-none place-items-center rounded-full border-0 bg-transparent p-0 hover:bg-border focus-visible:outline-2 focus-visible:outline-ring " + (chips.length ? "text-primary!" : "text-muted-foreground!")}
+                bind:this={fibEl}
+                type="button"
+                aria-label={chips.length ? `Filters (${chips.length} set)` : "Filters"}
+                aria-expanded={filterOpen}
+                onclick={() => (filterOpen = true)}
+              >
+                <Icon name="sliders" size={20} />
+                {#if chips.length}<b class="absolute right-0.5 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{chips.length}</b>{/if}
+              </button>
+            {/snippet}
+          </ChipField>
+        </div>
+        <Button variant="default" size="icon" class="rounded-full" aria-label="Search" onclick={runSearch}><Icon name="search" size={20} /></Button>
+      </div>
+    </div>
+    {#if chips.length}
+      <div class={"flex items-center gap-1 overflow-x-auto [scrollbar-width:none] " + (pinned || landscape ? "px-3" : "")} role="group" aria-label="Active filters">
+        {#each chips as c (c.key)}
+          <span class="inline-flex min-h-9 flex-none items-center whitespace-nowrap rounded-pill bg-accent pl-3 text-[13px] text-primary!">
+            {c.label}
+            <button type="button" class="grid size-11 place-items-center rounded-full border-0 bg-transparent p-0 text-inherit! hover:bg-border focus-visible:outline-2 focus-visible:outline-ring" aria-label="Remove {c.label}" onclick={() => removeFilterChip(c.remove)}>
+              <Icon name="x" size={14} />
+            </button>
+          </span>
+        {/each}
+      </div>
+    {/if}
+  </header>
+
+  <main class={"flex min-w-0 flex-1 flex-col gap-6 px-[var(--gutter)] py-4 " + (pinned ? "pb-24" : "")}>
+    {#if search.banner}
+      <div class="flex items-center justify-between gap-2 rounded-lg bg-destructive/15 p-3 text-sm text-destructive" role="alert">
+        <span>Search failed</span>
+        <Button variant="destructive" onclick={() => search.retryAll()}>Retry</Button>
+      </div>
+    {/if}
+
+    {#if mergedMode}
+      <MergedRow
+        items={mergedRow.items}
+        status={mergedRow.status}
+        error={mergedRow.error}
+        hidden={mergedRow.hidden}
+        onretry={() => mergedRow.retry()}
+        onnavigate={(e) => linkClick(e, router)}
+        tileHref={(item) => webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)}
+        saveState={tileSaveState}
+        savedHref={tileSavedHref}
+        onsave={doSave}
+        onopen={(item) => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }}
+      />
+    {/if}
+
+    {#each orderedSections as [id, entry] (id)}
+      {#if entry.status === "loading"}
+        <div class="flex flex-col gap-2" aria-busy="true">
+          <Skeleton class="h-6 w-30 bg-border" />
+          <div class="flex gap-2 overflow-hidden">
+            {#each SKELETONS as s (s)}
+              <Skeleton class={"w-40 flex-none bg-border " + (id === "stash_videos" ? "aspect-video" : "aspect-[3/4]")} />
+            {/each}
+          </div>
+        </div>
+      {:else if entry.status === "error" || (entry.section && (entry.section as { items?: unknown[] }).items?.length)}
+        <SectionRow
+          shell
+          thumbRatio={thumbRatioOf(id, entry.section?.items)}
+          title={(entry.section as { title?: string })?.title ?? id}
+          count={(entry.section as { total?: number })?.total}
+          seeAllHref={id === "stump_books" ? hrefOf("/library/stump/series") : hrefOf("/see-all", { source: id, q: serialiseQuery(query.chips) })}
+          hidden={(entry.section as { hidden?: number })?.hidden}
+          rulesHref="/rules"
+          error={entry.error}
+          wide={id === "stash_videos"}
+          onretry={() => search.retrySection(id)}
+          onnavigate={(e) => linkClick(e, router)}
+        >
+          {#each (entry.section?.items ?? []) as item (("post_id" in item) ? item.source + ":" + item.post_id : item.kind + ":" + item.id)}{#if "post_id" in item}<Tile item={item} href={webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)} saveState={tileSaveState(item)} savedHref={tileSavedHref(item)} onsave={() => doSave(item)} onopen={() => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }} />{:else}<Tile item={item} href={itemHref(item)} landscape={id === "stash_videos"} rowRatio={rowRatio(id)} onnavigate={(e) => { if (id === "stash_videos" && inPageClick(e)) queueVideos(entry.section); linkClick(e, router); }} />{/if}{/each}
+        </SectionRow>
+      {/if}
+    {/each}
+
+    {#if noResults}
+      <EmptyState title="No results" text="Remove a tag or add a source." />
+    {/if}
+  </main>
+</div>
+{:else}
 <div class="page" class:phone={phone && !landscape} class:landscape>
   <header class="header">
     <h1 class="sr-only" tabindex="-1" bind:this={h1}>Discover</h1>
@@ -411,6 +534,7 @@
     {/if}
   </main>
 </div>
+{/if}
 
 {#if filterOpen}
   <FilterPanel
@@ -421,6 +545,7 @@
     onsites={handleSitesChange}
     onclear={clearFilters}
     onclose={closeFilters}
+    phone={pinned}
   />
 {/if}
 
