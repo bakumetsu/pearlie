@@ -11,7 +11,7 @@ export function onePageGrid(items: Item[]) {
     pages: 1,
     hasNext: false,
     status: "done",
-    total: null as number | null,
+    get total(): number | null { return list.length; },
     stats: null,
     async goTo() {},
     markCrossed() {},

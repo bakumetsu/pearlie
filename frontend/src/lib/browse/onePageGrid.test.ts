@@ -18,5 +18,6 @@ describe("onePageGrid", () => {
     g.restore(entry!);
     expect(g.items).toHaveLength(2);
     expect(g.removeById("zz")).toBeNull();
+    expect(g.total).toBe(2);
   });
 });
