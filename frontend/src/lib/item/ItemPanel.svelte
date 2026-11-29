@@ -3,14 +3,20 @@
   import { formatTime } from "../player/geometry";
   import RatingStars from "./RatingStars.svelte";
   import TagEditor from "./TagEditor.svelte";
+  import { shellEnabled } from "../shell/nav";
+  import type { Snippet } from "svelte";
 
-  let { detail, tags, onrate, onaddtag, onremovetag, onrejecttag }: {
+  // Flag on (D-52): token look. Flag off: today's markup and CSS.
+  const shell = shellEnabled();
+
+  let { detail, tags, onrate, onaddtag, onremovetag, onrejecttag, action }: {
     detail: LibraryItemDetail;
     tags: string[];
     onrate: (n: number) => void;
     onaddtag: (text: string) => void;
     onremovetag: (tag: string) => void;
     onrejecttag?: (tag: string) => void;
+    action?: Snippet;
   } = $props();
 
   type Row = { dt: string; dd: string };
@@ -41,6 +47,28 @@
   })());
 </script>
 
+{#if shell}
+  <div class="flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-2">
+      <h1 class="m-0 text-xl font-semibold">{detail.title}</h1>
+      {@render action?.()}
+    </div>
+
+    <p class="m-0 text-[13px] font-semibold text-muted-foreground">Rating</p>
+    <RatingStars value={detail.rating ?? null} onrate={onrate} />
+
+    <p class="m-0 text-[13px] font-semibold text-muted-foreground">Tags</p>
+    <TagEditor tags={tags} onadd={onaddtag} onremove={onremovetag} onreject={onrejecttag} />
+
+    <p class="m-0 text-[13px] font-semibold text-muted-foreground">Details</p>
+    <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
+      {#each rows as row (row.dt)}
+        <dt class="text-muted-foreground">{row.dt}</dt>
+        <dd class="m-0 text-right [overflow-wrap:anywhere]">{row.dd}</dd>
+      {/each}
+    </dl>
+  </div>
+{:else}
 <div class="panel">
   <h1 class="title">{detail.title}</h1>
 
@@ -57,6 +85,7 @@
     {/each}
   </dl>
 </div>
+{/if}
 
 <style>
   .panel {

@@ -155,6 +155,49 @@ export function createStub() {
         const pages = Math.max(1, Math.ceil(all / size));
         return send(200, { items, page, page_size: size, total: all, pages, next_page: page < pages ? page + 1 : null, seed: null });
       }
+      // Item detail (T-447): one fixture per kind, ids as in the list above. Flat placeholder media.
+      const det = url.pathname.match(/^\/api\/library\/(images|videos|series|books)\/([\w-]+)$/);
+      if (det && req.method === "GET") {
+        if (libMode === "loading") return;
+        if (libMode === "error") return send(500, { detail: "stub error" });
+        const [, path, id] = det;
+        const [kind, color] = Object.values(LIB).find(([k]) => k + (k === "series" ? "" : "s") === path);
+        const n = Number(id.split("-").pop()) || 1;
+        const item = libItem(kind, color, n);
+        const names = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu"];
+        const detail = {
+          ...item,
+          id,
+          author: kind === "series" || kind === "book" ? "Stub Author" : "",
+          tags: names.slice(0, kind === "image" ? 12 : 3).map((name) => ({ name })),
+          inherited_tags: kind === "series" ? [{ name: "inherited" }] : [],
+          full_url: kind === "image" ? libThumb(color, "Full", 1200, 1800) : null,
+          stream_url: null,
+          mime: kind === "video" ? "video/mp4" : null,
+          fallback_streams: [],
+          stash_link: null,
+          books: kind === "series" ? Array.from({ length: item.book_count ?? 3 }, (_, i) => ({ ...libItem("book", color, i + 1), id: `book-${i + 1}`, read_page: i === 0 ? 20 : i === 1 ? 7 : null })) : [],
+          notice: null,
+          source_url_text: null,
+          page_url: null,
+          page_thumb_url: null,
+        };
+        return send(200, detail);
+      }
+      // Recommendation panel (T-447): flat placeholder rows, a few saved.
+      if ((url.pathname === "/api/recommend" || url.pathname === "/api/recommend/random") && req.method === "GET") {
+        const lim = Number(url.searchParams.get("limit") ?? "5");
+        const items = Array.from({ length: lim }, (_, i) => ({
+          id: String(2000 + i),
+          source: "nhentai",
+          title: `Recommended title number ${i + 1}`,
+          author: i % 2 ? "Some Author" : "",
+          thumb_url: libThumb("#e0568a", `R${i + 1}`, 300, 450),
+          saveable: true,
+          saved: i === 1 ? { kind: "book", id: "book-1" } : null,
+        }));
+        return send(200, { items });
+      }
       const icon = url.pathname.match(/^\/api\/site-icons\/(\w+)$/);
       if (icon) {
         const c = (RAIL.find((r) => r[0] === icon[1]) ?? [0, 0, "#888"])[2];

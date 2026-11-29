@@ -85,4 +85,15 @@
   .rt { width: 36px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; background: var(--surface); flex: none; }
   .row .tn { flex: 1; font-size: var(--t-14); }
   .row .tick { position: static; flex: none; }
+  /* Flag on (D-52): Tile look and read tick, under .d52 from BookPage. */
+  :global(.d52) .empty, :global(.d52) .rn { color: var(--muted-foreground); }
+  :global(.d52) .tile { color: var(--foreground); }
+  :global(.d52) .th { border-radius: 12px; background: var(--card); }
+  :global(.d52) .tile:hover .th { box-shadow: 0 0 0 2px var(--border-strong); }
+  :global(.d52) .tile.cont .th { box-shadow: 0 0 0 2px var(--progress); }
+  :global(.d52) .tile:focus-visible, :global(.d52) .row:focus-visible { outline-color: var(--ring); }
+  :global(.d52) .tick { background: var(--primary); color: var(--primary-foreground); }
+  :global(.d52) .row { color: var(--foreground); }
+  :global(.d52) .row:hover { background: var(--muted); }
+  :global(.d52) .rt { background: var(--card); }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Icon from "../components/Icon.svelte";
+  import { shellEnabled } from "../shell/nav";
 
   let {
     ready = true,
@@ -38,6 +39,8 @@
     side?: Snippet;
   } = $props();
 
+  // Flag on (VITE_UI_SHELL): D-52 look via .d52 overrides under .ui-root. Flag off: today's CSS.
+  const shell = shellEnabled();
   let menuOpen = $state(false);
   let actsEl = $state<HTMLElement>();
   const bg = $derived(backdrop ? `url(${JSON.stringify(backdrop)})` : "");
@@ -49,12 +52,12 @@
   onkeydown={(e) => { if (e.key === "Escape" && menuOpen) menuOpen = false; }}
 />
 
-<div class="bp">
+<div class={shell ? "bp ui-root d52" : "bp"}>
   {#if bg && backdropStrength > 0}
     <div class="backdrop" style:background-image={bg} style:opacity={0.35 * backdropStrength} aria-hidden="true"></div>
   {/if}
   <header class="bar">
-    <button class="ib" type="button" aria-label="Back" onclick={onback}><Icon name="arrow-left" size={20} /></button>
+    <button class="ib back" type="button" aria-label="Back" onclick={onback}><Icon name="arrow-left" size={20} /></button>
     {#if bar}<div class="barx">{@render bar()}</div>{/if}
   </header>
 
@@ -130,6 +133,22 @@
   .menu :global(.mi:disabled) { opacity: .5; cursor: default; }
   .menu :global(.mi:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
   .side { display: flex; flex-direction: column; gap: var(--s-4); background: transparent; border: 0; padding: 0; min-width: 0; }
+  .bp.d52 { background: var(--background); color: var(--foreground); }
+  .bp.d52 :global(.ib) { border-color: var(--border-strong); border-radius: 12px; background: color-mix(in oklab, var(--card) 70%, transparent); color: var(--foreground); }
+  .bp.d52 :global(.btn) { border-color: var(--border-strong); border-radius: 12px; color: var(--foreground); font-weight: 500; }
+  .bp.d52 :global(.btn.primary) { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
+  .bp.d52 :global(.ib:focus-visible), .bp.d52 :global(.btn:focus-visible), .bp.d52 :global(.chip:focus-visible) { outline-color: var(--ring); }
+  .bp.d52 .acts :global(.ib) { background: transparent; border-color: transparent; }
+  .bp.d52 .cover { border-radius: 12px; background: var(--card); }
+  .bp.d52 .by { color: var(--muted-foreground); }
+  .bp.d52 .ratio { background: var(--border); }
+  .bp.d52 .ratio i { background: var(--progress); }
+  .bp.d52 .menu { background: var(--popover); color: var(--popover-foreground); border-color: var(--border-strong); border-radius: 12px; box-shadow: var(--shadow-float); }
+  .bp.d52 .menu :global(.mi) { color: var(--popover-foreground); border-radius: 8px; }
+  .bp.d52 .menu :global(.mi:hover) { background: var(--muted); }
+  .bp.d52 .menu :global(.mi:focus-visible) { outline-color: var(--ring); }
+  /* Flag on: the phone top bar has Back, so hide the in-page one. */
+  @media (max-width: 719.98px) { .bp.d52 :global(.back) { display: none; } }
   @media (min-width: 900px) {
     .cols { grid-template-columns: 1fr 260px; align-items: start; }
     .lc { width: 200px; }

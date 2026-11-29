@@ -52,6 +52,15 @@ export function setSeeAllTitle(title: string): void {
   notifyOptionsDeep?.();
 }
 
+let itemTitle = "";
+
+/** The item page reports its title; the phone top bar shows it next to the back arrow. Empty clears it. */
+export function setItemTitle(title: string): void {
+  if (title === itemTitle) return;
+  itemTitle = title;
+  notifyOptionsDeep?.();
+}
+
 const isSeeAll = (current: string) => current === "seeall" || current.startsWith("library_");
 
 /** Pages below a tab: the phone top bar shows a back arrow. */
@@ -71,6 +80,10 @@ export function titleFor(current: string): string {
   if (isSeeAll(current)) {
     watchOptionsDeep();
     if (seeAllTitle) return seeAllTitle;
+  }
+  if (current === "item") {
+    watchOptionsDeep();
+    if (itemTitle) return itemTitle;
   }
   const tab = TABS.find((t) => isActive(t.name, current));
   if (tab) return tab.label;

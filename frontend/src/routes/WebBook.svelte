@@ -186,4 +186,5 @@
   @media (prefers-reduced-motion: reduce) {
     .spin { animation: none; }
   }
+  :global(.d52) .note { color: var(--muted-foreground); }
 </style>

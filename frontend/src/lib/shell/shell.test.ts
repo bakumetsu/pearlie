@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { createRawSnippet } from "svelte";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/svelte";
 import AppShell from "./AppShell.svelte";
-import { isActive, hidesBars, isDeep, titleFor, shellEnabled, setSeeAllTitle, TABS } from "./nav";
+import { isActive, hidesBars, isDeep, titleFor, shellEnabled, setSeeAllTitle, setItemTitle, TABS } from "./nav";
 import { undoToast } from "$lib/ui/undoToast";
 import { toasts } from "$lib/stores/toasts.svelte";
 import { sfw } from "$lib/stores/sfw.svelte";
@@ -120,5 +120,16 @@ describe("See-all phone title", () => {
     expect(titleFor("queue")).toBe("Queue");
     setSeeAllTitle("");
     expect(titleFor("seeall")).toBe("See all");
+  });
+});
+
+describe("Item phone title", () => {
+  it("shows the item title on the item route, falls back when unset", () => {
+    expect(titleFor("item")).toBe("Item");
+    setItemTitle("Image 11");
+    expect(titleFor("item")).toBe("Image 11");
+    expect(titleFor("queue")).toBe("Queue");
+    setItemTitle("");
+    expect(titleFor("item")).toBe("Item");
   });
 });
