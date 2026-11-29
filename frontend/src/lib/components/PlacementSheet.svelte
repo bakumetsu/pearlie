@@ -87,12 +87,12 @@
     bottom: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--s-2);
-    padding: var(--s-3) 16px calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
-    background: var(--surface);
-    border-top: 1px solid var(--line-strong);
-    border-radius: var(--r-md) var(--r-md) 0 0;
-    color: var(--text);
+    gap: 8px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--legacy-surface);
+    border-top: 1px solid var(--legacy-line-strong);
+    border-radius: 10px 10px 0 0;
+    color: var(--legacy-text);
   }
   @media (min-width: 720px) {
     .sheet {
@@ -102,8 +102,8 @@
       top: 50%;
       width: 420px;
       transform: translate(-50%, -50%);
-      border: 1px solid var(--line-strong);
-      border-radius: var(--r-md);
+      border: 1px solid var(--legacy-line-strong);
+      border-radius: 10px;
     }
   }
   .sheet:focus {
@@ -113,24 +113,24 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--s-2);
+    gap: 8px;
   }
   .line {
-    font-size: var(--t-15);
+    font-size: 15px;
     font-weight: 600;
     overflow-wrap: anywhere;
   }
   .note {
     margin: 0;
-    font-size: var(--t-13);
-    color: var(--muted);
+    font-size: 13px;
+    color: var(--legacy-muted);
   }
   .note.err {
     color: var(--danger-fg);
   }
   .actions {
     display: flex;
-    gap: var(--s-2);
+    gap: 8px;
     justify-content: flex-end;
     flex-wrap: wrap;
   }
@@ -139,9 +139,9 @@
   .save {
     min-height: 44px;
     min-width: 44px;
-    padding: 0 var(--s-3);
-    border-radius: var(--r-sm);
-    border: 1px solid var(--line-strong);
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--legacy-line-strong);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -155,8 +155,8 @@
     justify-content: center;
   }
   .save {
-    background: var(--accent-bg);
-    color: var(--accent);
+    background: var(--legacy-accent-bg);
+    color: var(--legacy-accent);
     font-weight: 600;
   }
   .save:disabled {

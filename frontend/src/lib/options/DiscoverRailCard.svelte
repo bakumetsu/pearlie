@@ -66,7 +66,7 @@
 		gap: 4px;
 	}
 	.muted {
-		font-size: var(--t-13);
+		font-size: 13px;
 		color: var(--muted);
 	}
 	.rail-list {

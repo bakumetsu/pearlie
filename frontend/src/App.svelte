@@ -1,6 +1,5 @@
 <script lang="ts">
   import "@fontsource-variable/inter";
-  import "./lib/tokens.css";
 
   import { onMount } from "svelte";
   import { createRouter, linkClick } from "./lib/router";

@@ -330,7 +330,7 @@
   }
 </script>
 
-<div class="ui-root @container flex min-h-[calc(100dvh-6.5rem)] flex-col bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+<div class="tk-legacy @container flex min-h-[calc(100dvh-6.5rem)] flex-col bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
   <header class={pinned || landscape ? "contents" : "sticky top-12 z-30 flex flex-col gap-2 border-b border-border bg-background px-[var(--gutter)] py-3"}>
     <h1 class="sr-only" tabindex="-1" bind:this={h1}>Discover</h1>
     <div class={pinned || landscape ? "px-3 pt-2" : ""}>
@@ -501,13 +501,13 @@
   .header {
     position: sticky;
     top: 0;
-    background: var(--bg);
+    background: var(--legacy-bg);
     z-index: 100;
     display: flex;
     flex-direction: column;
-    gap: var(--s-2);
-    padding: var(--s-3) var(--s-4);
-    border-bottom: 1px solid var(--line);
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--legacy-line);
   }
 
   .search-row :global(.field) {

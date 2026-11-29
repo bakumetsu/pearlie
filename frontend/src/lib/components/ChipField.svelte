@@ -113,16 +113,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s-1);
+    gap: 4px;
     min-height: 44px;
-    padding: var(--s-1) var(--s-2);
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-lg);
+    padding: 4px 8px;
+    background: var(--tk-surface, var(--card));
+    border: 1px solid var(--tk-line-strong, var(--border-strong));
+    border-radius: var(--tk-r-lg, 10px);
   }
 
   .field:focus-within {
-    border-color: var(--accent);
+    border-color: var(--tk-accent, var(--primary));
   }
 
   .chip {
@@ -130,11 +130,11 @@
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    padding: 2px 18px 2px var(--s-1);
-    border-radius: var(--r-sm);
-    background: var(--accent-bg);
-    color: var(--accent);
-    font-size: var(--t-13);
+    padding: 2px 18px 2px 4px;
+    border-radius: var(--tk-r-sm, 6px);
+    background: var(--tk-accent-bg, var(--lc-accent-bg));
+    color: var(--tk-accent, var(--primary));
+    font-size: 13px;
     line-height: 1.4;
   }
 </style>

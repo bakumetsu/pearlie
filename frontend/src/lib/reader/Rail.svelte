@@ -124,11 +124,11 @@
     padding: 4px;
     gap: 2px;
     background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--legacy-line-strong);
     backdrop-filter: blur(8px);
-    border-radius: var(--r-lg, 12px);
+    border-radius: 12px;
     z-index: 20;
-    font-size: var(--t-13, 13px);
+    font-size: 13px;
   }
 
   .zoom {

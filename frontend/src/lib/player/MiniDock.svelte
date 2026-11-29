@@ -40,7 +40,7 @@
 
 {#if player.mode === "mini" && player.item !== null && !player.pip}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <section class="ui-root d53-dock" aria-label="Mini player" onkeydown={onKeydown}>
+    <section class="d53-dock" aria-label="Mini player" onkeydown={onKeydown}>
     <div class="d53-spacer"></div>
 
     <a

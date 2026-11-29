@@ -5,7 +5,7 @@
   let { text, children }: { text: string; children: Snippet } = $props();
 </script>
 
-<!-- Rendered in place (no portal) so it stays inside .ui-root. Escape closes it. -->
+<!-- Rendered in place (no portal) so it stays inside its parent. Escape closes it. -->
 <Tooltip.Provider delayDuration={300}>
   <Tooltip.Root>
     <Tooltip.Trigger class="inline-flex">{@render children()}</Tooltip.Trigger>

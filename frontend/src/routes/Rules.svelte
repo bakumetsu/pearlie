@@ -351,11 +351,11 @@
 <style>
   input {
     min-height: 44px;
-    background: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
-    padding: 0 var(--s-3);
+    background: var(--background);
+    color: var(--foreground);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 0 12px;
   }
 
   h1:focus-visible {

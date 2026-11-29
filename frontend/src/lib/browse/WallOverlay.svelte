@@ -411,7 +411,7 @@
 </script>
 
 <div
-  class="ui-root fixed inset-0 z-[950] flex flex-col bg-black/80 text-white outline-none backdrop-blur-md"
+  class="fixed inset-0 z-[950] flex flex-col bg-black/80 text-white outline-none backdrop-blur-md"
   role="dialog"
   aria-modal="true"
   aria-label={web ? "Post viewer" : "Image viewer"}

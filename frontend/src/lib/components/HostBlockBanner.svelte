@@ -5,7 +5,7 @@
 </script>
 
 {#if hostBlock.message}
-  <div class="ui-root fixed inset-0 z-[1000] flex flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground" role="alert">
+  <div class="fixed inset-0 z-[1000] flex flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground" role="alert">
     <span class="text-muted-foreground" aria-hidden="true"><Icon name="shield" size={32} /></span>
     <h1 class="m-0 text-xl font-semibold">Pearlie cannot be used from this address</h1>
     <p class="m-0 max-w-xl [overflow-wrap:anywhere]">{hostBlock.message}</p>

@@ -92,7 +92,7 @@
 		border-color: var(--danger-hot);
 	}
 	.result {
-		font-size: var(--t-13);
+		font-size: 13px;
 		color: var(--muted);
 	}
 	.result.err {

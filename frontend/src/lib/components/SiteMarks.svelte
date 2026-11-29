@@ -140,7 +140,7 @@
   }
 </script>
 
-<div class="ui-root flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Sites" bind:this={group}>
+<div class="flex gap-2 overflow-x-auto bg-background [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Sites" bind:this={group}>
   {#if all !== undefined}
     <button class={PILL} type="button" data-all="1" title="All" aria-label="All" aria-pressed={all} onclick={() => onall?.()}>
       <span class={ICON_BOX} aria-hidden="true"><Icon name="grid" size={16} /></span>

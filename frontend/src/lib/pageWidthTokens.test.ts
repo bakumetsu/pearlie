@@ -8,7 +8,7 @@ import bookPage from "./book/BookPage.svelte?raw";
 import { describe, expect, it } from "vitest";
 
 // jsdom does not run layout, so the page-width contract (D-41) is checked on the source text of each page.
-// (vitest serves tokens.css empty, so the token values are not asserted here.)
+// (vitest serves app.css empty, so the token values are not asserted here.)
 const pages = { library, queue, rules, search, seeAll, trash, bookPage };
 // Pages that pad themselves with the shared gutter token.
 const gutterPages = { library, search, seeAll, bookPage };

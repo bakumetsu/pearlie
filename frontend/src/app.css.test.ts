@@ -1,29 +1,32 @@
 import { describe, it, expect } from "vitest";
 
+// vitest serves CSS empty, so read app.css from disk (no @types/node here)
+async function readCss(): Promise<string> {
+  const fs = await import(/* @vite-ignore */ "node:" + "fs");
+  return fs.readFileSync("src/app.css", "utf-8");
+}
+
 describe("app.css base", () => {
-  it("keeps preflight off and scopes the reset to .ui-root", async () => {
-    // vitest serves CSS empty, so read it from disk (no @types/node here)
-    const fs = await import(/* @vite-ignore */ "node:" + "fs");
-    const css: string = fs.readFileSync("src/app.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+  it("has a global reset in the base layer and no .ui-root scope", async () => {
+    const css = (await readCss()).replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).not.toContain(".ui-root");
     expect(css).not.toMatch(/@import\s+["']tailwindcss["']/);
-    expect(css).not.toMatch(/tailwindcss\/preflight/);
     const base = css.slice(css.indexOf("@layer base"));
-    const selectors = [...base.matchAll(/^\s*(:where\([^{]*?)\{/gm)].map((m) => m[1]);
-    expect(selectors.length).toBeGreaterThan(5);
-    for (const s of selectors) expect(s).toContain(".ui-root");
+    expect(base).toMatch(/box-sizing:\s*border-box/);
+    expect(base).toMatch(/body\s*\{/);
   });
-  it("defines every Ink Top token under .ui-root", async () => {
-    const fs = await import(/* @vite-ignore */ "node:" + "fs");
-    const css: string = fs.readFileSync("src/app.css", "utf-8");
-    const block = css.slice(css.indexOf(".ui-root {"), css.indexOf(":root[data-theme"));
+  it("defines every Ink Top token on :root", async () => {
+    const css = await readCss();
+    const block = css.slice(css.indexOf("/* Dark: the Ink Top default. */"), css.indexOf(':root[data-theme="light"]'));
     for (const n of ["background", "foreground", "card", "popover", "muted", "muted-foreground", "border", "input", "ring", "primary", "primary-foreground", "accent", "destructive", "ok", "warn", "progress", "scrim"]) {
       expect(block).toMatch(new RegExp(`--${n}:`));
     }
   });
-  it("leaves the old token names in tokens.css with their old values", async () => {
-    const fs = await import(/* @vite-ignore */ "node:" + "fs");
-    const css: string = fs.readFileSync("src/lib/tokens.css", "utf-8");
-    expect(css).toContain("--bg: #121214;");
-    expect(css).toContain("--accent: #7FB0FF;");
+  it("keeps the helper tokens and the 44 px button rule", async () => {
+    const css = await readCss();
+    for (const n of ["gutter", "measure", "player-bottom-offset", "font", "danger-bg", "ok-bg", "progress"]) expect(css).toMatch(new RegExp(`--${n}:`));
+    expect(css).toMatch(/button\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toContain(".sr-only");
+    expect(css).toContain("@keyframes skeleton-pulse");
   });
 });

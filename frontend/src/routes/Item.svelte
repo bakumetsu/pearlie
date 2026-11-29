@@ -273,7 +273,7 @@
 {:else if oneshot}
   <div class="bookpage" aria-busy="true"></div>
 {:else}
-<div class="ui-root grid h-[calc(100dvh-6.5rem)] grid-rows-[auto_1fr] bg-background text-foreground lg:h-[calc(100dvh-3rem)]">
+<div class="grid h-[calc(100dvh-6.5rem)] grid-rows-[auto_1fr] bg-background text-foreground lg:h-[calc(100dvh-3rem)]">
   <header class="flex items-center gap-1 border-b border-border bg-background px-2">
     <IconButton class="hidden lg:inline-flex" icon="arrow-left" label="Back" onclick={back} />
     <span class="flex-1"></span>
@@ -367,7 +367,7 @@
 {/if}
 
 <style>
-  /* Flag-on (D-52): the page sits under the shell bars, tokens come from .ui-root. */
+  /* Flag-on (D-52): the page sits under the shell bars, tokens come from :root. */
   .d52-body { transition: grid-template-columns 250ms ease; }
   .d52-stage {
     position: relative;
@@ -428,5 +428,5 @@
     .d52-body :global(.d52-handle) { transition: none; }
   }
 
-  .bookpage { height: 100vh; overflow-y: auto; background: var(--bg); color: var(--text); }
+  .bookpage { height: 100vh; overflow-y: auto; background: var(--legacy-bg); color: var(--legacy-text); }
 </style>

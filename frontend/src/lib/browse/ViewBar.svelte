@@ -162,14 +162,14 @@
     position: absolute;
     top: 100%;
     right: 0;
-    margin-top: var(--s-2);
+    margin-top: 8px;
     z-index: 20;
     flex-direction: column;
     min-width: 10em;
-    padding: var(--s-2);
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface);
+    padding: 8px;
+    border: 1px solid var(--legacy-text);
+    border-radius: 8px;
+    background: var(--legacy-surface);
   }
 
   .pp {
@@ -182,9 +182,9 @@
     width: 4.5em;
     height: 44px;
     padding: 0 8px;
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface, #1e1e1e);
+    border: 1px solid var(--legacy-text);
+    border-radius: 8px;
+    background: var(--legacy-surface, #1e1e1e);
     color: inherit;
     font-size: 0.9rem;
   }
@@ -214,9 +214,9 @@
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface, #1e1e1e);
+    border: 1px solid var(--legacy-text);
+    border-radius: 8px;
+    background: var(--legacy-surface, #1e1e1e);
     color: inherit;
     cursor: pointer;
     padding: 0;
@@ -227,8 +227,8 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: var(--surface, #1e1e1e);
-    border-top: 1px solid var(--text);
+    background: var(--legacy-surface, #1e1e1e);
+    border-top: 1px solid var(--legacy-text);
     padding: 16px;
     z-index: 1001;
     display: flex;

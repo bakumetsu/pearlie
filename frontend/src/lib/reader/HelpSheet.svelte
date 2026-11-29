@@ -74,14 +74,14 @@
     justify-content: center;
     background: none;
     border: none;
-    border-radius: var(--r-md, 10px);
+    border-radius: 10px;
     cursor: pointer;
-    color: var(--text, #ECECEF);
+    color: var(--legacy-text, #ECECEF);
     padding: 0;
   }
 
   button:hover {
-    background: var(--line, #26262B);
+    background: var(--legacy-line, #26262B);
   }
 
   :focus-visible {
@@ -97,7 +97,7 @@
   td {
     padding: 4px 0;
     vertical-align: top;
-    font-size: var(--t-13, 13px);
+    font-size: 13px;
   }
 
   .d54-close {

@@ -12,10 +12,10 @@ describe("detail page shell", () => {
     cleanup();
   });
 
-  it("BookPage gets the ui-root d52 wrapper and keeps Back and the title", async () => {
+  it("BookPage gets the d52 wrapper and keeps Back and the title", async () => {
     const onback = vi.fn();
     const { container, getByLabelText, getByText } = render(BookPage, { props: { cover: "/c", title: "Big", onback } });
-    expect(container.querySelector(".bp.ui-root.d52")).toBeTruthy();
+    expect(container.querySelector(".bp.d52")).toBeTruthy();
     expect(getByText("Big")).toBeTruthy();
     await fireEvent.click(getByLabelText("Back"));
     expect(onback).toHaveBeenCalled();

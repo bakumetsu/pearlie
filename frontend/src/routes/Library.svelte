@@ -24,7 +24,6 @@
   import EmptyState from "../lib/ui/EmptyState.svelte";
   import Icon from "../lib/components/Icon.svelte";
   import { buttonVariants } from "../lib/ui/variants";
-  import "../lib/libCompat.css";
 
   const ROW_PAGE_SIZE = 28;
 
@@ -178,7 +177,7 @@
   const filterValue = $derived(random ? "random" : fav ? "favorites" : "all");
 </script>
 
-  <div class="ui-root @container min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+  <div class="@container min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
     <div class="flex min-w-0 flex-col gap-4 px-[var(--gutter)] py-6">
       <h1 class="sr-only" tabindex="-1" bind:this={h1}>Library</h1>
       <h2 class="m-0 hidden text-[28px] font-semibold lg:block">Library</h2>

@@ -41,7 +41,7 @@
   .n {
     margin-right: 6px;
     font-weight: 600;
-    font-size: var(--t-14);
+    font-size: 14px;
   }
   .icon-btn {
     display: inline-flex;
@@ -51,12 +51,12 @@
     height: 44px;
     border: none;
     background: none;
-    color: var(--text);
-    border-radius: var(--r-md);
+    color: var(--foreground);
+    border-radius: 8px;
     cursor: pointer;
   }
   .icon-btn:hover:not(:disabled) {
-    background: var(--accent-bg);
+    background: var(--lc-accent-bg);
   }
   .icon-btn:disabled {
     opacity: 0.4;

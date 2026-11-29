@@ -146,7 +146,7 @@
   </button>
 {/snippet}
 
-<div class="ui-root d53-wrap">
+<div class="d53-wrap">
 <div class="d53-bar" role="group" aria-label="Player controls">
   
     <div class="d53-tp">{@render transport()}</div>

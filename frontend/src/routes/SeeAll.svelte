@@ -594,7 +594,7 @@
 
 <svelte:window onkeydown={onKey} onscroll={onScrollBar} />
 
-<div class="ui-root min-w-0 bg-background px-[var(--gutter)] text-foreground" inert={openId !== null}>
+<div class="min-w-0 bg-background px-[var(--gutter)] text-foreground" inert={openId !== null}>
   <h1 class="sr-only" tabindex="-1" bind:this={h1}>{title}</h1>
 
   
@@ -704,12 +704,12 @@
 
 <style>
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: calc(var(--s-4) * var(--bar-scale)); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: calc(16px * var(--bar-scale)); }
 
   @media (min-width: 640px) { .controls { flex-wrap: nowrap; } }
   .shown { font-size: 0.875rem; color: var(--muted); }
-  .end-note { margin: 0; padding: var(--s-4); text-align: center; color: var(--muted); font-size: 0.875rem; }
-  .empty { text-align: center; padding: var(--s-8); color: var(--text); }
+  .end-note { margin: 0; padding: 16px; text-align: center; color: var(--muted); font-size: 0.875rem; }
+  .empty { text-align: center; padding: 0; color: var(--legacy-text); }
 
   .notice { margin: 0; font-size: 0.875rem; color: var(--muted); }
 </style>

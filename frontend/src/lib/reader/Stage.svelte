@@ -128,9 +128,9 @@
 		overflow: auto;
 		display: flex;
 		background: #000;
-		color: var(--text);
+		color: var(--legacy-text);
 		scrollbar-width: thin;
-		scrollbar-color: var(--line-strong) transparent;
+		scrollbar-color: var(--legacy-line-strong) transparent;
 		user-select: none;
 		-webkit-user-select: none;
 	}

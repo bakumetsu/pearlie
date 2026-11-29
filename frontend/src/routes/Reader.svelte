@@ -349,7 +349,7 @@
 	});
 </script>
 
-<div class="reader ui-root d54" role="application" aria-label="Reader">
+<div class="reader d54" role="application" aria-label="Reader">
 	
 		<div class="d54-sfw"><SfwEye /></div>
 	
@@ -482,7 +482,7 @@
 		inset: 0;
 		z-index: 1000;
 		background: #000;
-		color: var(--text);
+		color: var(--legacy-text);
 	}
 
 	.center {
@@ -492,14 +492,14 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-4);
-		padding: var(--s-4);
+		gap: 16px;
+		padding: 16px;
 		text-align: center;
 	}
 
 	.row {
 		display: flex;
-		gap: var(--s-2);
+		gap: 8px;
 	}
 
 	.end {
@@ -508,10 +508,10 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: var(--s-4);
+		padding: 16px;
 	}
 
-	/* Flag on (D-54): D-07 tokens. Colour and weight classes sit on the element itself so tokens.css button rules lose. */
+	/* Flag on (D-54): D-07 tokens. Colour and weight classes sit on the element itself so the app.css button rules lose. */
 	.d54 {
 		color: var(--foreground);
 	}

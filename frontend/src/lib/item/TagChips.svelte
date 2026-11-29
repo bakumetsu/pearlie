@@ -13,7 +13,7 @@
     chip: "inline-flex h-9 items-center rounded-full border border-border bg-transparent text-[13px]",
     body: "inline-flex h-full min-h-0! min-w-0! cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-3 text-foreground! hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
     x: HIT + " inline-flex size-8 min-h-8! min-w-8! cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground! hover:text-foreground! focus-visible:outline-2 focus-visible:outline-ring",
-    more: "min-h-9! min-w-0! cursor-pointer rounded-full border-0 bg-[var(--accent-bg,var(--accent))]! px-3 text-[13px] text-primary! focus-visible:outline-2 focus-visible:outline-ring",
+    more: "min-h-9! min-w-0! cursor-pointer rounded-full border-0 bg-[var(--legacy-accent-bg,var(--accent))]! px-3 text-[13px] text-primary! focus-visible:outline-2 focus-visible:outline-ring",
     add: HIT.replace("-inset-1.5", "-inset-1") + " inline-flex size-9 min-h-9! min-w-9! cursor-pointer items-center justify-center rounded-full border border-border bg-transparent text-muted-foreground! hover:text-foreground! focus-visible:outline-2 focus-visible:outline-ring",
     input: "h-11 rounded-full border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none",
   };
@@ -162,7 +162,7 @@
     list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-2);
+    gap: 8px;
     margin: 0;
     padding: 0;
   }
@@ -170,10 +170,10 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    background: var(--accent-bg);
-    border: 1px solid var(--line);
+    background: var(--legacy-accent-bg);
+    border: 1px solid var(--legacy-line);
     border-radius: 22px;
-    font-size: var(--t-12);
+    font-size: 12px;
     animation: fade 150ms ease-out;
   }
   .item {
@@ -191,10 +191,10 @@
   .body {
     display: inline-flex;
     align-items: center;
-    gap: var(--s-1);
+    gap: 4px;
     min-height: 44px;
-    padding: 0 var(--s-3);
-    color: var(--text);
+    padding: 0 12px;
+    color: var(--legacy-text);
   }
   .chip:has(.x) .body {
     padding-right: 0;
@@ -222,11 +222,11 @@
   }
   .more {
     min-height: 44px;
-    padding: 0 var(--s-3);
-    border: 1px dashed var(--line);
+    padding: 0 12px;
+    border: 1px dashed var(--legacy-line);
     border-radius: 22px;
     color: var(--accent);
-    font-size: var(--t-12);
+    font-size: 12px;
   }
   .add {
     display: inline-flex;
@@ -234,19 +234,19 @@
     justify-content: center;
     width: 44px;
     height: 44px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--legacy-line);
     border-radius: 50%;
     color: var(--muted);
   }
   .add-input {
     min-height: 44px;
     box-sizing: border-box;
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--legacy-surface);
+    border: 1px solid var(--legacy-line);
     border-radius: 22px;
-    color: var(--text);
-    font-size: var(--t-14);
-    padding: 0 var(--s-3);
+    color: var(--legacy-text);
+    font-size: 14px;
+    padding: 0 12px;
   }
   .add-input::placeholder {
     color: var(--muted);

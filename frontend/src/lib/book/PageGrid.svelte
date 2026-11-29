@@ -21,7 +21,7 @@
 
   const router = getRouter();
   // 5 to 8 columns from 900 px (D-41 3.4); below that the CSS rule stays.
-  const GAP = 8; // equals var(--s-2), the CSS gap below
+  const GAP = 8; // equals 8px, the CSS gap below
   let cols = $state(0);
   function track(node: HTMLElement) {
     const read = () => {
@@ -37,7 +37,7 @@
   const src = (n: number) => ({ src: pageSrc(thumbTpl, n), prio: n <= 6 ? ("focus" as const) : ("prefetch" as const) });
 </script>
 
-<ul class="grid ui-root d53" use:track style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}>
+<ul class="grid d53" use:track style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}>
   {#each pages as n (n)}
     <li>
       {#if hrefFor}
@@ -54,8 +54,8 @@
 </ul>
 
 <style>
-  .grid { list-style: none; margin: var(--s-5) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(88px, calc((100% - 32px) / 5)), 1fr)); gap: var(--s-2); }
-  .thumb { display: block; width: 100%; padding: 0; aspect-ratio: 2 / 3; background: var(--surface); border-radius: var(--r-sm); overflow: hidden; border: 2px solid transparent; cursor: pointer; }
+  .grid { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(88px, calc((100% - 32px) / 5)), 1fr)); gap: 8px; }
+  .thumb { display: block; width: 100%; padding: 0; aspect-ratio: 2 / 3; background: var(--legacy-surface); border-radius: 6px; overflow: hidden; border: 2px solid transparent; cursor: pointer; }
   .thumb.last { border-color: var(--progress); }
   .thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }

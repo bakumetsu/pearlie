@@ -183,7 +183,7 @@
 </script>
 
 <div
-  class="media ui-root d53"
+  class="media d53"
   class:landscape
   class:list={variant === "list"}
 
@@ -236,20 +236,20 @@
 
   {#if variant === "list"}
     <div class="info">
-      <div class="title ui-root d53">{item.title}</div>
-      {#if meta}<div class="meta ui-root d53">{meta}</div>{/if}
+      <div class="title d53">{item.title}</div>
+      {#if meta}<div class="meta d53">{meta}</div>{/if}
     </div>
   {:else}
-    <div class="title ui-root d53">{item.title}</div>
-    {#if sub}<div class="sub ui-root d53">{sub}</div>{/if}
+    <div class="title d53">{item.title}</div>
+    {#if sub}<div class="sub d53">{sub}</div>{/if}
   {/if}
 
 <style>
   .media {
     position: relative;
     overflow: hidden;
-    border-radius: var(--r-md);
-    background: var(--surface);
+    border-radius: var(--tk-r-md, 8px);
+    background: var(--tk-surface, var(--card));
     -webkit-touch-callout: none;
     user-select: none;
     -webkit-user-select: none;
@@ -291,39 +291,39 @@
     justify-content: center;
     pointer-events: none;
     background: rgba(0, 0, 0, 0.45);
-    color: var(--text);
-    font-size: var(--t-13);
+    color: var(--tk-text, var(--foreground));
+    font-size: 13px;
     font-weight: 600;
-    border-radius: var(--r-md);
+    border-radius: var(--tk-r-md, 8px);
   }
   .duration,
   .res {
     position: absolute;
-    bottom: var(--s-1);
+    bottom: 4px;
     z-index: 1;
     background: rgba(0, 0, 0, 0.7);
-    color: var(--text);
-    font-size: var(--t-12);
-    padding: 2px var(--s-1);
-    border-radius: var(--r-sm);
+    color: var(--tk-text, var(--foreground));
+    font-size: 12px;
+    padding: 2px 4px;
+    border-radius: var(--tk-r-sm, 6px);
   }
   .duration {
-    right: var(--s-1);
+    right: 4px;
   }
   .res {
-    left: var(--s-1);
+    left: 4px;
   }
   .title {
-    font-size: var(--t-13);
+    font-size: 13px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    margin-top: var(--s-1);
-    color: var(--text);
+    margin-top: 4px;
+    color: var(--tk-text, var(--foreground));
   }
   .sub {
-    font-size: var(--t-12);
-    color: var(--muted);
+    font-size: 12px;
+    color: var(--tk-muted, var(--muted-foreground));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -336,8 +336,8 @@
     margin-top: 0;
   }
   .meta {
-    font-size: var(--t-12);
-    color: var(--muted);
+    font-size: 12px;
+    color: var(--tk-muted, var(--muted-foreground));
     overflow-wrap: break-word;
   }
   /* Flag on (D-53): D-07 card tokens. Rules keyed on .d53 so flag off is untouched. */

@@ -52,7 +52,7 @@
 	.scan {
 		min-width: 44px;
 		min-height: 44px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--border-strong);
 		border-radius: 4px;
 		background: transparent;
 		color: inherit;

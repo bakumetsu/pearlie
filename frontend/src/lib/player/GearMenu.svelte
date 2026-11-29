@@ -351,14 +351,14 @@
     min-height: 44px;
     background: transparent;
     border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
+    border-radius: 6px;
+    color: var(--legacy-text);
     cursor: pointer;
     padding: 0;
   }
 
   .btn:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
 
   .pop {
@@ -369,13 +369,13 @@
     max-width: calc(100% - 16px);
     max-height: 60vh;
     overflow-y: auto;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    background: var(--legacy-surface);
+    border: 1px solid var(--legacy-line);
+    border-radius: 6px;
     z-index: 23;
     display: flex;
     flex-direction: column;
-    padding: var(--s-1);
+    padding: 4px;
     box-sizing: border-box;
   }
 
@@ -387,17 +387,17 @@
     width: 100%;
     background: transparent;
     border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
+    border-radius: 6px;
+    color: var(--legacy-text);
     cursor: pointer;
-    padding: 0 var(--s-1);
-    font-size: var(--t-12);
+    padding: 0 4px;
+    font-size: 12px;
     font-weight: 600;
     box-sizing: border-box;
   }
 
   .head:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
 
   .opt {
@@ -408,17 +408,17 @@
     text-align: left;
     background: transparent;
     border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
+    border-radius: 6px;
+    color: var(--legacy-text);
     cursor: pointer;
-    padding: 0 var(--s-1);
-    font-size: var(--t-12);
+    padding: 0 4px;
+    font-size: 12px;
     box-sizing: border-box;
-    gap: var(--s-1);
+    gap: 4px;
   }
 
   .opt:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
 
   .opt.current {
@@ -433,22 +433,22 @@
     width: 100%;
     background: transparent;
     border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
+    border-radius: 6px;
+    color: var(--legacy-text);
     cursor: pointer;
-    padding: 0 var(--s-1);
-    font-size: var(--t-12);
+    padding: 0 4px;
+    font-size: 12px;
     font-weight: 400;
     box-sizing: border-box;
   }
 
   .row:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
 
   .value {
     margin-left: auto;
-    color: var(--muted, var(--text));
+    color: var(--muted, var(--legacy-text));
   }
 
   .track {
@@ -456,7 +456,7 @@
     width: 36px;
     height: 20px;
     border-radius: 10px;
-    background: var(--line);
+    background: var(--legacy-line);
     transition: background 120ms;
     flex-shrink: 0;
   }
