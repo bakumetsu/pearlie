@@ -383,6 +383,7 @@
   .d52-stage > :global(:not(.backdrop)) { position: relative; z-index: 1; }
   .d52-panel {
     overflow-y: auto;
+    scrollbar-width: none;
     width: 360px;
     min-width: 360px;
     padding: 16px 16px 32px;
@@ -390,6 +391,7 @@
     background: var(--card);
     transition: visibility 0s linear 0s;
   }
+  .d52-panel::-webkit-scrollbar { display: none; }
   .d52-body.collapsed:not(.phone) .d52-panel { visibility: hidden; transition: visibility 0s linear 250ms; }
   .d52-body.phone .d52-panel {
     position: absolute;

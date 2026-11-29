@@ -87,4 +87,8 @@ describe("BookPage", () => {
     expect(css).toMatch(/@media \(min-width: 1600px\)\s*\{[^}]*grid-template-columns:\s*1fr 320px/);
     expect(css).toMatch(/\.info\s*\{[^}]*max-inline-size:\s*var\(--measure\)/);
   });
+  it("side panel hides its scrollbar", () => {
+    expect(css).toMatch(/\.side\s*\{[^}]*scrollbar-width:\s*none/);
+    expect(css).toContain(".side::-webkit-scrollbar");
+  });
 });
