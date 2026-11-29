@@ -14,13 +14,13 @@ import {
 const VP: Viewport = { w: 1440, h: 900 };
 
 // Hand-computed from constants:
-// dockBar:  x=72, y=900-72=828, w=1440-72=1368, h=72
-// dockVideo: x=72+9+3=84, y=900-72+9=837, w=96, h=54
-const DOCK_BAR: Rect = { x: 72, y: 828, w: 1368, h: 72 };
-const DOCK_VIDEO_RECT: Rect = { x: 84, y: 837, w: 96, h: 54 };
+// dockBar:  x=0, y=900-72=828, w=1440, h=72
+// dockVideo: x=9+3=12, y=900-72+9=837, w=96, h=54
+const DOCK_BAR: Rect = { x: 0, y: 828, w: 1440, h: 72 };
+const DOCK_VIDEO_RECT: Rect = { x: 12, y: 837, w: 96, h: 54 };
 
 describe("dockBarRect", () => {
-  it("returns the full-width bar below the viewport bottom minus rail", () => {
+  it("returns the full-width bar below the viewport bottom", () => {
     expect(dockBarRect(VP)).toEqual(DOCK_BAR);
   });
 });
@@ -61,12 +61,12 @@ describe("rectsEqual", () => {
   });
 
   it("within 0.5 px tolerance → true", () => {
-    const b: Rect = { x: 84.4, y: 837.3, w: 96.2, h: 54.1 };
+    const b: Rect = { x: 12.4, y: 837.3, w: 96.2, h: 54.1 };
     expect(rectsEqual(DOCK_VIDEO_RECT, b)).toBe(true);
   });
 
   it("outside tolerance on one field → false", () => {
-    const b: Rect = { x: 84, y: 837, w: 96, h: 54.6 };
+    const b: Rect = { x: 12, y: 837, w: 96, h: 54.6 };
     expect(rectsEqual(DOCK_VIDEO_RECT, b)).toBe(false);
   });
 
@@ -88,8 +88,8 @@ describe("toTransform", () => {
   });
 
   it("integer values have no trailing digits", () => {
-    expect(toTransform({ x: 84, y: 837, w: 96, h: 54 })).toBe(
-      "translate(84px, 837px)",
+    expect(toTransform({ x: 12, y: 837, w: 96, h: 54 })).toBe(
+      "translate(12px, 837px)",
     );
   });
 });
@@ -130,15 +130,3 @@ describe("formatTime", () => {
   });
 });
 
-describe("hidden rail", () => {
-  it("dock bar starts at the left edge when railW is 0", () => {
-    expect(dockBarRect(VP, 0)).toEqual({ ...DOCK_BAR, x: 0, w: VP.w });
-  });
-
-  it("dock video and rectFor follow railW", () => {
-    const shifted = { ...DOCK_VIDEO_RECT, x: DOCK_VIDEO_RECT.x - 72 };
-    expect(dockVideoRect(VP, 0)).toEqual(shifted);
-    expect(rectFor("mini", null, VP, 0)).toEqual(shifted);
-    expect(rectFor("stage", null, VP, 0)).toEqual(shifted);
-  });
-});

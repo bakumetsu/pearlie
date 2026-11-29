@@ -97,15 +97,10 @@ interface Target {
   width: boolean; // width >= 44px also required
 }
 
+// Only DebugKeyCard still styles its own button with scoped CSS. Every other control is a ui primitive
+// (checked below) or a Tailwind class string (checked in "class-string targets").
 const targets: Target[] = [
-  { file: '/src/routes/Item.svelte',      selector: '.bar-btn',         width: true },
-  { file: '/src/lib/browse/Toolbar.svelte', selector: '.dd select',      width: false },
-  { file: '/src/routes/Options.svelte',   selector: '.clear-btn',       width: true },
-  { file: '/src/routes/Rules.svelte',     selector: '.tagchip button',  width: true },
-  { file: '/src/routes/SeeAll.svelte',    selector: '.retry-btn',       width: false },
   { file: '/src/lib/options/DebugKeyCard.svelte', selector: '.btn',     width: true },
-  { file: '/src/lib/options/DebugKeyCard.svelte', selector: '.seg',     width: false },
-  { file: '/src/lib/options/DebugKeyCard.svelte', selector: '.icb',     width: true },
 ];
 
 // ── tests ────────────────────────────────────────────────────────────────────
@@ -126,6 +121,49 @@ describe('touch target sizes (>= 44px)', () => {
       }
     });
   }
+});
+
+// ── page controls (class-string check) ───────────────────────────────────────
+
+describe('class-string targets', () => {
+  const src = (file: string) => sources[file] ?? '';
+
+  it('Item bar buttons are IconButtons (44 px primitive)', () => {
+    expect(src('/src/routes/Item.svelte')).toMatch(/<IconButton[^>]*label="Back"/);
+    expect(src('/src/routes/Item.svelte')).toMatch(/<IconButton[^>]*label="Delete"/);
+  });
+
+  it('Toolbar sort select is the Select primitive', () => {
+    expect(src('/src/lib/browse/Toolbar.svelte')).toMatch(/<Select[^>]*aria-label="Sort"/);
+  });
+
+  it('Options clear-search button is 44 px', () => {
+    const s = src('/src/routes/Options.svelte');
+    const i = s.indexOf('aria-label="Clear search"');
+    expect(i).toBeGreaterThan(-1);
+    expect(s.slice(s.lastIndexOf('<button', i), i)).toMatch(/size-11/);
+  });
+
+  it('Rules tag remove button has a 44 px hit area', () => {
+    const s = src('/src/routes/Rules.svelte');
+    const i = s.indexOf('aria-label="Remove {tag}"');
+    expect(i).toBeGreaterThan(-1);
+    // 28 px button plus 8 px of hit area on each side
+    const cls = s.slice(i, s.indexOf('onclick', i));
+    expect(cls).toMatch(/size-7/);
+    expect(cls).toMatch(/after:-inset-2/);
+  });
+
+  it('SeeAll Retry buttons are the Button primitive', () => {
+    expect(src('/src/routes/SeeAll.svelte')).toMatch(/<Button[^\n]*>Retry<\/Button>/);
+  });
+
+  it('DebugKeyCard lifetime buttons are 44 px and the Copy button is an icon button', () => {
+    const s = src('/src/lib/options/DebugKeyCard.svelte');
+    const i = s.indexOf('aria-label="Key lifetime"');
+    expect(s.slice(i, i + 600)).toMatch(/h-11/);
+    expect(s).toMatch(/buttonVariants\(\{ variant: "outline", size: "icon" \}\)[^>]*aria-label="Copy key"/);
+  });
 });
 
 // ── ui primitives (class-string check) ───────────────────────────────────────
@@ -160,9 +198,9 @@ describe('shell touch targets', () => {
   }
 });
 
-// ── detail page, flag on (class-string check) ────────────────────────────────
+// ── detail page (class-string check) ────────────────────────────────
 
-describe('detail page touch targets (flag on)', () => {
+describe('detail page touch targets', () => {
   const detailFiles: [string, RegExp][] = [
     ['RatingStars', /size-11/], ['TagChips', /(?=[\s\S]*h-9)(?=[\s\S]*after:-inset-1)/], ['ZoomControls', /min-h-11|size-11|h-11/],
   ];

@@ -6,7 +6,7 @@
   import ToastRegion from "./ToastRegion.svelte";
   import { hidesBars } from "./nav";
 
-  // Flag-on wrapper (VITE_UI_SHELL). Today's screens stay outside .ui-root (only the bars and toast region carry it); no rail, so --rail-w is 0 here.
+  // Today's screens stay outside .ui-root (only the bars and toast region carry it).
   let {
     current,
     queueBadge,
@@ -17,7 +17,7 @@
   const bars = $derived(!hidesBars(current));
 </script>
 
-<div class="min-h-dvh" style="--rail-w: 0px" data-shell>
+<div class="min-h-dvh" data-shell>
   {#if bars}
     <TopTabBar {current} {queueBadge} {onnavigate} />
     <PhoneTopBar {current} />

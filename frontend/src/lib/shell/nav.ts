@@ -92,8 +92,3 @@ export function titleFor(current: string): string {
   if (current === "web-book") return "Book";
   return "Pearlie";
 }
-
-/** Build-time flag read; a function so tests can pass a value. */
-export function shellEnabled(value: string | undefined = import.meta.env.VITE_UI_SHELL): boolean {
-  return value === "1" || value === "true";
-}

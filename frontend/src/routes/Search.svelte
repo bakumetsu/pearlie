@@ -28,10 +28,8 @@
   import Button from "../lib/ui/Button.svelte";
   import Skeleton from "../lib/ui/Skeleton.svelte";
   import EmptyState from "../lib/ui/EmptyState.svelte";
-  import { shellEnabled } from "../lib/shell/nav";
   import { saveWebItem } from "../lib/web/saveFlow";
   import { restoreSaved } from "../lib/web/restoreSaved";
-  import Lightbox from "../lib/components/Lightbox.svelte";
   import WallOverlay from "../lib/browse/WallOverlay.svelte";
   import { onePageGrid } from "../lib/browse/onePageGrid";
   import { parseWeb, withWeb, webTileHref, fetchWebPost } from "../lib/browse/webOpen";
@@ -243,7 +241,7 @@
   // D-29 (flag on): a local image opens in the layer over a one-page list of its row; other kinds keep their pages.
   let localOpen: { id: string; grid: ReturnType<typeof onePageGrid> } | null = $state(null);
   function openLocal(e: MouseEvent, item: LibraryItem | WebItem, row: (LibraryItem | WebItem)[]) {
-    if (shellEnabled() && "kind" in item && item.kind === "image" && inPageClick(e)) {
+    if ("kind" in item && item.kind === "image" && inPageClick(e)) {
       e.preventDefault();
       localOpen = { id: String(item.id), grid: onePageGrid(row) };
       return;
@@ -322,8 +320,6 @@
 
   const SKELETONS = Array.from({ length: 6 }, (_, i) => i);
 
-  // Flag on (D-51): D-07 look under .ui-root; flag off keeps today's markup and CSS.
-  const shell = shellEnabled();
   const pinned = $derived(phone && !landscape);
   function rowRatio(id: string): string {
     return id === "stash_videos" ? "16 / 9" : "2 / 3";
@@ -334,7 +330,6 @@
   }
 </script>
 
-{#if shell}
 <div class="ui-root @container flex min-h-[calc(100dvh-6.5rem)] flex-col bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
   <header class={pinned || landscape ? "contents" : "sticky top-12 z-30 flex flex-col gap-2 border-b border-border bg-background px-[var(--gutter)] py-3"}>
     <h1 class="sr-only" tabindex="-1" bind:this={h1}>Discover</h1>
@@ -419,7 +414,6 @@
         </div>
       {:else if entry.status === "error" || (entry.section && (entry.section as { items?: unknown[] }).items?.length)}
         <SectionRow
-          shell
           thumbRatio={thumbRatioOf(id, entry.section?.items)}
           title={(entry.section as { title?: string })?.title ?? id}
           count={(entry.section as { total?: number })?.total}
@@ -441,112 +435,6 @@
     {/if}
   </main>
 </div>
-{:else}
-<div class="page" class:phone={phone && !landscape} class:landscape>
-  <header class="header">
-    <h1 class="sr-only" tabindex="-1" bind:this={h1}>Discover</h1>
-    <div class="hmarks">
-      <SiteMarks sites={mergedMode ? [] : query.sites} all={rail.length >= 2 ? mergedMode : undefined} onall={handleAll} onsites={handleSitesChange} {hidden} order={siteOrder} ontap={(id) => (tappedSite.id = id)} onreorder={(o) => options.set({ site_order: o })} {names} />
-    </div>
-    <div class="hfield">
-      <div class="search-row">
-        <ChipField bind:pending chips={draftChips} onchange={handleChipsChange} onsubmit={runSearch} intercept={interceptEnter}>
-          {#snippet trailing()}
-            <span class="tail">
-              <button
-                class="fib"
-                bind:this={fibEl}
-                class:on={chips.length > 0}
-                type="button"
-                aria-label={chips.length ? `Filters (${chips.length} set)` : "Filters"}
-                aria-expanded={filterOpen}
-                onclick={() => (filterOpen = true)}
-              >
-                <Icon name="sliders" size={20} />
-                {#if chips.length}<b>{chips.length}</b>{/if}
-              </button>
-            </span>
-          {/snippet}
-        </ChipField>
-        <button class="search-btn" type="button" aria-label="Search" onclick={runSearch}>
-          <Icon name="search" size={20} />
-        </button>
-      </div>
-    </div>
-    {#if chips.length}
-      <div class="hchips" role="group" aria-label="Active filters">
-        {#each chips as c (c.key)}
-          <span class="fchip">
-            {c.label}
-            <button type="button" aria-label="Remove {c.label}" onclick={() => removeFilterChip(c.remove)}>
-              <Icon name="x" size={14} />
-            </button>
-          </span>
-        {/each}
-      </div>
-    {/if}
-  </header>
-
-  <main class="content">
-    {#if search.banner}
-      <div class="banner" role="alert">
-        <span>Search failed</span>
-        <button class="banner-btn" onclick={() => search.retryAll()}>Retry</button>
-      </div>
-    {/if}
-
-    {#if mergedMode}
-      <MergedRow
-        items={mergedRow.items}
-        status={mergedRow.status}
-        error={mergedRow.error}
-        hidden={mergedRow.hidden}
-        onretry={() => mergedRow.retry()}
-        onnavigate={(e) => linkClick(e, router)}
-        tileHref={(item) => webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)}
-        saveState={tileSaveState}
-        savedHref={tileSavedHref}
-        onsave={doSave}
-        onopen={(item) => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }}
-      />
-    {/if}
-
-    {#each orderedSections as [id, entry] (id)}
-      {#if entry.status === "loading"}
-        <div class="skeleton-row">
-          <div class="skeleton-title"></div>
-          <div class="skeleton-items">
-            {#each SKELETONS as s (s)}
-              <div class="skeleton"></div>
-            {/each}
-          </div>
-        </div>
-      {:else if entry.status === "error" || (entry.section && (entry.section as { items?: unknown[] }).items?.length)}
-        <SectionRow
-          title={(entry.section as { title?: string })?.title ?? id}
-          count={(entry.section as { total?: number })?.total}
-          seeAllHref={id === "stump_books" ? hrefOf("/library/stump/series") : hrefOf("/see-all", { source: id, q: serialiseQuery(query.chips) })}
-          hidden={(entry.section as { hidden?: number })?.hidden}
-          rulesHref="/rules"
-          error={entry.error}
-          wide={id === "stash_videos"}
-          onretry={() => search.retrySection(id)}
-          onnavigate={(e) => linkClick(e, router)}
-        >
-          {#each (entry.section?.items ?? []) as item (("post_id" in item) ? item.source + ":" + item.post_id : item.kind + ":" + item.id)}{#if "post_id" in item}<Tile item={item} href={webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)} saveState={tileSaveState(item)} savedHref={tileSavedHref(item)} onsave={() => doSave(item)} onopen={() => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }} />{:else}<Tile item={item} href={itemHref(item)} landscape={id === "stash_videos"} onnavigate={(e) => { if (id === "stash_videos" && inPageClick(e)) queueVideos(entry.section); openLocal(e, item, entry.section?.items ?? []); }} />{/if}{/each}
-        </SectionRow>
-      {/if}
-    {/each}
-
-    {#if noResults}
-      <div class="no-results">
-        <p>No results</p>
-        <p class="hint">Remove a tag or add a source.</p>
-      </div>
-    {/if}
-  </main>
-</div>
-{/if}
 
 {#if filterOpen}
   <FilterPanel
@@ -573,7 +461,7 @@
   />
 {/if}
 
-{#if lightbox && shell}
+{#if lightbox}
   <WallOverlay
     id=""
     grid={onePageGrid([])}
@@ -588,14 +476,6 @@
       savedHref: lightboxSavedHref,
       onsave: () => { if (lightbox) doSave(lightbox); },
     }}
-  />
-{:else if lightbox}
-  <Lightbox
-    item={lightbox}
-    saveState={lightboxSaveState}
-    savedHref={lightboxSavedHref}
-    onsave={() => { if (lightbox) doSave(lightbox); }}
-    onclose={closeWeb}
   />
 {/if}
 
@@ -630,240 +510,14 @@
     border-bottom: 1px solid var(--line);
   }
 
-  /* Only the top row shares space with the fixed SFW toggle; the field row uses the full width. */
-  .hmarks {
-    padding-right: var(--sfw-inset);
-  }
-
-  .search-row {
-    display: flex;
-    align-items: stretch;
-    gap: var(--s-2);
-  }
-
   .search-row :global(.field) {
     flex: 1;
     min-width: 0;
-  }
-
-  .tail {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--s-1);
-    margin-left: auto;
-    margin-block: -8px;
-  }
-
-  .fib {
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    background: none;
-    border: none;
-    border-radius: var(--r-md);
-    color: var(--muted);
-    cursor: pointer;
-  }
-
-  .fib:hover {
-    color: var(--text);
-  }
-
-  .fib.on {
-    color: var(--accent);
-  }
-
-  .fib b {
-    position: absolute;
-    top: 5px;
-    right: 3px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 8px;
-    background: var(--accent);
-    color: var(--bg);
-    font-size: 10px;
-    display: grid;
-    place-items: center;
-  }
-
-  .hchips {
-    display: flex;
-    gap: var(--s-1);
-    overflow-x: auto;
-    scrollbar-width: none;
-    align-items: center;
-    padding-block: 4px;
-  }
-
-  .fchip {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 4px 0 12px;
-    border-radius: 22px;
-    background: var(--accent-bg);
-    color: var(--accent);
-    font-size: var(--t-13);
-    white-space: nowrap;
-  }
-
-  .fchip button {
-    display: grid;
-    place-items: center;
-    min-width: 44px;
-    min-height: 44px;
-    margin-block: -4px;
-    padding: 0;
-    background: none;
-    border: none;
-    color: inherit;
-    cursor: pointer;
   }
 
   /* Phone portrait: only the field row is pinned, at the bottom. Landscape: pinned at the top. */
   .page.phone .header,
   .page.landscape .header {
     display: contents;
-  }
-
-  .page.phone .hmarks,
-  .page.phone .hchips,
-  .page.landscape .hmarks,
-  .page.landscape .hchips {
-    padding: var(--s-2) var(--s-3) 0;
-  }
-
-  .page.landscape .hfield {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: var(--bg);
-    padding: var(--s-2) var(--s-3);
-    padding-right: calc(var(--s-3) + var(--sfw-inset));
-    border-bottom: 1px solid var(--line);
-  }
-
-  .page.phone .hfield {
-    position: fixed;
-    left: var(--rail-w);
-    right: 0;
-    bottom: 0;
-    z-index: 100;
-    background: var(--bg);
-    padding: var(--s-2) var(--s-3);
-    padding-bottom: calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--line);
-  }
-
-  .page.phone .content {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .search-btn {
-    flex: 0 0 44px;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    min-height: 44px;
-    align-self: flex-start;
-    padding: 0;
-    background: var(--accent);
-    color: var(--on-accent);
-    border: none;
-    border-radius: var(--r-lg);
-    cursor: pointer;
-  }
-
-  .content {
-    flex: 1;
-    width: 100%;
-    padding: var(--s-4) var(--gutter);
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-5);
-  }
-
-  .banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--s-3);
-    background: var(--danger-bg);
-    border-radius: var(--r-md);
-    color: var(--danger-fg);
-    font-size: var(--t-14);
-  }
-
-  .banner-btn {
-    min-height: 44px;
-    padding: var(--s-1) var(--s-3);
-    background: var(--danger-fg);
-    color: var(--surface);
-    border: none;
-    border-radius: var(--r-sm);
-    font-size: var(--t-13);
-    cursor: pointer;
-  }
-
-  .skeleton-row {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-2);
-  }
-
-  .skeleton-title {
-    width: 120px;
-    height: 24px;
-    border-radius: var(--r-sm);
-    background: var(--surface);
-    animation: pulse 1.5s ease-in-out infinite;
-  }
-
-  .skeleton-items {
-    display: flex;
-    gap: var(--s-2);
-    overflow: hidden;
-  }
-
-  .skeleton {
-    flex: 0 0 160px;
-    width: 160px;
-    height: 160px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    animation: pulse 1.5s ease-in-out infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-  }
-
-  .no-results {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-1);
-    padding: var(--s-5) 0;
-    text-align: center;
-  }
-
-  .no-results p {
-    margin: 0;
-    font-size: var(--t-18);
-    color: var(--text);
-  }
-
-  .no-results .hint {
-    font-size: var(--t-14);
-    color: var(--muted);
   }
 </style>

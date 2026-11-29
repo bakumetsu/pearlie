@@ -5,12 +5,9 @@
   import { formatTime } from "./geometry";
   import { pipSupported, isPipActive, enterPip, exitPip, type PipVideo } from "./pip";
   import { onMount } from "svelte";
-  import { shellEnabled } from "../shell/nav";
 
-  // Flag on (D-53): D-07 card bar, 44 px icon buttons, accent play, narrow 3-row wrap. Flag off: today's look.
-  const shell = shellEnabled();
-  const bcls = shell ? "d53-ibtn" : "btn";
-  const pcls = shell ? "d53-ibtn d53-play" : "btn";
+  const bcls = "d53-ibtn";
+  const pcls = "d53-ibtn d53-play";
   const seekPct = $derived(player.duration ? Math.min(100, (player.time / player.duration) * 100) : 0);
 
   let { compact = false, fullscreen = false }: { compact?: boolean; fullscreen?: boolean } = $props();
@@ -97,8 +94,8 @@
 
 {#snippet seekrow()}
   <input
-    class={shell ? "d53-seek" : "seek"}
-    style={shell ? `--p:${seekPct}%` : undefined}
+    class="d53-seek"
+    style={`--p:${seekPct}%`}
     type="range"
     min={0}
     max={player.duration || 0}
@@ -108,7 +105,7 @@
     oninput={(e) => player.seek(Number((e.target as HTMLInputElement).value))}
   />
 
-  <span class={shell ? "d53-time" : "time"}>{formatTime(player.time)} / {formatTime(player.duration)}</span>
+  <span class="d53-time">{formatTime(player.time)} / {formatTime(player.duration)}</span>
 {/snippet}
 
 {#snippet utility()}
@@ -122,8 +119,8 @@
 
   {#if !compact}
     <input
-      class={shell ? "d53-vol" : "vol"}
-      style={shell ? `--p:${player.volume * 100}%` : undefined}
+      class="d53-vol"
+      style={`--p:${player.volume * 100}%`}
       type="range"
       min={0}
       max={1}
@@ -149,83 +146,21 @@
   </button>
 {/snippet}
 
-<div class={shell ? "ui-root d53-wrap" : "bar-wrap"}>
-<div class={shell ? "d53-bar" : "bar"} role="group" aria-label="Player controls">
-  {#if shell}
+<div class="ui-root d53-wrap">
+<div class="d53-bar" role="group" aria-label="Player controls">
+  
     <div class="d53-tp">{@render transport()}</div>
     <div class="d53-seekrow">{@render seekrow()}</div>
     <div class="d53-ut">{@render utility()}</div>
-  {:else}
-    {@render transport()}
-    {@render seekrow()}
-    {@render utility()}
-  {/if}
+  
 </div>
 </div>
 
 <style>
-  .bar-wrap {
-    container-type: inline-size;
-    width: 100%;
-  }
-  .bar {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--s-1);
-    padding: var(--s-1) var(--s-2);
-    background: var(--surface);
-    border-top: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    background: transparent;
-    border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
-    cursor: pointer;
-    padding: 0;
-  }
-
-  .btn:hover {
-    background: var(--line);
-  }
-
-  .seek {
-    flex: 1;
-    min-width: 60px;
-    accent-color: var(--accent);
-  }
-
-  .vol {
-    width: 64px;
-    accent-color: var(--accent);
-  }
-
   @container (max-width: 679px) {
     .vol {
       display: none;
     }
-  }
-
-  .time {
-    font-size: var(--t-12);
-    color: var(--muted);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .btn:disabled {
-    opacity: 0.4;
-    cursor: default;
   }
 
   /* Flag on (D-53). Old class names stay unused on this markup. */
@@ -374,5 +309,4 @@
       width: 100%;
     }
   }
-
 </style>

@@ -5,11 +5,8 @@
   import { pipSupported, isPipActive, enterPip, exitPip, type PipVideo } from "./pip";
   import { getRouter } from "../ctx";
   import { linkClick } from "../router";
-  import { shellEnabled } from "../shell/nav";
 
-  // Flag on (D-53): D-07 card dock on tokens; below lg it sits above the 56 px shell bottom bar.
-  const shell = shellEnabled();
-  const bcls = shell ? "d53-ibtn" : "btn";
+  const bcls = "d53-ibtn";
 
   const router = getRouter();
   let pipOk = $state(false);
@@ -43,18 +40,18 @@
 
 {#if player.mode === "mini" && player.item !== null && !player.pip}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <section class={shell ? "ui-root d53-dock" : "dock"} aria-label="Mini player" onkeydown={onKeydown}>
-    <div class={shell ? "d53-spacer" : "spacer"}></div>
+    <section class="ui-root d53-dock" aria-label="Mini player" onkeydown={onKeydown}>
+    <div class="d53-spacer"></div>
 
     <a
-      class={shell ? "d53-title" : "title"}
+      class="d53-title"
       href={player.item.href}
       onclick={(e: MouseEvent) => linkClick(e, router)}
     >
       {player.item.title}
     </a>
 
-    <span class={shell ? "d53-time" : "time"}>{formatTime(player.time)} / {formatTime(player.duration)}</span>
+    <span class="d53-time">{formatTime(player.time)} / {formatTime(player.duration)}</span>
 
     <button
       class={bcls}
@@ -92,87 +89,15 @@
       <Icon name="x" size={20} />
     </button>
 
-    <div class={shell ? "d53-progress" : "progress"} style="width: {pct}%"></div>
+    <div class="d53-progress" style="width: {pct}%"></div>
   </section>
 {/if}
 
 <style>
-  .dock {
-    position: fixed;
-    left: var(--rail-w);
-    right: 0;
-    bottom: 0;
-    height: 72px;
-    z-index: 21;
-    background: var(--surface);
-    border-top: 1px solid var(--line);
-    display: flex;
-    align-items: center;
-    gap: var(--s-1);
-    padding: 0 var(--s-2);
-    box-sizing: border-box;
-    overflow: hidden;
-  }
-
-  .spacer {
-    width: 120px;
-    flex-shrink: 0;
-  }
-
-  .title {
-    font-size: var(--t-12);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--text);
-    text-decoration: none;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .time {
-    font-size: var(--t-12);
-    color: var(--muted);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    background: transparent;
-    border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
-    cursor: pointer;
-    padding: 0;
-    flex-shrink: 0;
-  }
-
-  .btn:hover {
-    background: var(--line);
-  }
-
-  .btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  .progress {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    background: var(--accent);
-    transition: width 0.2s linear;
-  }
   /* Flag on (D-53). Old class names stay unused on this markup. */
   .d53-dock {
     position: fixed;
-    left: var(--rail-w);
+    left: 0;
     right: 0;
     bottom: 0;
     height: 72px;
@@ -186,6 +111,7 @@
     box-sizing: border-box;
     overflow: hidden;
   }
+
   @media (max-width: 1023.98px) {
     .d53-dock {
       bottom: 56px;
@@ -210,6 +136,7 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
+
   @media (max-width: 479.98px) {
     .d53-time {
       display: none;

@@ -7,10 +7,9 @@ function job(id: string, extra: Record<string, unknown> = {}) {
   return { id, state: "queued", created_at: "2025-01-01T00:00:00Z", title: "Post " + id, source: "danbooru", target: "stash", progress: 0, ...extra };
 }
 
-describe("Queue with VITE_UI_SHELL on", () => {
+describe("Queue", () => {
   beforeEach(() => {
-    vi.stubEnv("VITE_UI_SHELL", "1");
-    history.replaceState({}, "", "/queue");
+      history.replaceState({}, "", "/queue");
     globalThis.fetch = vi.fn().mockImplementation(() =>
       Promise.resolve(
         new Response(

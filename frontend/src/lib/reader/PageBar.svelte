@@ -1,10 +1,6 @@
 <script lang="ts">
   import type { Dir } from "./pages";
   import { segmentLayout, pageFromRatio } from "./pages";
-  import { shellEnabled } from "../shell/nav";
-
-  // Flag on (D-54): 4 px segments on D-07 tokens; logic and keys unchanged.
-  const shell = shellEnabled();
 
   let { count, shown, dir, onjump }: {
     count: number;
@@ -49,7 +45,7 @@
 </script>
 
 <div
-  class={shell ? "d54-pagebar" : "pagebar"}
+  class="d54-pagebar"
   role="slider"
   aria-valuemin={1}
   aria-valuemax={count}
@@ -63,10 +59,10 @@
   onkeydown={onKeyDown}
 >
   {#if layout.kind === "segments"}
-    <div class={shell ? "d54-segs" : "segs"} class:rtl={dir === "rtl"}>
+    <div class="d54-segs" class:rtl={dir === "rtl"}>
       {#each Array.from({ length: layout.count }, (_, i) => i + 1) as p (p)}
         <div
-          class={shell ? "d54-seg" : "seg"}
+          class="d54-seg"
           class:read={p <= maxShown && !shownSet.has(p)}
           class:cur={shownSet.has(p)}
           title="Page {p}"
@@ -74,73 +70,13 @@
       {/each}
     </div>
   {:else}
-    <div class={shell ? "d54-track" : "track"} class:rtl={dir === "rtl"}>
-      <div class={shell ? "d54-fill" : "fill"} style="width:{fillPct}%"></div>
+    <div class="d54-track" class:rtl={dir === "rtl"}>
+      <div class="d54-fill" style="width:{fillPct}%"></div>
     </div>
   {/if}
 </div>
 
 <style>
-  .pagebar {
-    flex: 1;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    cursor: pointer;
-    user-select: none;
-    border-radius: 8px;
-    font-size: var(--t-13, 13px);
-  }
-  .pagebar:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .segs {
-    display: flex;
-    gap: 2px;
-    align-items: center;
-    width: 100%;
-    min-width: 0;
-  }
-  .segs.rtl { direction: rtl; }
-  .seg {
-    flex: 1;
-    min-width: 0;
-    height: 44px;
-    position: relative;
-  }
-  .seg::before {
-    content: "";
-    position: absolute;
-    left: 0; right: 0; top: 50%;
-    height: 6px; margin-top: -3px;
-    border-radius: 3px;
-    background: var(--line-strong);
-    transition: background 0.1s;
-  }
-  .seg.read::before { background: var(--accent); opacity: 0.4; }
-  .seg.cur::before { background: var(--accent); opacity: 1; }
-  .seg:hover::before { background: var(--accent); opacity: 0.7; }
-  .seg:first-child::before { border-radius: 3px 0 0 3px; }
-  .seg:last-child::before { border-radius: 0 3px 3px 0; }
-  .track {
-    position: relative;
-    width: 100%;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--line-strong);
-  }
-  .track.rtl { direction: rtl; }
-  .fill {
-    position: absolute;
-    top: 0; left: 0;
-    height: 100%;
-    border-radius: 3px;
-    background: var(--accent);
-  }
-  .track.rtl .fill { left: auto; right: 0; }
-
   .d54-pagebar {
     flex: 1;
     height: 44px;

@@ -2,30 +2,29 @@ export type Rect = { x: number; y: number; w: number; h: number };
 export type Viewport = { w: number; h: number };
 export type PlayerMode = "hidden" | "mini" | "stage";
 
-export const RAIL_W = 72; // default rail width, matches --rail-w in tokens.css; callers pass the live width (0 when the rail is hidden)
 export const DOCK_H = 72;
 export const DOCK_VIDEO = { w: 96, h: 54 };
-export const DOCK_PAD = 9; // (DOCK_H - DOCK_VIDEO.h) / 2 vertical, also used as left padding after the rail
+export const DOCK_PAD = 9; // (DOCK_H - DOCK_VIDEO.h) / 2 vertical
 
-export function dockBarRect(vp: Viewport, railW: number = RAIL_W): Rect {
-  return { x: railW, y: vp.h - DOCK_H, w: vp.w - railW, h: DOCK_H };
+export function dockBarRect(vp: Viewport): Rect {
+  return { x: 0, y: vp.h - DOCK_H, w: vp.w, h: DOCK_H };
 }
 
-export function dockVideoRect(vp: Viewport, railW: number = RAIL_W): Rect {
+export function dockVideoRect(vp: Viewport): Rect {
   return {
-    x: railW + DOCK_PAD + 3,
+    x: DOCK_PAD + 3,
     y: vp.h - DOCK_H + DOCK_PAD,
     w: DOCK_VIDEO.w,
     h: DOCK_VIDEO.h,
   };
 }
 
-export function rectFor(mode: PlayerMode, slot: Rect | null, vp: Viewport, railW: number = RAIL_W): Rect | null {
+export function rectFor(mode: PlayerMode, slot: Rect | null, vp: Viewport): Rect | null {
   if (mode === "hidden") return null;
-  if (mode === "mini") return dockVideoRect(vp, railW);
+  if (mode === "mini") return dockVideoRect(vp);
   // stage: use slot when valid, else fall back to dock
   if (slot !== null && slot.w > 0 && slot.h > 0) return slot;
-  return dockVideoRect(vp, railW);
+  return dockVideoRect(vp);
 }
 
 export function rectsEqual(a: Rect | null, b: Rect | null): boolean {

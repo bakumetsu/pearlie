@@ -2,8 +2,6 @@
   import type { Mode } from "./layout";
   import { ZOOM_MIN, ZOOM_MAX } from "./layout";
   import { clampInput } from "./pager";
-  import Icon from "../components/Icon.svelte";
-  import { shellEnabled } from "../shell/nav";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Select from "../ui/Select.svelte";
@@ -49,7 +47,6 @@
   let customVal = $state("");
   let customBad = $state(false);
 
-  const shell = shellEnabled();
   const phone = $derived(vw < 720);
 
   const MODE_LABELS: Record<Mode, string> = {
@@ -102,86 +99,6 @@
   onkeydown={(e) => { if (viewOpen && e.key === "Escape") { viewOpen = false; viewBtn?.focus(); } }}
 />
 
-{#snippet controls(inline: boolean)}
-  {#if !zoomOnly}
-  <div class="pp">
-    <select aria-label="Per page" value={String(perPage)} onchange={onPerPageChange}>
-      {#each selectOptions as n (n)}
-        <option value={String(n)}>{n}</option>
-      {/each}
-      <option value="custom">Custom...</option>
-    </select>
-    {#if custom}
-      <input
-        aria-label="Custom per page"
-        inputmode="numeric"
-        class="custom-input"
-        placeholder={String(max)}
-        bind:value={customVal}
-        aria-invalid={customBad}
-        oninput={() => (customBad = false)}
-        onkeydown={(e) => e.key === "Enter" && commitCustom()}
-        onblur={() => commitCustom(true)}
-      />
-      {#if customBad}
-        <span class="custom-err" role="alert">Use 1 to {max}</span>
-      {/if}
-    {/if}
-  </div>
-  {#if inline}
-    <div class="modes">
-      {#each modes as m (m)}
-        <button type="button" aria-label={MODE_LABELS[m]} aria-pressed={mode === m} class:active={mode === m} onclick={() => onmode(m)}>
-          <Icon name={m} />
-        </button>
-      {/each}
-    </div>
-  {:else}
-  <div class="view-wrap" bind:this={viewWrap}>
-    <button
-      type="button"
-      class="viewbtn"
-      bind:this={viewBtn}
-      aria-label="View"
-      aria-haspopup="dialog"
-      aria-expanded={viewOpen}
-      onclick={() => (viewOpen = !viewOpen)}
-    >
-      <Icon name={mode} />
-    </button>
-    {#if viewOpen}
-      <div class="modes menu" role="group" aria-label="View mode">
-        {#each modes as m (m)}
-          <button
-            type="button"
-            aria-label={MODE_LABELS[m]}
-            aria-pressed={mode === m}
-            class:active={mode === m}
-            onclick={() => { viewOpen = false; onmode(m); }}
-          >
-            <Icon name={m} />
-            <span>{MODE_LABELS[m]}</span>
-          </button>
-        {/each}
-      </div>
-    {/if}
-  </div>
-  {/if}
-  {/if}
-  <div class="zoom-wrap">
-    <input
-      type="range"
-      aria-label="Zoom"
-      min={ZOOM_MIN}
-      max={ZOOM_MAX}
-      step="1"
-      value={zoom}
-      oninput={(e) => onzoompreview(Number((e.currentTarget as HTMLInputElement).value))}
-      onchange={(e) => onzoom(Number((e.currentTarget as HTMLInputElement).value))}
-    />
-  </div>
-{/snippet}
-
 {#snippet shellControls()}
   {#if !zoomOnly}
     <div class="flex items-center gap-1.5">
@@ -226,7 +143,6 @@
   />
 {/snippet}
 
-{#if shell}
   {#if !phone}
     <div class="flex min-w-0 flex-1 items-center gap-2">{@render shellControls()}</div>
   {:else}
@@ -236,42 +152,8 @@
       <Button variant="default" class="mt-4 w-full" onclick={() => (sheet = false)}>Done</Button>
     </Sheet>
   {/if}
-{:else}
-{#if !phone}
-  <div class="viewbar">{@render controls(false)}</div>
-{:else}
-  <button
-    type="button"
-    class="viewbtn"
-    aria-label="View"
-    aria-haspopup="dialog"
-    onclick={() => (sheet = true)}
-  >
-    <Icon name={mode} />
-  </button>
-  {#if sheet}
-    <div class="backdrop" role="presentation" onclick={() => (sheet = false)}></div>
-    <div class="sheet" role="dialog" aria-label="View settings">
-      {@render controls(true)}
-      <button type="button" class="done" onclick={() => (sheet = false)}>Done</button>
-    </div>
-  {/if}
-{/if}
-{/if}
 
 <style>
-  .viewbar {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    align-items: center;
-    gap: var(--s-2);
-  }
-
-  .viewbar .view-wrap {
-    margin-left: auto;
-  }
-
   .view-wrap {
     position: relative;
   }
@@ -290,33 +172,10 @@
     background: var(--surface);
   }
 
-  .modes.menu button {
-    justify-content: flex-start;
-    gap: var(--s-2);
-    padding: 0 var(--s-2);
-  }
-
-  .viewbar .zoom-wrap {
-    flex: none;
-    width: 120px;
-    min-width: 0;
-  }
-
   .pp {
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-
-  .pp select {
-    height: 44px;
-    min-width: 5.5em;
-    padding: 0 8px;
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface, #1e1e1e);
-    color: inherit;
-    font-size: 0.9rem;
   }
 
   .custom-input {
@@ -344,34 +203,9 @@
     gap: 4px;
   }
 
-  .modes button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface, #1e1e1e);
-    color: inherit;
-    cursor: pointer;
-    padding: 0;
-  }
-
-  .modes button.active {
-    border-color: var(--accent, #4fc3f7);
-    background: color-mix(in srgb, var(--accent, #4fc3f7) 15%, transparent);
-  }
-
   .zoom-wrap {
     flex: 1;
     min-width: 80px;
-  }
-
-  .zoom-wrap input[type="range"] {
-    width: 100%;
-    height: 44px;
-    accent-color: var(--accent, #4fc3f7);
   }
 
   .viewbtn {
@@ -388,13 +222,6 @@
     padding: 0;
   }
 
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-    z-index: 1000;
-  }
-
   .sheet {
     position: fixed;
     bottom: 0;
@@ -407,16 +234,5 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-  }
-
-  .done {
-    height: 44px;
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface, #1e1e1e);
-    color: inherit;
-    font-size: 1rem;
-    cursor: pointer;
-    margin-top: 4px;
   }
 </style>

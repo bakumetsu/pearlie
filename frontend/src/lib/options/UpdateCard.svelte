@@ -5,7 +5,6 @@
 	import Icon from "../components/Icon.svelte";
 	import Switch from "./OptSwitch.svelte";
 	import ChangeGroups from "./ChangeGroups.svelte";
-	import { shellEnabled } from "../shell/nav";
 	import UiAlertDialog from "../ui/AlertDialog.svelte";
 	import UiCheckbox from "../ui/Checkbox.svelte";
 
@@ -55,6 +54,8 @@
 				? `Update to ${update.latest.version}`
 				: "Update",
 	);
+	const heading = $derived(sheet === "restart" ? "Restart server" : `Roll back to ${rb?.version ?? ""}`);
+	const restoring = $derived(sheet === "rollback" && askRestore && restoreDb);
 </script>
 
 <section class="card">
@@ -236,9 +237,7 @@
 {/if}
 
 <svelte:window onkeydown={(e) => { if ((confirming || sheet) && e.key === "Escape") closeSheets(); }} />
-{#if shellEnabled()}
-	{@const heading = sheet === "restart" ? "Restart server" : `Roll back to ${rb?.version ?? ""}`}
-	{@const restoring = sheet === "rollback" && askRestore && restoreDb}
+
 	<UiAlertDialog
 		bind:open={() => confirming, (v) => { if (!v) closeSheets(); }}
 		title="Confirm update"
@@ -271,59 +270,6 @@
 			</div>
 		
 	</UiAlertDialog>
-{:else}
-{#if confirming}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
-	<div class="scrim" role="presentation" onclick={closeSheets}>
-		<div class="sheet" role="dialog" aria-modal="true" aria-label="Confirm update" tabindex="-1" onclick={(e) => e.stopPropagation()}>
-			<p>Pearlie restarts for about a minute. Your settings and library are not changed.</p>
-			<div class="sheet-actions">
-				<button class="sheetbtn" onclick={closeSheets}>Cancel</button>
-				<button class="sheetbtn primary" onclick={confirm}>Confirm</button>
-			</div>
-		</div>
-	</div>
-{/if}
-{#if sheet}
-	{@const heading = sheet === "restart" ? "Restart server" : `Roll back to ${rb?.version ?? ""}`}
-	{@const restoring = sheet === "rollback" && askRestore && restoreDb}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
-	<div class="scrim" role="presentation" onclick={closeSheets}>
-		<div class="sheet" role="dialog" aria-modal="true" aria-label={heading} tabindex="-1" onclick={(e) => e.stopPropagation()}>
-			<h3>{heading}</h3>
-			{#if jobs > 0}
-				<p class="jobs">{plural(jobs)}. They go back to the queue and restart from the beginning.</p>
-			{/if}
-			{#if sheet === "restart"}
-				<p>Pearlie restarts for about a minute.{jobs > 0 ? "" : " Running jobs restart from the beginning."}</p>
-			{:else}
-				<p>Go back to {rb?.version}. {rb?.schema === "same" ? "Your database and library are not changed. " : ""}Pearlie restarts for about a minute.</p>
-				{#if rb && rb.schema !== "same"}
-					<p>The database layout may have changed since {rb.version}. If Pearlie does not start, restore the backup.</p>
-				{/if}
-				{#if askRestore}
-					<label class="check">
-						<input type="checkbox" bind:checked={restoreDb} />
-						<span>Also restore the database backup from {when(rb?.backup_at)} (loses changes since the update)</span>
-					</label>
-				{/if}
-			{/if}
-			<div class="sheet-actions">
-				<button class="sheetbtn" onclick={closeSheets}>Cancel</button>
-				<button class="sheetbtn primary" class:warn={restoring} onclick={runSheet}>
-					{#if sheet === "restart"}
-						{jobs > 0 ? "Restart anyway" : "Restart"}
-					{:else if restoring}
-						Roll back and restore
-					{:else}
-						{jobs > 0 ? "Roll back anyway" : "Roll back"}
-					{/if}
-				</button>
-			</div>
-		</div>
-	</div>
-{/if}
-{/if}
 
 <style>
 	.rows {
@@ -450,73 +396,14 @@
 		font-size: var(--t-13);
 		margin-bottom: var(--s-2);
 	}
-	.scrim {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.5);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: var(--s-2);
-		z-index: 100;
-	}
-	.sheet {
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: var(--r-md);
-		padding: var(--s-3);
-		width: 100%;
-		max-width: 480px;
-		font-size: var(--t-13);
-	}
-	.sheet-actions {
-		display: flex;
-		gap: var(--s-2);
-		justify-content: flex-end;
-	}
-	.sheetbtn {
-		min-height: 44px;
-		min-width: 88px;
-		border: 1px solid var(--line-strong);
-		background: var(--surface);
-		color: var(--text);
-		border-radius: var(--r-sm);
-		cursor: pointer;
-	}
-	.sheetbtn.primary {
-		background: var(--accent);
-		color: var(--surface);
-	}
-	.sheetbtn.warn {
-		background: var(--danger-bg);
-		color: var(--danger-fg);
-		border-color: var(--danger-hot);
-	}
-	.sheet h3 {
-		margin: 0 0 var(--s-2);
-		font-size: var(--t-15);
-	}
-	.jobs {
-		color: var(--danger-fg);
-	}
-	.check {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: 44px;
-		margin-bottom: var(--s-2);
-	}
-	.check input {
-		width: 22px;
-		height: 22px;
-		flex: none;
-	}
+
 	.sep {
 		display: inline-block;
 		width: 12px;
 		flex: none;
 	}
-	@media (max-width: 640px) {
+
+  @media (max-width: 640px) {
 		.row {
 			flex-wrap: wrap;
 		}

@@ -88,7 +88,7 @@ describe("Options", () => {
     expect(rows.length).toBe(13);
 
     const labels = Array.from(rows).map((r) =>
-      r.querySelector(".section-row-label")?.textContent?.trim(),
+      r.querySelector("span.truncate")?.textContent?.trim(),
     );
     expect(labels).toContain("General");
     expect(labels).toContain("Viewing");
@@ -110,7 +110,7 @@ describe("Options", () => {
     const activeRow = document.querySelector<HTMLButtonElement>(
       'button[data-section][aria-current="page"]',
     );
-    expect(activeRow?.querySelector(".section-row-label")?.textContent?.trim()).toBe("Sources");
+    expect(activeRow?.querySelector("span.truncate")?.textContent?.trim()).toBe("Sources");
     expect(document.body.textContent).toContain("Discover rail");
   });
 
@@ -125,7 +125,7 @@ describe("Options", () => {
     const activeRow = document.querySelector<HTMLButtonElement>(
       'button[data-section][aria-current="page"]',
     );
-    expect(activeRow?.querySelector(".section-row-label")?.textContent?.trim()).toBe("Sources");
+    expect(activeRow?.querySelector("span.truncate")?.textContent?.trim()).toBe("Sources");
   });
 
   it("search shows 'Nothing found' when no match", async () => {
@@ -144,7 +144,7 @@ describe("Options", () => {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await tick();
 
-    const noResults = document.querySelector(".no-results");
+    const noResults = document.querySelector("nav [role=status]");
     expect(noResults?.textContent?.trim()).toBe("Nothing found");
   });
 
@@ -203,9 +203,9 @@ describe("Options", () => {
     });
 
     // Should have the phone-list layout
-    expect(document.querySelector(".phone-list")).toBeTruthy();
+    expect(document.querySelector('nav[aria-label="Options sections"]')).toBeTruthy();
     // Should NOT have the desktop sidebar or pane
-    expect(document.querySelector(".sidebar")).toBeNull();
+    expect(document.querySelector("aside")).toBeNull();
     expect(document.querySelector(".pane")).toBeNull();
     // Search present
     expect(document.querySelector('input[aria-label="Search options"]')).toBeTruthy();
@@ -225,37 +225,9 @@ describe("Options", () => {
       },
     });
 
-    expect(document.querySelector(".phone-section")).toBeTruthy();
-
-    const backBtn = document.querySelector<HTMLButtonElement>(
-      'button[aria-label="Back to options"]',
-    );
-    expect(backBtn).toBeTruthy();
-
-    // Section title shown
-    const title = document.querySelector(".phone-title");
-    expect(title?.textContent?.trim()).toBe("Viewing");
-  });
-
-  it("phone: back button navigates to /options", async () => {
-    mockMatchMedia(true);
-
-    render(Options, {
-      props: {
-        match: makeMatch({
-          params: { section: "viewing" },
-          path: "/options/viewing",
-        }),
-      },
-    });
-
-    const backBtn = document.querySelector<HTMLButtonElement>(
-      'button[aria-label="Back to options"]',
-    )!;
-    backBtn.click();
-    await tick();
-
-    expect(navSpy).toHaveBeenCalledWith("/options");
+    // Section shown, not the list; title is the (sr-only) h1
+    expect(document.querySelector('nav[aria-label="Options sections"]')).toBeNull();
+    expect(document.querySelector("h1")?.textContent?.trim()).toBe("Viewing");
   });
 
   it("remembers last section in localStorage", () => {
@@ -278,14 +250,8 @@ describe("Options", () => {
     );
     expect(activeRow).toBeTruthy();
     expect(
-      activeRow?.querySelector(".section-row-label")?.textContent?.trim(),
+      activeRow?.querySelector("span.truncate")?.textContent?.trim(),
     ).toBe("Viewing");
-  });
-
-  it("marks LATER sections with a LATER tag", () => {
-    render(Options, { props: { match: makeMatch() } });
-    const tags = document.querySelectorAll("button[data-section] .later-tag");
-    expect(tags.length).toBe(1);
   });
 
   it("'/' focuses the search box", () => {

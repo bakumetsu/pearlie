@@ -18,21 +18,17 @@
   import StumpBook from "../lib/item/StumpBook.svelte";
   import { rejectTag } from "../lib/item/reject";
   import { PHONE_MAX, initialOpen, savePanel } from "../lib/item/panelState";
-  import Icon from "../lib/components/Icon.svelte";
   import Backdrop from "../lib/components/Backdrop.svelte";
   import { options } from "../lib/stores/options.svelte";
   import { sfw } from "../lib/stores/sfw.svelte";
   import { backdropStrength } from "../lib/options/backdrop";
-  import { shellEnabled, setItemTitle } from "../lib/shell/nav";
+  import { setItemTitle } from "../lib/shell/nav";
   import IconButton from "../lib/ui/IconButton.svelte";
   import Button from "../lib/ui/Button.svelte";
   import Skeleton from "../lib/ui/Skeleton.svelte";
   import EmptyState from "../lib/ui/EmptyState.svelte";
 
   let { match }: { match: Match } = $props();
-
-  // Flag on (VITE_UI_SHELL): D-52 look under .ui-root. Flag off: today's markup and CSS, untouched.
-  const shell = shellEnabled();
 
   const api = getApi();
   const router = getRouter();
@@ -50,8 +46,6 @@
   const phone = $derived(vw < PHONE_MAX);
   let panelOpen = $state(initialOpen(window.innerWidth));
   let panelEl = $state<HTMLElement | null>(null);
-  let handleEl = $state<HTMLButtonElement | null>(null);
-  let closeEl = $state<HTMLButtonElement | null>(null);
 
   const kind = $derived(toPlural(match.params.kinds ?? ""));
   const id = $derived(match.params.id ?? "");
@@ -66,8 +60,7 @@
 
   // The shell top bar shows the item title next to the back arrow.
   $effect(() => {
-    if (!shell) return;
-    setItemTitle(view.detail?.title ?? "");
+        setItemTitle(view.detail?.title ?? "");
     return () => setItemTitle("");
   });
 
@@ -231,14 +224,9 @@
     panelOpen = !panelOpen;
     savePanel(panelOpen);
     await tick();
-    if (shell) {
-      // The IconButton primitive has no ref: find the control by its label.
-      const sel = panelOpen ? 'button[aria-label="Hide panel"]' : 'button[aria-label="Show panel"]';
-      document.querySelector<HTMLElement>(sel)?.focus();
-      return;
-    }
-    if (panelOpen) closeEl?.focus();
-    else handleEl?.focus();
+    // The IconButton primitive has no ref: find the control by its label.
+    const sel = panelOpen ? 'button[aria-label="Hide panel"]' : 'button[aria-label="Show panel"]';
+    document.querySelector<HTMLElement>(sel)?.focus();
   }
 </script>
 
@@ -284,7 +272,7 @@
   </div>
 {:else if oneshot}
   <div class="bookpage" aria-busy="true"></div>
-{:else if shell}
+{:else}
 <div class="ui-root grid h-[calc(100dvh-6.5rem)] grid-rows-[auto_1fr] bg-background text-foreground lg:h-[calc(100dvh-3rem)]">
   <header class="flex items-center gap-1 border-b border-border bg-background px-2">
     <IconButton class="hidden lg:inline-flex" icon="arrow-left" label="Back" onclick={back} />
@@ -376,95 +364,6 @@
     {/if}
   </div>
 </div>
-{:else}
-<div class="item">
-  <header class="bar">
-    <button class="bar-btn" aria-label="Back" onclick={back}>
-      <Icon name="arrow-left" />
-    </button>
-    <h1 class="bar-title">{view.detail?.title ?? "\u2026"}</h1>
-    {#if hasList && view.detail?.kind !== "video"}
-      <button class="bar-btn" aria-label="Previous item" disabled={!canPrev} onclick={goPrev}>
-        <Icon name="chevron-left" />
-      </button>
-      <button class="bar-btn" aria-label="Next item" disabled={!canNext} onclick={goNext}>
-        <Icon name="chevron-right" />
-      </button>
-    {/if}
-    <button
-      class="bar-btn"
-      aria-label="Favorite"
-      aria-pressed={view.detail?.favorite ?? false}
-      onclick={() => view.toggleFavorite()}
-    >
-      <Icon name={view.detail?.favorite ? "heart-filled" : "heart"} />
-    </button>
-    <button class="bar-btn" aria-label="Delete" onclick={() => void onDelete()}>
-      <Icon name="trash" />
-    </button>
-  </header>
-
-  <div class="body" class:phone class:collapsed={!panelOpen} onwheel={onWheel}>
-    {#if kind === null || view.status === "gone"}
-      <div class="state">
-        <p>This item is gone</p>
-        <button onclick={back}>Back</button>
-      </div>
-    {:else if view.status === "loading"}
-      <div class="stage" aria-busy="true"><div class="skel"></div></div>
-      <aside class="panel" aria-busy="true" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
-        <button class="panel-btn" bind:this={closeEl} aria-label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()}><Icon name="chevrons-right" /></button>
-        <div class="skel"></div>
-      </aside>
-    {:else if view.status === "error"}
-      <div class="state">
-        <p>Could not load this item</p>
-        <button onclick={() => view.load(kind!, id)}>Retry</button>
-      </div>
-    {:else if view.detail}
-      <div class="stage">
-        {#if view.detail.kind === "image"}
-          <Backdrop
-            src={view.detail.full_url ?? view.detail.thumb_url}
-            strength={backdrop}
-          />
-        {/if}
-        {#if view.detail.kind === "image"}
-          <ImageStage
-            src={view.detail.full_url ?? view.detail.thumb_url}
-            alt={view.detail.title}
-            preload={preload}
-            {zoom}
-          />
-        {:else if view.detail.kind === "video"}
-          <StageSlot id={view.detail.id} />
-          {#if player.failed || view.detail.notice?.code === "streams_unavailable"}
-            <p class="notice" role="status">
-              This video cannot be played here.
-              {#if view.detail.stash_link}
-                <a class="stash-link" href={view.detail.stash_link} target="_blank" rel="noopener noreferrer">Open in Stash</a>
-              {/if}
-            </p>
-          {/if}
-        {/if}
-      </div>
-      <aside class="panel" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
-        <button class="panel-btn" bind:this={closeEl} aria-label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()}><Icon name="chevrons-right" /></button>
-        <ItemPanel
-          detail={view.detail}
-          tags={view.tagStrings}
-          onrate={(n) => view.setRating(n)}
-          onaddtag={(t) => view.addTagInput(t)}
-          onremovetag={(t) => view.removeTagByName(t)}
-          onrejecttag={(t) => void rejectTag(api, toasts, t)}
-        />
-      </aside>
-    {/if}
-    {#if !panelOpen && hasPanel}
-      <button class="handle" class:near={handleNear} bind:this={handleEl} aria-label="Show panel" aria-expanded={panelOpen} onclick={() => void togglePanel()}><Icon name="chevrons-left" /></button>
-    {/if}
-  </div>
-</div>
 {/if}
 
 <style>
@@ -517,219 +416,17 @@
     border-radius: 8px 0 0 8px;
   }
   .d52-body.phone :global(.d52-handle) { top: 50%; transform: translateY(-50%); }
+
   @media (hover: hover) and (pointer: fine) {
     .d52-body:not(.phone) :global(.d52-handle) { opacity: 0; transition: opacity 150ms ease; }
     .d52-body:not(.phone) :global(.d52-handle.near),
     .d52-body:not(.phone) :global(.d52-handle:focus-visible) { opacity: 1; }
   }
+
   @media (prefers-reduced-motion: reduce) {
     .d52-body, .d52-panel, .d52-body.phone .d52-panel, .d52-body.phone.collapsed .d52-panel { transition: none; }
     .d52-body :global(.d52-handle) { transition: none; }
   }
 
   .bookpage { height: 100vh; overflow-y: auto; background: var(--bg); color: var(--text); }
-  .item {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    height: 100vh;
-    font-family: inherit;
-    color: var(--text);
-    background: var(--bg);
-  }
-
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-    padding: var(--s-2) var(--s-3);
-    padding-right: calc(var(--s-3) + var(--sfw-inset));
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
-  }
-
-  .bar-btn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: none;
-    border-radius: var(--s-1);
-    background: transparent;
-    color: var(--text);
-    cursor: pointer;
-  }
-  .bar-btn:hover { background: var(--bg); }
-  .bar-btn:disabled { opacity: 0.35; cursor: default; }
-
-  .bar-title {
-    flex: 1;
-    margin: 0;
-    font-size: var(--t-15);
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: center;
-  }
-
-  .body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    min-height: 0;
-    overflow: hidden;
-    position: relative;
-    transition: grid-template-columns 250ms ease;
-  }
-
-  .body.collapsed:not(.phone) {
-    grid-template-columns: minmax(0, 1fr) 0px;
-  }
-
-  .body.phone {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .stage {
-    position: relative;
-    background: #000;
-    min-height: 320px;
-    display: grid;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    place-items: center;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .stage > :global(.stage) {
-    background: transparent;
-  }
-
-  .stage > :global(:not(.backdrop)) {
-    position: relative;
-    z-index: 1;
-  }
-
-  .notice { margin: 0 0 var(--s-2); font-size: 0.875rem; color: var(--muted); }
-  .stash-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-2); }
-
-  .panel {
-    overflow-y: auto;
-    padding: var(--s-4);
-    border-left: 1px solid var(--line);
-    background: var(--surface);
-    width: 360px;
-    min-width: 360px;
-    transition: visibility 0s linear 0s;
-  }
-
-  .body.collapsed:not(.phone) .panel {
-    visibility: hidden;
-    transition: visibility 0s linear 250ms;
-  }
-
-  .body.phone .panel {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: min(360px, calc(100% - 16px));
-    min-width: 0;
-    z-index: 5;
-    transform: translateX(0);
-    transition: transform 250ms ease, visibility 0s linear 0s;
-    box-shadow: 0 0 24px rgba(0, 0, 0, 0.4);
-  }
-
-  .body.phone.collapsed .panel {
-    transform: translateX(100%);
-    visibility: hidden;
-    transition: transform 250ms ease, visibility 0s linear 250ms;
-    pointer-events: none;
-  }
-
-  .panel-btn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: none;
-    border-radius: var(--s-1);
-    background: transparent;
-    color: var(--text);
-    cursor: pointer;
-    margin: 0 0 var(--s-2) auto;
-  }
-
-  .handle {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
-    border-right: none;
-    border-radius: var(--s-1) 0 0 var(--s-1);
-    background: var(--surface);
-    color: var(--text);
-    cursor: pointer;
-    position: absolute;
-    top: var(--s-4);
-    right: 0;
-    z-index: 22;
-  }
-
-  /* Phone keeps the old mid-height spot. */
-  .body.phone .handle {
-    top: 50%;
-    transform: translateY(-50%);
-  }
-
-  /* Hover devices: hide the handle (still focusable) unless the pointer is near the right edge or it has keyboard focus. */
-  @media (hover: hover) and (pointer: fine) {
-    .body:not(.phone) .handle {
-      opacity: 0;
-      transition: opacity 150ms ease;
-    }
-    .body:not(.phone) .handle.near,
-    .body:not(.phone) .handle:focus-visible {
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .body:not(.phone) .handle,
-    .body,
-    .panel,
-    .body.phone .panel,
-    .body.collapsed:not(.phone) .panel,
-    .body.phone.collapsed .panel {
-      transition: none;
-    }
-  }
-
-  .state button {
-    background: var(--accent-bg);
-    color: var(--accent);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    padding: var(--s-2) var(--s-3);
-  }
-
-  .state {
-    grid-column: 1 / -1;
-    display: grid;
-    place-items: center;
-    gap: var(--s-3);
-    padding: var(--s-5);
-    text-align: center;
-  }
-
-  .skel {
-    width: 100%;
-    height: 100%;
-    min-height: 280px;
-    background: var(--muted);
-    border-radius: var(--s-2);
-    opacity: 0.25
-;
-  }
 </style>

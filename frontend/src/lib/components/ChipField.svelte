@@ -10,7 +10,6 @@
     removeLastChip,
   } from "../query";
   import Icon from "./Icon.svelte";
-  import { shellEnabled } from "../shell/nav";
 
   let {
     chips,
@@ -32,8 +31,6 @@
   } = $props();
 
   const labelId = "chipfield-label";
-  // Flag on (D-51): round 44 px field, leading search icon, round chips; same keys and texts.
-  const shell = shellEnabled();
 
   function onkeydown(e: KeyboardEvent): void {
     // A comma inside an open quote is part of the title, not a separator.
@@ -65,7 +62,6 @@
   }
 </script>
 
-{#if shell}
 <div
   class="relative flex min-h-11 min-w-0 flex-wrap items-center gap-1 rounded-pill border border-input bg-card pl-3 pr-1 text-foreground focus-within:border-primary"
   role="group"
@@ -99,64 +95,6 @@
   />
   {@render trailing?.()}
 </div>
-{:else}
-<div class="field" role="group" aria-labelledby={labelId}>
-  <span id={labelId} class="sr-only">{label ?? "Search everything"}</span>
-  <span class="search-icon"><Icon name="search" size={16} /></span>
-
-  {#each chips as chip (chip.raw)}
-    <span class="chip" class:exclude={chip.exclude}>
-      {chipLabel(chip)}
-      <button
-        class="chip-remove"
-        type="button"
-        aria-label={chipRemoveLabel(chip)}
-        onclick={() => {
-          onchange(chips.filter((c) => c.raw !== chip.raw));
-        }}
-      >
-        <Icon name="x" size={12} />
-      </button>
-    </span>
-  {/each}
-
-  <input
-    bind:value={pending}
-    class="chip-input"
-    type="text"
-    placeholder={chips.length === 0 ? 'Search tags or "title", e.g. cat -dog artist:x' : ""}
-    autocomplete="off"
-    onkeydown={(e) => {
-      // A comma inside an open quote is part of the title, not a separator.
-      if (e.key === "," && hasOpenQuote(pending)) return;
-      if ((e.key === "Enter" || e.key === ",") && pending.trim()) {
-        e.preventDefault();
-        if (e.key === "Enter" && intercept?.()) return;
-        onchange(commitText(chips, pending));
-        pending = "";
-      } else if (e.key === "Enter" && !pending.trim()) {
-        e.preventDefault();
-        onsubmit?.();
-      } else if (e.key === "Backspace" && pending === "") {
-        onchange(removeLastChip(chips));
-      }
-    }}
-    onpaste={(e) => {
-      e.preventDefault();
-      // A paste stays plain text in the field; Enter parses it into chips.
-      const pasted = (e.clipboardData?.getData("text/plain") ?? "").replace(/\s*[\r\n]+\s*/g, " ");
-      if (!pasted) return;
-      const input = e.currentTarget;
-      const start = input.selectionStart ?? pending.length;
-      const end = input.selectionEnd ?? start;
-      pending = pending.slice(0, start) + pasted + pending.slice(end);
-      const caret = start + pasted.length;
-      queueMicrotask(() => input.setSelectionRange(caret, caret));
-    }}
-  />
-  {@render trailing?.()}
-</div>
-{/if}
 
 <style>
   .sr-only {
@@ -187,13 +125,6 @@
     border-color: var(--accent);
   }
 
-  .search-icon {
-    display: flex;
-    align-items: center;
-    color: var(--muted);
-    flex-shrink: 0;
-  }
-
   .chip {
     position: relative;
     display: inline-flex;
@@ -205,49 +136,5 @@
     color: var(--accent);
     font-size: var(--t-13);
     line-height: 1.4;
-  }
-
-  .chip.exclude {
-    background: var(--danger-bg);
-    color: var(--danger-fg);
-  }
-
-  .chip-remove {
-    position: absolute;
-    top: 50%;
-    left: 100%;
-    transform: translate(-50%, -50%);
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    margin: 0;
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: inherit;
-    border-radius: var(--r-sm);
-    z-index: 1;
-  }
-
-  .chip-remove:hover {
-    background: color-mix(in oklab, var(--text) 10%, transparent);
-  }
-
-  .chip-input {
-    flex: 1;
-    min-width: 120px;
-    min-height: 28px;
-    padding: 4px 0;
-    border: none;
-    background: none;
-    color: var(--text);
-    font-size: var(--t-14);
-    outline: none;
-  }
-
-  .chip-input::placeholder {
-    color: var(--muted);
   }
 </style>

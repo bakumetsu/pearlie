@@ -134,21 +134,28 @@ describe("Library Random chip", () => {
     vi.unstubAllGlobals();
   });
 
+  async function openFilter() {
+    const trigger = screen.getByRole("button", { name: "Filter" });
+    await fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: "mouse" });
+    return await screen.findByRole("menu");
+  }
+
   it("sits between All and Favorites and shuffles with a seed kept in the URL", async () => {
     render(App);
-    const group = screen.getByRole("group", { name: "Filter" });
-    const names = within(group).getAllByRole("button").map((b) => b.textContent?.trim());
+    const menu = await openFilter();
+    const names = within(menu).getAllByRole("menuitemradio").map((b) => b.textContent?.trim());
     expect(names.slice(0, 3)).toEqual(["All", "Random", "Favorites"]);
 
-    await fireEvent.click(within(group).getByRole("button", { name: "Random" }));
+    await fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Random" }));
     await vi.waitFor(() => {
       const params = new URLSearchParams(location.search);
       expect(params.get("sort")).toBe("random");
       expect(params.get("seed")).toMatch(/^\d+$/);
       expect(recordedUrls.some((u) => u.includes("sort=random") && u.includes("seed="))).toBe(true);
     });
-    expect(within(group).getByRole("button", { name: "Random" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(group).getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("false");
+    const menu2 = await openFilter();
+    expect(within(menu2).getByRole("menuitemradio", { name: "Random" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(menu2).getByRole("menuitemradio", { name: "All" }).getAttribute("aria-checked")).toBe("false");
   });
 
   it("See all keeps sort=random and the same seed", async () => {
@@ -164,8 +171,8 @@ describe("Library Random chip", () => {
   it("All clears sort and seed", async () => {
     history.replaceState({}, "", "/library?sort=random&seed=4242");
     render(App);
-    const group = screen.getByRole("group", { name: "Filter" });
-    await fireEvent.click(within(group).getByRole("button", { name: "All" }));
+    const menu = await openFilter();
+    await fireEvent.click(within(menu).getByRole("menuitemradio", { name: "All" }));
     await vi.waitFor(() => expect(location.search).toBe(""));
   });
 });

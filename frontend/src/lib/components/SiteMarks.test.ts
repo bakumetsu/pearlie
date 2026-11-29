@@ -15,8 +15,9 @@ describe("SiteMarks", () => {
     await rerender({ sites: [], onsites: () => {}, all: true, onall });
     const all = screen.getByRole("button", { name: "All" });
     expect(all.getAttribute("aria-pressed")).toBe("true");
-    expect(all.querySelector(".mk")?.textContent).toBe("A");
-    expect(container.querySelector(".mark-btn")).toBe(all);
+    expect(all.textContent?.trim()).toBe("All");
+    expect(container.querySelector("button")).toBe(all);
+    expect(container.querySelector("[data-all]")).toBe(all);
     await fireEvent.click(all);
     expect(onall).toHaveBeenCalledTimes(1);
   });
@@ -46,7 +47,7 @@ describe("SiteMarks", () => {
     const btn = screen.getByRole("button", { name: "Gelbooru" });
     await fireEvent.error(btn.querySelector("img")!);
     expect(btn.querySelector("img")).toBeNull();
-    expect(btn.querySelector(".mk")?.textContent?.trim()).toBe("G");
+    expect(btn.querySelector("span")?.textContent?.trim()).toBe("G");
     expect(container.querySelectorAll("img")).toHaveLength(3);
   });
 
@@ -62,14 +63,15 @@ describe("SiteMarks", () => {
   it("shows site names on inactive pills by default", () => {
     render(SiteMarks, { sites: [], onsites: () => {} });
     const marks = screen.getByRole("group", { name: "Sites" });
-    const names = Array.from(marks.querySelectorAll(".mk-name")).map((el) => el.textContent);
+    const names = Array.from(marks.querySelectorAll("button > span:last-child")).map((el) => el.textContent);
     expect(names).toEqual(["Danbooru", "Gelbooru", "Rule34", "nhentai"]);
   });
 
   it("hides site names with names={false}", () => {
     render(SiteMarks, { sites: ["danbooru"], onsites: () => {}, names: false });
     const marks = screen.getByRole("group", { name: "Sites" });
-    expect(marks.querySelectorAll(".mk-name")).toHaveLength(0);
+    expect(marks.querySelectorAll("button > span")).toHaveLength(4);
+    expect(marks.textContent?.trim()).toBe("");
   });
 });
 

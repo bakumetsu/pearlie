@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/svelte";
 import BookPage from "../book/BookPage.svelte";
 import TagChips from "./TagChips.svelte";
@@ -7,11 +7,9 @@ import ItemPanel from "./ItemPanel.svelte";
 import ZoomControls from "./ZoomControls.svelte";
 import { createZoom } from "./zoomModel.svelte";
 
-describe("detail page with VITE_UI_SHELL on", () => {
-  beforeEach(() => vi.stubEnv("VITE_UI_SHELL", "1"));
+describe("detail page shell", () => {
   afterEach(() => {
     cleanup();
-    vi.unstubAllEnvs();
   });
 
   it("BookPage gets the ui-root d52 wrapper and keeps Back and the title", async () => {
@@ -49,13 +47,5 @@ describe("detail page with VITE_UI_SHELL on", () => {
     zoom.setSizes(1000, 500, 2000, 1000);
     zoom.zoomAt(1, 0, 0);
     await vi.waitFor(() => expect(container.querySelector("[data-zoombar]")).toBeTruthy());
-  });
-});
-
-describe("detail page with the flag off", () => {
-  afterEach(cleanup);
-  it("BookPage keeps today's root", () => {
-    const { container } = render(BookPage, { props: { cover: "/c", title: "T", onback: () => {} } });
-    expect(container.querySelector(".bp.d52")).toBeNull();
   });
 });

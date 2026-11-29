@@ -20,7 +20,7 @@ Every primitive renders under `.ui-root` (rendered in place, no Portal). Source 
 | DropdownMenu | Library filter Library.svelte:175-198; ViewBar.svelte:228,282 | bits-ui DropdownMenu | `aria-checked:text-primary!` (menu item) |
 | Dialog, Sheet | FilterSheet.svelte:37, ViewBar.svelte:190, PlacementSheet.svelte:50, ConnectionPopup.svelte:192 | bits-ui Dialog | none |
 | AlertDialog | Trash Empty confirm Trash.svelte:140-149; shrink confirm TrashRetentionCard.svelte:155-173 | bits-ui AlertDialog | none |
-| Toaster, undoToast | components/Toast.svelte:28,33 (Undo, Dismiss), stores/toasts.svelte.ts | plain Svelte | `text-primary!`, `font-semibold!` |
+| Toaster, undoToast | shell/ToastRegion.svelte (Undo, Dismiss), stores/toasts.svelte.ts | plain Svelte | `text-primary!`, `font-semibold!` |
 | Tile | Tile.svelte:220-284 (site mark, In library badge, select circle, favorite) | plain Svelte | none |
 | SiteMark | Tile.svelte:220-222, SiteMarks.svelte:164-172 (icon, letter fallback) | plain Svelte | none |
 | ChipField | components/ChipField.svelte:62 (same keys) | plain Svelte | none |

@@ -2,7 +2,6 @@
   import { tick } from "svelte";
   import type { SiteId } from "../query";
   import { SITE_ORDER, orderedSites, moveSite, toggleSiteIn } from "../query";
-  import { shellEnabled } from "../shell/nav";
   import Icon from "./Icon.svelte";
 
   let {
@@ -28,8 +27,6 @@
     onall?: () => void;
   } = $props();
 
-  // Flag on (D-51): round pills, 44 px high, 24 px icon box, accent fill when picked.
-  const shell = shellEnabled();
   const PILL =
     "inline-flex h-11 flex-none items-center gap-2 rounded-pill border border-border bg-card pl-2.5 pr-4 text-[13px] whitespace-nowrap select-none " +
     "text-muted-foreground! hover:text-foreground! aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary! " +
@@ -143,7 +140,6 @@
   }
 </script>
 
-{#if shell}
 <div class="ui-root flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Sites" bind:this={group}>
   {#if all !== undefined}
     <button class={PILL} type="button" data-all="1" title="All" aria-label="All" aria-pressed={all} onclick={() => onall?.()}>
@@ -177,125 +173,3 @@
     </button>
   {/each}
 </div>
-{:else}
-<div class="marks" role="group" aria-label="Sites" bind:this={group}>
-  {#if all !== undefined}
-    <button class="mark-btn" type="button" data-all="1" title="All" aria-label="All" aria-pressed={all} onclick={() => onall?.()}>
-      <span class="mark-visual" class:active={all}>
-        <span class="mk" aria-hidden="true">A</span>
-        {#if names}<span class="mk-name">All</span>{/if}
-      </span>
-    </button>
-  {/if}
-  {#each shown as s (s.id)}
-    {@const on = sites.includes(s.id)}
-    <button
-      class="mark-btn"
-      class:dragging={dragId === s.id}
-      type="button"
-      data-site={s.id}
-      title={onreorder ? `${s.label} (drag to reorder, Alt+arrows)` : s.label}
-      aria-label={s.label}
-      aria-pressed={on}
-      aria-keyshortcuts={onreorder ? "Alt+ArrowLeft Alt+ArrowRight" : undefined}
-      onpointerdown={(e) => startDrag(e, s.id)}
-      onclick={() => onclick(s.id)}
-      onkeydown={(e) => onkeydown(e, s.id)}
-      oncontextmenu={(e) => dragId !== null && e.preventDefault()}
-    >
-      <span class="mark-visual" class:active={on}>
-        {#if broken[s.id]}
-          <span class="mk" aria-hidden="true">{s.label[0]}</span>
-        {:else}
-          <span class="mk" aria-hidden="true"
-            ><img
-              class="mk-img"
-              data-sfw-shown="1"
-              src={`/api/site-icons/${s.id}`}
-              alt=""
-              width="16"
-              height="16"
-              onerror={() => (broken[s.id] = true)}
-            /></span
-          >
-        {/if}
-        {#if names}<span class="mk-name">{s.label}</span>{/if}
-      </span>
-    </button>
-  {/each}
-</div>
-{/if}
-
-<style>
-  .marks {
-    display: flex;
-    gap: var(--s-1);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .mark-btn {
-    display: grid;
-    place-items: center;
-    flex: none;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: pointer;
-    border-radius: var(--r-md);
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-  }
-
-  .mark-btn.dragging {
-    opacity: 0.8;
-    transform: scale(1.06);
-    cursor: grabbing;
-  }
-
-  .mark-visual {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 0 10px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--muted);
-    white-space: nowrap;
-    font-size: var(--t-13);
-  }
-
-  .mark-visual.active {
-    background: var(--accent-bg);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .mk {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    background: var(--line-strong);
-    color: var(--text);
-    font-size: 11px;
-    font-weight: 700;
-  }
-
-  .mk-img {
-    width: 16px;
-    height: 16px;
-    object-fit: contain;
-  }
-
-  .active .mk {
-    background: var(--accent);
-    color: var(--bg);
-  }
-</style>

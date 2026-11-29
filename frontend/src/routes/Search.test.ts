@@ -73,9 +73,10 @@ describe("Search chips do not auto-run", () => {
     // Search sits outside the field, after it; Filters stays inside the field.
     const search = screen.getByRole("button", { name: "Search" });
     const filters = screen.getByRole("button", { name: /^Filters/ });
-    expect(search.closest(".field")).toBeNull();
-    expect(filters.closest(".field")).not.toBeNull();
-    expect(search.previousElementSibling?.classList.contains("field")).toBe(true);
+    expect(search.closest('[role="group"]')).toBeNull();
+    const field = filters.closest('[role="group"]');
+    expect(field).not.toBeNull();
+    expect(search.previousElementSibling?.contains(field)).toBe(true);
     expect(document.querySelector(".search-slot")).toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: "Remove dog" }));

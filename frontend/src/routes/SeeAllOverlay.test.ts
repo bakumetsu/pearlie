@@ -360,7 +360,7 @@ describe("SeeAll + WallOverlay wiring", () => {
     });
 
     await waitFor(() => {
-      expect(document.querySelector('[role="dialog"] .page-text')).not.toBeNull();
+      expect(document.querySelector('[role="dialog"]')?.textContent).toMatch(/Page 1|1 \/ \d+/);
       expect(document.querySelector('[role="dialog"] select')).toBeNull();
       expect(document.querySelector('[role="dialog"] [aria-busy="false"]')).not.toBeNull();
     });
