@@ -3,14 +3,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/svelte";
 import App from "../App.svelte";
 
-HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute("open", "");
-};
-HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute("open");
-  this.dispatchEvent(new Event("close"));
-};
-
 const web = (id: string) => ({ source: "danbooru", post_id: id, title: `post ${id}`, thumb_url: `/t/${id}`, preview_url: `/p/${id}`, width: 100, height: 100, tags: [] });
 
 describe("Discover booru tile links", () => {
@@ -43,7 +35,7 @@ describe("Discover booru tile links", () => {
     vi.unstubAllGlobals();
   });
 
-  const title = () => document.querySelector("dialog .title")?.textContent;
+  const title = () => document.querySelector('[role="dialog"] aside h2')?.textContent;
 
   it("a tile is a link with ?web=, a plain click opens the lightbox and keeps the history length", async () => {
     history.replaceState({}, "", "/?q=cat&sites=danbooru");

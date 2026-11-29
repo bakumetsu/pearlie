@@ -22,8 +22,8 @@ describe("flag-on Library and See-all source", () => {
     for (const n of ["grid", "heart", "rotate-ccw"]) expect(library).toContain(`"${n}"`);
   });
 
-  it("See-all flag-on header keeps the Back button 44 px class path and no raw hex", () => {
-    const shell = seeAll.slice(seeAll.indexOf("{#if shell}"), seeAll.indexOf("header-title"));
+  it("See-all header keeps the Back button 44 px class path and no raw hex", () => {
+    const shell = seeAll.slice(seeAll.indexOf("<header"), seeAll.indexOf("</header>"));
     expect(shell).toContain('label="Back"');
     expect(shell).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
   });

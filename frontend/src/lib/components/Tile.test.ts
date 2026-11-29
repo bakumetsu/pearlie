@@ -49,9 +49,8 @@ describe("Tile landscape", () => {
 
 describe("SectionRow scrollbar", () => {
   it("hides the horizontal scrollbar while keeping arrow buttons", () => {
-    expect(src).toContain("scrollbar-width: none");
-    expect(src).toContain("::-webkit-scrollbar");
-    expect(src).toContain('class="strip no-scrollbar"');
+    expect(src).toContain("[scrollbar-width:none]");
+    expect(src).toContain("[&::-webkit-scrollbar]:hidden");
     expect(src).toContain('aria-label="Scroll right"');
   });
 });

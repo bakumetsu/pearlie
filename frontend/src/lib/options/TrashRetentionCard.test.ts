@@ -71,7 +71,7 @@ describe("TrashRetentionCard", () => {
     const input = screen.getByTestId("trash-retention") as HTMLInputElement;
     input.value = "14";
     await fireEvent.change(input);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(purgePreview).not.toHaveBeenCalled();
     await waitFor(() => expect(putOptions).toHaveBeenCalledWith({ trash_retention_days: 14 }));
   });
@@ -83,11 +83,11 @@ describe("TrashRetentionCard", () => {
     const input = screen.getByTestId("trash-retention") as HTMLInputElement;
     input.value = "3";
     await fireEvent.change(input);
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("alertdialog");
     expect(dialog.textContent).toContain("Delete 3 items now?");
     expect(putOptions).not.toHaveBeenCalled();
     await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await waitFor(() => expect(putOptions).toHaveBeenCalledWith({ trash_retention_days: 3, confirm_purge: true }));
   });
 
@@ -98,7 +98,7 @@ describe("TrashRetentionCard", () => {
     const input = screen.getByTestId("trash-retention") as HTMLInputElement;
     input.value = "3";
     await fireEvent.change(input);
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("alertdialog");
     expect(dialog.textContent).toContain("Delete 1 item now?");
   });
 
@@ -109,7 +109,7 @@ describe("TrashRetentionCard", () => {
     const input = screen.getByTestId("trash-retention") as HTMLInputElement;
     input.value = "3";
     await fireEvent.change(input);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await waitFor(() => expect(putOptions).toHaveBeenCalledWith({ trash_retention_days: 3 }));
   });
 
@@ -120,9 +120,9 @@ describe("TrashRetentionCard", () => {
     const input = screen.getByTestId("trash-retention") as HTMLInputElement;
     input.value = "3";
     await fireEvent.change(input);
-    screen.getByRole("dialog");
+    screen.getByRole("alertdialog");
     await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(input.value).toBe("7");
     expect(putOptions).not.toHaveBeenCalled();
   });
@@ -134,9 +134,9 @@ describe("TrashRetentionCard", () => {
     const input = screen.getByTestId("trash-retention") as HTMLInputElement;
     input.value = "3";
     await fireEvent.change(input);
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("alertdialog");
     await fireEvent.keyDown(dialog, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(input.value).toBe("7");
     expect(putOptions).not.toHaveBeenCalled();
   });
@@ -179,7 +179,7 @@ describe("TrashRetentionCard", () => {
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("Could not check how many items would be deleted");
     expect(input.value).toBe("7");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 
   it("dialog buttons: Cancel and Delete present", async () => {

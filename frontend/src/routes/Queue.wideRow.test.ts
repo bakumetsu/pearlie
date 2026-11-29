@@ -4,6 +4,9 @@ import { render, cleanup } from "@testing-library/svelte";
 import App from "../App.svelte";
 import queueSrc from "./Queue.svelte?raw";
 
+// The Source cell: a truncated tabular-nums span with the full text in title.
+const SRC = "span.tabular-nums[title]";
+
 function job(id: string, extra: Record<string, unknown> = {}) {
   return {
     id,
@@ -39,16 +42,16 @@ describe("Queue wide row", () => {
 
   it("shows 'source #post_id' in the Source column, with the full text in title", async () => {
     render(App);
-    await vi.waitFor(() => expect(document.querySelectorAll(".source").length).toBe(3));
-    const cols = [...document.querySelectorAll<HTMLElement>(".source")];
+    await vi.waitFor(() => expect(document.querySelectorAll(SRC).length).toBe(3));
+    const cols = [...document.querySelectorAll<HTMLElement>(SRC)];
     expect(cols[0].textContent).toBe("danbooru #12345");
     expect(cols[0].getAttribute("title")).toBe("danbooru #12345");
   });
 
   it("is null-safe: no post id, or no source, leaves clean text", async () => {
     render(App);
-    await vi.waitFor(() => expect(document.querySelectorAll(".source").length).toBe(3));
-    const cols = [...document.querySelectorAll<HTMLElement>(".source")];
+    await vi.waitFor(() => expect(document.querySelectorAll(SRC).length).toBe(3));
+    const cols = [...document.querySelectorAll<HTMLElement>(SRC)];
     expect(cols[1].textContent).toBe("danbooru");
     expect(cols[2].textContent).toBe("");
     expect(document.body.textContent).not.toMatch(/undefined|null|#undefined/);
@@ -56,17 +59,17 @@ describe("Queue wide row", () => {
 
   it("keeps 'source → target' in the narrow row, with the source word in its own span", async () => {
     render(App);
-    await vi.waitFor(() => expect(document.querySelectorAll(".dest").length).toBe(3));
-    const dest = document.querySelectorAll<HTMLElement>(".dest");
-    expect(dest[0].textContent).toBe("danbooru → Stash");
-    expect(dest[0].querySelector(".src-word")).toBeTruthy();
+    await vi.waitFor(() => expect(document.querySelectorAll(".capitalize").length).toBe(3));
+    const dest = [...document.querySelectorAll<HTMLElement>(".capitalize")].map((e) => e.parentElement as HTMLElement);
+    expect(dest[0].textContent?.trim()).toBe("danbooru → Stash");
+    expect(dest[0].querySelector(".capitalize")).toBeTruthy();
     expect(dest[2].textContent?.trim()).toBe("→ Stash");
   });
 
-  it("CSS: container query at 1000px adds the Source column", () => {
-    const css = queueSrc;
-    expect(css).toMatch(/container-type:\s*inline-size/);
-    expect(css).toMatch(/@container \(min-width: 1000px\)/);
-    expect(css).toMatch(/56px minmax\(0, 1fr\) 200px calc\(2 \* 44px \+ var\(--s-1\)\)/);
+  it("CSS: container query at 640px adds the Source column", () => {
+    expect(queueSrc).toContain("@container");
+    expect(queueSrc).toContain("@[640px]:grid-cols-[56px_minmax(0,1fr)_200px_92px]");
+    expect(queueSrc).toContain("@[640px]:block");
+    expect(queueSrc).toContain("@[640px]:hidden");
   });
 });

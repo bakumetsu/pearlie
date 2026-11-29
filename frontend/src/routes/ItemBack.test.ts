@@ -42,6 +42,16 @@ async function openItemFromGrid(id: string) {
 
 // ── tests ─────────────────────────────────────────────────────────────────
 
+// The page has two Back buttons: the phone top bar (plain history.back) and the item's own
+// (lg only, falls back to /library). T-54 covers the item's own button.
+function itemBackButton(): HTMLElement {
+  const btn = screen
+    .getAllByRole("button", { name: "Back" })
+    .find((b) => b.className.includes("lg:inline-flex"));
+  if (!btn) throw new Error("item Back button not found");
+  return btn;
+}
+
 describe("T-54 viewer back", () => {
   let loadFn: ReturnType<typeof vi.fn>;
   let playFn: ReturnType<typeof vi.fn>;
@@ -167,7 +177,7 @@ describe("T-54 viewer back", () => {
       expect(location.pathname).toBe("/item/videos/v3");
     });
 
-    const backBtn = screen.getByRole("button", { name: "Back" });
+    const backBtn = itemBackButton();
     await fireEvent.click(backBtn);
 
     await vi.waitFor(() => {
@@ -179,7 +189,8 @@ describe("T-54 viewer back", () => {
     history.replaceState({}, "", "/item/videos/v1");
     render(App);
 
-    const backBtn = await screen.findByRole("button", { name: "Back" });
+    await screen.findAllByRole("button", { name: "Back" });
+    const backBtn = itemBackButton();
     await fireEvent.click(backBtn);
 
     await vi.waitFor(() => {

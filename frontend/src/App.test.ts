@@ -23,26 +23,30 @@ describe("App shell", () => {
   it("renders the main navigation with links named Discover, Library, Queue, Options", () => {
     render(App);
 
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    const links = nav.querySelectorAll("a");
-    const names = Array.from(links).map((a) => a.textContent?.trim());
+    // The shell renders two Main navs (desktop top bar, phone bottom bar); CSS shows one.
+    const navs = screen.getAllByRole("navigation", { name: "Main" });
+    expect(navs).toHaveLength(2);
+    for (const nav of navs) {
+      const names = Array.from(nav.querySelectorAll("a")).map((a) => a.textContent?.trim());
 
-    expect(names).toContain("Discover");
-    expect(names).toContain("Home");
-    expect(names).toContain("Library");
-    expect(names).toContain("Queue");
-    expect(names).not.toContain("Rules");
-    expect(names).toContain("Options");
-    expect(names[names.length - 1]).toBe("Options");
-    expect(names[names.length - 2]).toBe("Trash");
+      expect(names).toContain("Discover");
+      expect(names).toContain("Home");
+      expect(names).toContain("Library");
+      expect(names).toContain("Queue");
+      expect(names).not.toContain("Rules");
+      expect(names).toContain("Options");
+      expect(names[names.length - 1]).toBe("Options");
+      expect(names[names.length - 2]).toBe("Trash");
+    }
   });
 
   it('marks the "Library" link with aria-current="page" at /library', () => {
     history.replaceState({}, "", "/library");
     render(App);
 
-    const libLink = screen.getByRole("link", { name: "Library" });
-    expect(libLink.getAttribute("aria-current")).toBe("page");
+    const libLinks = screen.getAllByRole("link", { name: "Library" });
+    expect(libLinks).toHaveLength(2);
+    for (const libLink of libLinks) expect(libLink.getAttribute("aria-current")).toBe("page");
   });
 
   it('shows the "Queue" heading at /queue', () => {

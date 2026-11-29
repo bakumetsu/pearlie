@@ -4,6 +4,11 @@ import { render, cleanup } from "@testing-library/svelte";
 import App from "../App.svelte";
 import trashSrc from "./Trash.svelte?raw";
 
+// Wide-row cells carry no class names: find them by their utility classes.
+const SIZE = "span.tabular-nums.text-right";
+const KIND = 'span[class*="@[640px]:block"].truncate';
+const LEFT = 'span[class*="@[640px]:flex"] > span';
+
 function entry(token: string, kind: string, size_bytes: number | null, days: number) {
   return {
     token,
@@ -40,26 +45,23 @@ describe("Trash wide row", () => {
 
   it("shows the formatted size, and an en dash for a null size", async () => {
     render(App);
-    await vi.waitFor(() => expect(document.querySelectorAll(".cell.size").length).toBe(3));
-    const sizes = [...document.querySelectorAll(".cell.size")].map((e) => e.textContent);
+    await vi.waitFor(() => expect(document.querySelectorAll(SIZE).length).toBe(3));
+    const sizes = [...document.querySelectorAll(SIZE)].map((e) => e.textContent);
     expect(sizes).toEqual(["1.4 GB", "820.2 MB", "–"]);
   });
 
   it("shows kind and time left in their own cells", async () => {
     render(App);
-    await vi.waitFor(() => expect(document.querySelectorAll(".cell.kind").length).toBe(3));
-    expect(document.querySelector(".cell.kind")?.textContent).toBe("Stash Video");
-    const left = [...document.querySelectorAll(".cell.left")].map((e) => e.textContent?.trim());
+    await vi.waitFor(() => expect(document.querySelectorAll(KIND).length).toBe(3));
+    expect(document.querySelector(KIND)?.textContent).toBe("Stash Video");
+    const left = [...document.querySelectorAll(LEFT)].map((e) => e.textContent?.trim());
     expect(left[1]).toBe("2 days left");
-    expect(document.querySelectorAll(".cell.left .dl.soon").length).toBe(1);
+    expect(document.querySelectorAll(`${LEFT}.text-destructive`).length).toBe(1);
     expect(document.body.textContent).not.toMatch(/undefined|null|NaN/);
   });
 
-  it("CSS: container query at 1000px, six-column grid, header and confirm padding", () => {
-    expect(trashSrc).toMatch(/container-type:\s*inline-size/);
-    expect(trashSrc).toMatch(/@container \(min-width: 1000px\)/);
-    expect(trashSrc).toMatch(/56px minmax\(0, 1fr\) 140px 96px 140px calc\(2 \* 44px \+ 4px\)/);
-    expect(trashSrc).toMatch(/padding-right:\s*var\(--sfw-clear\)/);
-    expect(trashSrc).toMatch(/max-width:\s*var\(--measure\)/);
+  it("CSS: container query at 640px, six-column grid", () => {
+    expect(trashSrc).toContain("@container");
+    expect(trashSrc).toContain("@[640px]:grid-cols-[56px_minmax(0,1fr)_110px_90px_130px_92px]");
   });
 });

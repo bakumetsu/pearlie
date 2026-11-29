@@ -241,7 +241,7 @@ describe("T-46 player nav repro", () => {
     const loadCountBefore = loadFn.mock.calls.length;
 
     // click the mini-dock title link
-    const miniLink = document.querySelector('section[aria-label="Mini player"] a.title')!;
+    const miniLink = document.querySelector('section[aria-label="Mini player"] a.d53-title')!;
     await fireEvent.click(miniLink);
 
     await vi.waitFor(() => {

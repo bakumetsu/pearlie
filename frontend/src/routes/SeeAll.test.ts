@@ -177,7 +177,6 @@ describe("SeeAll paging", () => {
     history.replaceState({}, "", "/see-all?source=stash_videos");
     freshRender(FreshApp);
     try {
-      (await freshScreen.findByRole("button", { name: "View" })).click();
       await freshScreen.findByRole("button", { name: "List" });
       expect(freshScreen.getByRole("button", { name: "Wall" })).toBeTruthy();
       expect(freshScreen.getByRole("button", { name: "List" })).toBeTruthy();
@@ -203,7 +202,6 @@ describe("SeeAll paging", () => {
     history.replaceState({}, "", "/see-all?source=stump_series");
     freshRender(FreshApp);
     try {
-      (await freshScreen.findByRole("button", { name: "View" })).click();
       await freshScreen.findByRole("button", { name: "List" });
       expect(freshScreen.getByRole("button", { name: "Grid" })).toBeTruthy();
       expect(freshScreen.getByRole("button", { name: "List" })).toBeTruthy();
@@ -229,7 +227,6 @@ describe("SeeAll paging", () => {
     history.replaceState({}, "", "/see-all?source=stash_images");
     freshRender(FreshApp);
     try {
-      (await freshScreen.findByRole("button", { name: "View" })).click();
       await freshScreen.findByRole("button", { name: "List" });
       expect(freshScreen.getByRole("button", { name: "Grid" })).toBeTruthy();
       expect(freshScreen.getByRole("button", { name: "Wall" })).toBeTruthy();
@@ -311,13 +308,15 @@ describe("SeeAll paging", () => {
     rep.mockRestore();
   });
 
-  it("top and bottom pager carry the spaced class", async () => {
+  it("top and bottom pager carry the spacing class", async () => {
     history.replaceState({ depth: 0 }, "", "/");
     history.pushState({ depth: 1 }, "", "/see-all?source=stash_images");
     const { container } = render(App);
     await vi.waitFor(() => {
       expect(container.querySelectorAll("a.tile").length).toBe(2);
     });
-    expect(container.querySelectorAll(".pager-wrap.spaced").length).toBe(2);
+    const navs = container.querySelectorAll("nav[aria-label='Pages']");
+    expect(navs.length).toBe(2);
+    for (const n of navs) expect(n.parentElement?.classList.contains("my-6")).toBe(true);
   });
 });
