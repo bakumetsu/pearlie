@@ -16,7 +16,9 @@ from pydantic import SecretStr
 from app import logs
 from app.api import (
     connections,
+    debug_key_admin,
     destinations,
+    discover_merged,
     jobs,
     jobs_real,
     library_scan,
@@ -46,6 +48,7 @@ from app.api import (
     update,
     view_settings,
 )
+from app.api import debug as debug_api
 from app.api import fixture as fixture_api
 from app.api import logs as logs_api
 from app.api.errors import ApiError, stub_router
@@ -56,6 +59,7 @@ from app.api.security_headers import SecurityHeaders
 from app.config import ConfigError, Settings, load_settings
 from app.connections_store import ConnectionStore
 from app.db import connect, init_db
+from app.debug_key import DebugKeyGuard
 from app.jobs.worker import JobWorker
 from app.legacy import migrate_komga
 from app.library.stash_trash import StashTrash
@@ -90,6 +94,7 @@ FIXTURE_ROUTERS = {
 }
 REAL_ROUTERS: dict[str, APIRouter] = {
     "search": search_real.router,
+    "discover_merged": discover_merged.router,
     "recommend": recommend.router,
     "library_stump": library_stump_real.router,
     "media_stash": media_stash_real.router,
@@ -209,6 +214,10 @@ def _require_configured(name: str, clients: tuple[str, ...]):
     return check
 
 
+def _no_live_sites() -> None:
+    raise ApiError(501, "not_implemented", "merged Discover needs real mode")
+
+
 def rebuild_client(app: FastAPI, name: str) -> None:
     if app.state.settings.mode == "fixture":
         return
@@ -285,6 +294,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if docs_on else None,
     )
     install_errors(app)
+    app.add_middleware(DebugKeyGuard)  # inside HostGuard: the Host check runs first
     app.add_middleware(HostGuard)
     app.add_middleware(SecurityHeaders)
     app.state.settings = settings
@@ -427,6 +437,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     )
                 )
 
+    if settings.mode == "fixture":
+        # in the schema for the client types; it calls live sites, so fixture mode refuses it
+        app.include_router(discover_merged.router, dependencies=[Depends(_no_live_sites)])
+
     mounted_fixture: set[str] = set()
     if settings.mode == "fixture":
         for name, router in FIXTURE_ROUTERS.items():
@@ -446,6 +460,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(logs_api.router)
     app.include_router(player_settings.router)
     app.include_router(options.router)
+    app.include_router(debug_key_admin.router)
+    app.include_router(debug_api.router)
     app.include_router(connections.router)
     app.include_router(site_icons.router)
     app.include_router(update.router)

@@ -15,6 +15,8 @@
 	import ScrollStage from "../lib/reader/ScrollStage.svelte";
 	import EndCard from "../lib/reader/EndCard.svelte";
 	import Controls from "../lib/reader/Controls.svelte";
+	import Skeleton from "../lib/ui/Skeleton.svelte";
+	import SfwEye from "../lib/shell/SfwEye.svelte";
 	import { createAutoHide, createMoveGuard, keyShowsChrome } from "../lib/reader/autohide";
 	import { createProgress } from "../lib/reader/progress";
 	import { loadSettings, saveSettings, type Settings } from "../lib/reader/settings";
@@ -30,6 +32,7 @@
 		type Mode,
 		type Fit,
 		type Dir,
+		type Turn,
 		type KeyAction,
 	} from "../lib/reader/pages";
 
@@ -91,9 +94,13 @@
 	let popover = $state<null | "settings" | "books" | "help">(null);
 	let thumbsOpen = $state(false);
 	let hidden = $state(false);
+	// Bottom bar: with a mouse it shows only near the page bottom; touch shows it with the other bars.
+	const BOTTOM_ZONE = 110;
+	let mouseMode = $state(false);
+	let nearBottom = $state(false);
 	let fullscreen = $state(false);
 	let toast = $state("");
-	let settings = $state<Settings>({ mode: null, fit: "both", dir: "ltr", zoom: 100 });
+	let settings = $state<Settings>({ mode: null, fit: "both", dir: "ltr", zoom: 100, turn: "slide" });
 
 	// ── derived ────────────────────────────────────────────────────────
 	const mode = $derived<Mode>(settings.mode ?? defaultMode());
@@ -146,6 +153,10 @@
 
 	function setDirValue(d: Dir) {
 		setSettings({ dir: d });
+	}
+
+	function setTurnValue(t: Turn) {
+		setSettings({ turn: t });
 	}
 
 	function setZoomValue(z: number) {
@@ -311,7 +322,15 @@
 	const realMove = createMoveGuard();
 
 	function onPointer(e: PointerEvent) {
-		if (realMove(e)) hide.poke();
+		if (realMove(e)) {
+			mouseMode = true;
+			nearBottom = e.clientY >= window.innerHeight - BOTTOM_ZONE;
+			hide.poke();
+		}
+	}
+
+	function onPointerDown(e: PointerEvent) {
+		if (e.pointerType === "touch") mouseMode = false;
 	}
 
 	function onFsChange() {
@@ -328,6 +347,7 @@
 		hide.poke();
 		window.addEventListener("keydown", onKey);
 		window.addEventListener("pointermove", onPointer);
+		window.addEventListener("pointerdown", onPointerDown);
 		window.addEventListener("pagehide", onPageHide);
 		document.addEventListener("fullscreenchange", onFsChange);
 	});
@@ -337,29 +357,35 @@
 		hide.destroy();
 		window.removeEventListener("keydown", onKey);
 		window.removeEventListener("pointermove", onPointer);
+		window.removeEventListener("pointerdown", onPointerDown);
 		window.removeEventListener("pagehide", onPageHide);
 		document.removeEventListener("fullscreenchange", onFsChange);
 	});
 </script>
 
-<div class="reader" role="application" aria-label="Reader">
+<div class="reader d54" role="application" aria-label="Reader">
+	
+		<div class="d54-sfw"><SfwEye /></div>
+	
 	{#if status === "loading"}
 		<div class="center">
-			<div class="skeleton"></div>
+			
+				<Skeleton class="d54-skeleton" />
+			
 		</div>
 	{:else if status === "error"}
 		<div class="center">
-			<p class="msg">Could not open this book.</p>
+			<p class="d54-msg">Could not open this book.</p>
 			<div class="row">
-				<button class="btn" onclick={() => load()}>Retry</button>
-				<button class="btn ghost" onclick={back}>Back</button>
+				<button class="d54-btn primary" onclick={() => load()}>Retry</button>
+				<button class="d54-btn" onclick={back}>Back</button>
 			</div>
 		</div>
 	{:else}
 		{#if count === 0}
 			<div class="center">
-				<p class="msg">This book has no pages.</p>
-				<button class="btn ghost" onclick={back}>Back</button>
+				<p class="d54-msg">This book has no pages.</p>
+				<button class="d54-btn" onclick={back}>Back</button>
 			</div>
 		{:else if mode === "scroll"}
 			<ScrollStage
@@ -394,6 +420,7 @@
 				fit={settings.fit}
 				zoom={settings.zoom}
 				dir={settings.dir}
+				turn={settings.turn}
 				est={est}
 				onsize={onsize}
 				onturn={turn}
@@ -404,11 +431,13 @@
 
 		<Controls
 			hidden={hidden}
+			bottomAway={mouseMode && !nearBottom && !thumbsOpen}
 			popover={popover}
 			thumbsOpen={thumbsOpen}
 			fullscreen={fullscreen}
 			mode={mode}
 			fit={settings.fit}
+			turn={settings.turn}
 			dir={settings.dir}
 			zoom={settings.zoom}
 			count={count}
@@ -439,6 +468,7 @@
 			onsetmode={setModeValue}
 			onsetfit={setFitValue}
 			onsetdir={setDirValue}
+			onsetturn={setTurnValue}
 			onpick={(b) => openBook(b)}
 			onclosepopover={() => (popover = null)}
 			onhover={(v) => hide.setHover(v)}
@@ -450,17 +480,24 @@
 	{/if}
 
 	{#if toast}
-		<div class="toast" role="status">{toast}</div>
+		<div class="d54-toast" role="status">{toast}</div>
 	{/if}
 </div>
 
 <style>
+	.d54-sfw {
+		position: absolute;
+		top: calc(8px + env(safe-area-inset-top, 0px));
+		right: calc(8px + env(safe-area-inset-right, 0px));
+		z-index: 25;
+	}
+
 	.reader {
 		position: fixed;
 		inset: 0;
 		z-index: 1000;
 		background: #000;
-		color: var(--text);
+		color: var(--legacy-text);
 	}
 
 	.center {
@@ -470,52 +507,14 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-4);
-		padding: var(--s-4);
+		gap: 16px;
+		padding: 16px;
 		text-align: center;
-	}
-
-	.skeleton {
-		width: min(70vw, 640px);
-		aspect-ratio: 16 / 9;
-		background: var(--surface);
-		border-radius: var(--r-md);
-		animation: pulse 1.4s ease-in-out infinite alternate;
-	}
-
-	.msg {
-		margin: 0;
-		color: var(--muted);
-		font-size: 15px;
 	}
 
 	.row {
 		display: flex;
-		gap: var(--s-2);
-	}
-
-	.btn {
-		min-height: 44px;
-		min-width: 44px;
-		padding: 0 var(--s-3);
-		border: 1px solid var(--line-strong);
-		background: var(--surface);
-		color: var(--text);
-		border-radius: var(--r-md);
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.btn.ghost {
-		background: transparent;
-	}
-
-	.btn:hover:not(:disabled) {
-		background: var(--line);
-	}
-
-	.btn.ghost:hover:not(:disabled) {
-		background: var(--line);
+		gap: 8px;
 	}
 
 	.end {
@@ -524,18 +523,74 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: var(--s-4);
+		padding: 16px;
 	}
 
-	.toast {
+	/* Flag on (D-54): D-07 tokens. Colour and weight classes sit on the element itself so the app.css button rules lose. */
+	.d54 {
+		color: var(--foreground);
+	}
+
+	.d54 :global(.d54-skeleton) {
+		width: min(70vw, 640px);
+		aspect-ratio: 16 / 9;
+		border-radius: 10px;
+		background: var(--card);
+	}
+
+	.d54-msg {
+		margin: 0;
+		color: var(--muted-foreground);
+		font-size: 15px;
+	}
+
+	.d54-btn {
+		min-height: 44px;
+		min-width: 44px;
+		padding: 0 16px;
+		border: 1px solid var(--border-strong);
+		background: transparent;
+		color: var(--foreground);
+		border-radius: 8px;
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
+	}
+
+	.d54-btn:hover {
+		background: var(--border);
+	}
+
+	.d54-btn.primary {
+		background: var(--primary);
+		border-color: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	.d54-btn.primary:hover {
+		background: var(--primary);
+		filter: brightness(1.08);
+	}
+
+	.d54-btn:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	.d54-toast {
 		position: absolute;
-		left: var(--s-4);
-		bottom: var(--s-4);
-		background: var(--surface);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--r-md);
-		padding: 8px 14px;
-		color: var(--text);
+		left: 16px;
+		bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+		max-width: calc(100vw - 32px);
+		min-height: 48px;
+		display: flex;
+		align-items: center;
+		padding: 0 16px;
+		background: #1c1c22;
+		border: 1px solid var(--border-strong);
+		border-radius: 10px;
+		box-shadow: var(--shadow-float);
+		color: var(--foreground);
 		font-size: 14px;
 		z-index: 20;
 	}
@@ -552,20 +607,8 @@
 		border: 0;
 	}
 
-	@keyframes pulse {
-		from { opacity: 0.4; }
-		to { opacity: 0.7; }
-	}
-
 	:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.skeleton {
-			animation: none;
-			opacity: 0.5;
-		}
 	}
 </style>

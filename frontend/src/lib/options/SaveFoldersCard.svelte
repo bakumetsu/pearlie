@@ -276,7 +276,7 @@
 		list-style: none;
 		margin: 0;
 		padding: 0 16px 8px;
-		font-size: var(--t-13);
+		font-size: 13px;
 		color: var(--muted);
 	}
 
@@ -285,7 +285,7 @@
 		min-width: 0;
 		min-height: 44px;
 		padding: 0 10px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--border-strong);
 		border-radius: 4px;
 		background: transparent;
 		color: inherit;
@@ -296,7 +296,7 @@
 	.folder-row select {
 		min-height: 44px;
 		padding: 0 14px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--border-strong);
 		border-radius: 4px;
 		background: transparent;
 		color: inherit;
@@ -320,7 +320,7 @@
 		justify-content: center;
 		min-width: 44px;
 		min-height: 44px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--border-strong);
 		border-radius: 4px;
 		background: transparent;
 		color: inherit;
@@ -351,22 +351,22 @@
 		min-width: 64px;
 		min-height: 44px;
 		padding: 4px 12px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--border-strong);
 		border-radius: 4px;
 		background: transparent;
 		color: inherit;
-		font-size: var(--t-13);
+		font-size: 13px;
 		cursor: pointer;
 	}
 
 	.seg button.on {
-		background: var(--accent-bg);
+		background: var(--o-accent);
 		color: var(--accent);
 	}
 
 	.ok {
 		flex-basis: 100%;
 		color: var(--muted);
-		font-size: var(--t-13);
+		font-size: 13px;
 	}
 </style>

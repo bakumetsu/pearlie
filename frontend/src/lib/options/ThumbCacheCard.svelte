@@ -176,7 +176,7 @@
 <style>
 	.bar {
 		height: 6px;
-		background: var(--line-strong);
+		background: var(--border-strong);
 		border-radius: 3px;
 		overflow: hidden;
 	}
@@ -197,7 +197,7 @@
 	}
 	.clear {
 		min-width: 44px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--border-strong);
 		border-radius: 4px;
 		background: transparent;
 		color: inherit;

@@ -1,23 +1,27 @@
 <script lang="ts">
   import { trapFocus } from "./focus";
-  import type { Mode, Fit, Dir } from "./pages";
+  import type { Mode, Fit, Dir, Turn } from "./pages";
   import Icon, { type IconName } from "../components/Icon.svelte";
 
   let {
     mode,
     fit,
     dir,
+    turn,
     onmode,
     onfit,
     ondir,
+    onturn,
     onclose,
   }: {
     mode: Mode;
     fit: Fit;
     dir: Dir;
+    turn: Turn;
     onmode: (m: Mode) => void;
     onfit: (f: Fit) => void;
     ondir: (d: Dir) => void;
+    onturn: (t: Turn) => void;
     onclose: () => void;
   } = $props();
 
@@ -42,14 +46,20 @@
     { value: "ltr", label: "LTR" },
     { value: "rtl", label: "RTL" },
   ];
+
+  const turnOptions: { value: Turn; label: string }[] = [
+    { value: "none", label: "None" },
+    { value: "slide", label: "Slide" },
+    { value: "swipe", label: "Swipe" },
+  ];
 </script>
 
-<div role="dialog" aria-label="View" tabindex="-1" class="popover" use:trapFocus onkeydown={handleKey}>
-  <h4>View</h4>
+<div role="dialog" aria-label="View" tabindex="-1" class="d54-popover" use:trapFocus onkeydown={handleKey}>
+  <h4 class="d54-title">View</h4>
 
-  <div class="row">
-    <span>Mode</span>
-    <div class="grp">
+  <div class="d54-row">
+    <span class="d54-lbl">Mode</span>
+    <div class="d54-grp">
       {#each modeOptions as opt (opt.value)}
         <button
           class:on={mode === opt.value}
@@ -64,9 +74,9 @@
     </div>
   </div>
 
-  <div class="row">
-    <span>Fit</span>
-    <div class="grp">
+  <div class="d54-row">
+    <span class="d54-lbl">Fit</span>
+    <div class="d54-grp">
       {#each fitOptions as opt (opt.value)}
         <button
           class:on={fit === opt.value}
@@ -81,9 +91,9 @@
     </div>
   </div>
 
-  <div class="row">
-    <span>Direction</span>
-    <div class="grp">
+  <div class="d54-row">
+    <span class="d54-lbl">Direction</span>
+    <div class="d54-grp">
       {#each dirOptions as opt (opt.value)}
         <button
           class:on={dir === opt.value}
@@ -95,28 +105,26 @@
       {/each}
     </div>
   </div>
+
+  
+  <div class="d54-row">
+    <span class="d54-lbl">Page turn</span>
+    <div class="d54-grp">
+      {#each turnOptions as opt (opt.value)}
+        <button
+          class:on={turn === opt.value}
+          aria-pressed={turn === opt.value}
+          onclick={() => onturn(opt.value)}
+        >
+          {opt.label}
+        </button>
+      {/each}
+    </div>
+  </div>
+  
 </div>
 
 <style>
-  .popover {
-    position: absolute;
-    right: 72px;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 30;
-    background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
-    backdrop-filter: blur(8px);
-    border-radius: 12px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 280px;
-    color: var(--t-13);
-    font-size: 13px;
-  }
-
   h4 {
     margin: 0;
     font-size: 12px;
@@ -126,55 +134,85 @@
     color: var(--muted);
   }
 
-  .row {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .d54-popover {
+    position: absolute;
+    right: calc(72px + env(safe-area-inset-right, 0px));
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    background: color-mix(in oklab, var(--card) 92%, transparent);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(8px);
+    border-radius: 10px;
+    box-shadow: var(--shadow-float);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(280px, calc(100vw - 84px));
+    box-sizing: border-box;
+    color: var(--foreground);
+    font-size: 13px;
+  }
+
+  .d54-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+
+  .d54-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    flex-wrap: wrap;
   }
 
-  .row > span {
-    color: var(--muted);
+  .d54-lbl {
+    color: var(--muted-foreground);
     font-size: 13px;
   }
 
-  .grp {
+  .d54-grp {
     display: inline-flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 12px;
-    background: var(--rail, #17171a);
-    border: 1px solid var(--line, #26262b);
+    gap: 4px;
   }
 
-  .grp button {
+  .d54-grp button {
     font: inherit;
-    color: inherit;
+    color: var(--foreground);
     min-height: 44px;
     min-width: 44px;
     cursor: pointer;
-    background: none;
-    border: 1px solid transparent;
+    background: transparent;
+    border: 1px solid var(--border-strong);
     border-radius: 8px;
-    padding: 0 8px;
+    padding: 0 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
   }
 
-  .grp button.on {
-    background: var(--accent-bg, #22324f);
-    color: var(--accent, #7fb0ff);
-    border-color: var(--accent, #7fb0ff);
+  .d54-grp button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--primary);
+    border-color: var(--primary);
   }
 
-  .grp button:hover:not(.on) {
-    background: var(--line, #26262b);
+  .d54-grp button:hover:not([aria-pressed="true"]) {
+    background: var(--border);
   }
 
-  :focus-visible {
-    outline: 2px solid var(--accent);
+  .d54-grp button:focus-visible {
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 </style>

@@ -1,16 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/svelte";
 import App from "../App.svelte";
 import { toasts } from "../lib/stores/toasts.svelte";
-
-HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute("open", "");
-};
-HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute("open");
-  this.dispatchEvent(new Event("close"));
-};
 
 function web(id: string) {
   return {
@@ -68,11 +60,11 @@ describe("SeeAll web lightbox", () => {
     const { container } = render(App);
     await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(3));
     await fireEvent.click(container.querySelectorAll(".open")[0]);
-    await vi.waitFor(() => expect(document.querySelector("dialog .title")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"] aside h2')).not.toBeNull());
     return container;
   }
 
-  const title = () => document.querySelector("dialog .title")?.textContent;
+  const title = () => document.querySelector('[role="dialog"] aside h2')?.textContent;
 
   it("tile click opens the lightbox with that item", async () => {
     await openFirst();
@@ -81,13 +73,13 @@ describe("SeeAll web lightbox", () => {
 
   it("next and previous walk the grid", async () => {
     await openFirst();
-    expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled).toBe(true);
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(title()).toBe("post 2");
-    await fireEvent.keyDown(document.querySelector("dialog")!, { key: "ArrowRight" });
+    await fireEvent.keyDown(document.querySelector('[role="dialog"]')!, { key: "ArrowRight" });
     expect(title()).toBe("post 3");
-    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-    await fireEvent.keyDown(document.querySelector("dialog")!, { key: "ArrowLeft" });
+    expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
+    await fireEvent.keyDown(document.querySelector('[role="dialog"]')!, { key: "ArrowLeft" });
     expect(title()).toBe("post 2");
     await fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(title()).toBe("post 1");
@@ -96,21 +88,21 @@ describe("SeeAll web lightbox", () => {
   it("Save calls the save API for the shown item", async () => {
     await openFirst();
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await fireEvent.click(document.querySelector("dialog .save-btn")!);
+    await fireEvent.click(within(document.querySelector<HTMLElement>('[role="dialog"]')!).getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(saves).toEqual([{ source: "danbooru", post_id: "2" }]));
   });
 
   it("arrow keys step the lightbox and do not change the See-all page", async () => {
     await openFirst();
-    await fireEvent.keyDown(document.querySelector("dialog")!, { key: "ArrowRight" });
+    await fireEvent.keyDown(document.querySelector('[role="dialog"]')!, { key: "ArrowRight" });
     expect(title()).toBe("post 2");
     expect(location.search).not.toContain("page=");
   });
 
   it("close (Escape closes the dialog) removes the lightbox", async () => {
     await openFirst();
-    document.querySelector("dialog")!.close();
-    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
+    await fireEvent.keyDown(document.querySelector('[role="dialog"]')!, { key: "Escape" });
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
   });
 
   it("booru tiles are links to the page with ?web=, and a plain click opens the lightbox and sets it", async () => {
@@ -123,7 +115,7 @@ describe("SeeAll web lightbox", () => {
     await vi.waitFor(() => expect(title()).toBe("post 2"));
     expect(location.search).toContain("web=danbooru%3A2");
     expect(history.length).toBe(len);
-    document.querySelector("dialog")!.close();
+    await fireEvent.keyDown(document.querySelector('[role="dialog"]')!, { key: "Escape" });
     await vi.waitFor(() => expect(location.search).not.toContain("web="));
   });
 
@@ -162,7 +154,7 @@ describe("SeeAll web lightbox", () => {
     });
     render(App);
     await vi.waitFor(() => expect(toasts.current?.message).toBe("Post not available"));
-    expect(document.querySelector("dialog .title")).toBeNull();
+    expect(document.querySelector('[role="dialog"] aside h2')).toBeNull();
     await vi.waitFor(() => expect(location.search).not.toContain("web="));
   });
 
@@ -182,6 +174,6 @@ describe("SeeAll web lightbox", () => {
     await vi.waitFor(() => expect(document.querySelectorAll(".tile.web")).toHaveLength(1));
     document.querySelector<HTMLElement>("a.open")!.click();
     await vi.waitFor(() => expect(location.pathname).toBe("/web/nhentai/1"));
-    expect(document.querySelector("dialog .title")).toBeNull();
+    expect(document.querySelector('[role="dialog"] aside h2')).toBeNull();
   });
 });

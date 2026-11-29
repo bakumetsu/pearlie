@@ -3,6 +3,8 @@
   import Icon from "../components/Icon.svelte";
   import type { Zoom } from "./zoomModel.svelte";
 
+  const zb = "inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-white! hover:bg-white/15 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-ring";
+
   let { zoom, onhide }: { zoom: Zoom; onhide?: () => void } = $props();
 
   let bar: HTMLDivElement | undefined = $state();
@@ -23,13 +25,13 @@
 
 {#if zoom.active}
   <div
-    class="zoombar"
+    class="absolute right-3 bottom-3 z-[2] flex rounded-full bg-black/55 text-white outline outline-1 outline-white/20"
     data-zoombar
     bind:this={bar}
   >
     <button
       type="button"
-      class="zbtn"
+      class={zb}
       aria-label="Zoom out"
       disabled={zoom.scale <= zoom.min + 1e-6}
       onclick={() => zoom.stepOut()}
@@ -38,13 +40,13 @@
     </button>
     <button
       type="button"
-      class="zbtn zbtn-pct"
+      class={zb + " w-auto min-w-13 px-2 text-sm tabular-nums"}
       aria-label={`Fit to screen, now ${zoom.percent}%`}
       onclick={() => zoom.fit()}
     >{zoom.percent}%</button>
     <button
       type="button"
-      class="zbtn"
+      class={zb}
       aria-label="Zoom in"
       disabled={zoom.scale >= zoom.max - 1e-6}
       onclick={() => zoom.stepIn()}
@@ -56,33 +58,6 @@
 {/if}
 
 <style>
-  .zoombar {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    display: flex;
-    background: rgba(0, 0, 0, 0.5);
-    color: #fff;
-    border-radius: 8px;
-    outline: 1px solid rgba(255, 255, 255, 0.2);
-    z-index: 2;
-  }
-  .zbtn {
-    min-width: 44px;
-    min-height: 44px;
-    background: none;
-    border: 0;
-    color: inherit;
-    cursor: pointer;
-    font: inherit;
-  }
-  .zbtn:disabled {
-    opacity: 0.4;
-  }
-  .zbtn-pct {
-    font-size: 14px;
-    min-width: 52px;
-  }
   .sr-only {
     position: absolute;
     width: 1px;

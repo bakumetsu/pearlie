@@ -32,7 +32,7 @@
 
 <!-- One Enter runs the search, also with a word still typed: capture it before the chip field turns it into a chip. -->
 <div
-  class="bar"
+  class="w-full"
   role="search"
   onkeydowncapture={(e) => {
     if (web && e.key === "Enter" && pending.trim() && e.target instanceof HTMLInputElement) {
@@ -43,21 +43,21 @@
   }}
 >
   {#if web}
-    <ChipField bind:pending chips={draftChips} onchange={(c) => (draftChips = c)} onsubmit={submit} label="Search this site">
+    <ChipField bright bind:pending chips={draftChips} onchange={(c) => (draftChips = c)} onsubmit={submit} label="Search this site">
       {#snippet trailing()}
-        <span class="tail">
+        <span class="ml-auto inline-flex items-center">
           {#if filled}
-            <button class="ibtn" type="button" aria-label="Clear search" onclick={clear}><Icon name="x" size={18} /></button>
+            <button class="ibtn-shell" type="button" aria-label="Clear search" onclick={clear}><Icon name="x" size={18} /></button>
           {/if}
-          <button class="ibtn" type="button" aria-label="Search" onclick={submit}><Icon name="search" size={20} /></button>
+          <button class="ibtn-shell" type="button" aria-label="Search" onclick={submit}><Icon name="search" size={20} /></button>
         </span>
       {/snippet}
     </ChipField>
   {:else}
-    <div class="field">
-      <span class="lead"><Icon name="search" size={16} /></span>
+    <div class="flex min-h-11 items-center gap-1 rounded-full border border-input bg-card px-3 focus-within:border-primary">
+      <span class="flex shrink-0 text-muted-foreground"><Icon name="search" size={16} /></span>
       <input
-        class="text"
+        class="min-h-11 min-w-0 flex-1 border-none bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
         type="search"
         aria-label="Search the library"
         placeholder="Search the library"
@@ -65,23 +65,17 @@
         bind:value={draftText}
         onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }}
       />
-      <span class="tail">
+      <span class="ml-auto inline-flex items-center">
         {#if filled}
-          <button class="ibtn" type="button" aria-label="Clear search" onclick={clear}><Icon name="x" size={18} /></button>
+          <button class="ibtn-shell" type="button" aria-label="Clear search" onclick={clear}><Icon name="x" size={18} /></button>
         {/if}
-        <button class="ibtn" type="button" aria-label="Search" onclick={submit}><Icon name="search" size={20} /></button>
+        <button class="ibtn-shell" type="button" aria-label="Search" onclick={submit}><Icon name="search" size={20} /></button>
       </span>
     </div>
   {/if}
 </div>
 
 <style>
-  .bar { width: 100%; margin-top: var(--s-4); }
-  .field { display: flex; align-items: center; gap: var(--s-1); min-height: 44px; padding: 0 var(--s-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); }
-  .field:focus-within { border-color: var(--accent); }
-  .lead { display: flex; color: var(--muted); flex-shrink: 0; }
-  .text { flex: 1; min-width: 0; min-height: 44px; border: none; background: none; color: var(--text); font-size: var(--t-14); outline: none; }
-  .tail { display: inline-flex; align-items: center; margin-left: auto; }
-  .ibtn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: none; background: none; color: var(--muted); cursor: pointer; border-radius: var(--r-sm); }
-  .ibtn:hover { color: var(--text); }
+  .ibtn-shell { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: none; background: none; color: var(--muted-foreground); cursor: pointer; border-radius: 9999px; }
+  .ibtn-shell:hover { color: var(--foreground); }
 </style>

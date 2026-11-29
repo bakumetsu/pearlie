@@ -10,11 +10,21 @@
   import { selection } from "../lib/library/selection.svelte";
   import SectionRow from "../lib/components/SectionRow.svelte";
   import Tile from "../lib/components/Tile.svelte";
-  import { onMount } from "svelte";
+  import WallOverlay from "../lib/browse/WallOverlay.svelte";
+  import { onePageGrid } from "../lib/browse/onePageGrid";
+  import { parseOpen, openKey, withOpen } from "../lib/browse/overlayState";
+  import { toasts } from "../lib/stores/toasts.svelte";
+  import { onMount, untrack } from "svelte";
   import { SvelteURLSearchParams } from "svelte/reactivity";
   import { HUBS, loadHub, saveHub, hubKinds } from "../lib/library/hub";
   import type { Hub } from "../lib/library/hub";
   import { seedVideoQueue } from "../lib/item/rowQueue";
+  import Button from "../lib/ui/Button.svelte";
+  import DropdownMenu from "../lib/ui/DropdownMenu.svelte";
+  import Skeleton from "../lib/ui/Skeleton.svelte";
+  import EmptyState from "../lib/ui/EmptyState.svelte";
+  import Icon from "../lib/components/Icon.svelte";
+  import { buttonVariants } from "../lib/ui/variants";
 
   const ROW_PAGE_SIZE = 28;
 
@@ -154,98 +164,126 @@
   function onNav(e: MouseEvent) {
     linkClick(e, router);
   }
+
+  // D-29 (flag on): a local image opens in the layer over a one-page list of its row; other kinds keep their pages.
+  // The layer is in the URL (open=image:<id>), so Back closes it first. The list is the live row: delete and rate show in it.
+  let localGrid: ReturnType<typeof onePageGrid> | null = $state(null);
+  let openedByPush = false;
+  const openId = $derived(parseOpen(match.query));
+  function navOpen(key: string | null, replace: boolean) {
+    const qs = withOpen(match.query, key);
+    router.navigate(match.path + (qs ? `?${qs}` : ""), replace ? { replace: true } : undefined);
+  }
+  function openLocal(e: MouseEvent, item: LibraryItem, row: LibraryItem[]) {
+    if (item.kind === "image" && inPageClick(e)) {
+      e.preventDefault();
+      localGrid = onePageGrid(row);
+      openedByPush = true;
+      navOpen(openKey(item.id), false);
+      return;
+    }
+    onNav(e);
+  }
+  function closeLocal() {
+    if (openedByPush) {
+      openedByPush = false;
+      history.back();
+    } else {
+      navOpen(null, true);
+    }
+  }
+  $effect(() => {
+    if (openId === null) {
+      localGrid = null;
+      return;
+    }
+    if (untrack(() => localGrid)) return;
+    const rs = rowStates.images;
+    if (rs.status === "loading") return;
+    if (rs.items.some((i) => String(i.id) === openId)) localGrid = onePageGrid(rs.items);
+    else navOpen(null, true);
+  });
+  const filterValue = $derived(random ? "random" : fav ? "favorites" : "all");
 </script>
 
-<div class="content">
-  <h1 class="sr-only" tabindex="-1" bind:this={h1}>Library</h1>
-  <h2 class="page-title">Library</h2>
+  <div class="@container min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+    <div class="flex min-w-0 flex-col gap-4 px-[var(--gutter)] py-6">
+      <h1 class="sr-only" tabindex="-1" bind:this={h1}>Library</h1>
+      <h2 class="m-0 hidden text-[28px] font-semibold lg:block">Library</h2>
 
-  <div class="chips hubs" role="group" aria-label="Source">
-    {#each HUBS as h (h.id)}
-      <button
-        class="chip"
-        aria-pressed={hub === h.id}
-        onclick={() => setHub(h.id)}
-      >
-        {h.label}
-      </button>
-    {/each}
-  </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Source">
+          {#each HUBS as h (h.id)}
+            <Button variant="pill" class="px-4" aria-pressed={hub === h.id} onclick={() => setHub(h.id)}>{h.label}</Button>
+          {/each}
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <SelectBar onchanged={reloadRows} />
+          <DropdownMenu
+            label="Filter"
+            value={filterValue}
+            class="rounded-full"
+            options={[
+              { value: "all", label: "All" },
+              { value: "random", label: "Random" },
+              { value: "favorites", label: "Favorites" },
+            ]}
+            onchange={(v) => (v === "random" ? shuffle() : toggleFav(v === "favorites"))}
+          >
+            {#snippet trigger(cur)}<Icon name={filterValue === "random" ? "rotate-ccw" : filterValue === "favorites" ? "heart" : "grid"} size={16} /><span>{cur}</span><Icon name="chevron-down" size={16} />{/snippet}
+          </DropdownMenu>
+        </div>
+      </div>
 
-  <div class="chips" role="group" aria-label="Filter">
-    <button
-      class="chip"
-      aria-pressed={!fav && !random}
-      onclick={() => toggleFav(false)}
-    >
-      All
-    </button>
-    <button
-      class="chip"
-      aria-pressed={random}
-      onclick={shuffle}
-    >
-      Random
-    </button>
-    <button
-      class="chip"
-      aria-pressed={fav}
-      onclick={() => toggleFav(true)}
-    >
-      Favorites
-    </button>
-    <SelectBar onchanged={reloadRows} />
-  </div>
+      {#if notice}<p class="m-0 text-sm text-muted-foreground" role="status">{notice}</p>{/if}
 
-  {#if notice}<p class="notice" role="status">{notice}</p>{/if}
-
-  {#if allEmpty}
-    <div class="empty-card">
-      <p>Nothing here yet. Save something from Discover</p>
-      <a class="btn" href="/" onclick={onNav}>Go to Discover</a>
+      {#if allEmpty}
+        <EmptyState title="Nothing here yet. Save something from Discover">
+          {#snippet action()}
+            <a class={buttonVariants({ variant: "outline" })} href="/" onclick={onNav}>Go to Discover</a>
+          {/snippet}
+        </EmptyState>
+      {:else}
+        {#each visibleRows as row (row.kind)}
+          {@const rs = rowStates[row.kind]}
+          <SectionRow
+            wide={false}
+            thumbRatio={row.kind === "series" ? 2 / 3 : row.kind === "videos" ? 16 / 9 : 2 / 3}
+            title={row.title}
+            count={rs.total}
+            seeAllHref={seeAllHref(row.seeAll)}
+            onnavigate={onNav}
+            error={rs.status === "error" ? `Could not load ${row.title}` : null}
+            onretry={() => loadRow(row.kind)}
+          >
+            {#if rs.status === "loading"}
+              {#each Array.from({ length: 7 }, (_, i) => i) as i (i)}
+                <Skeleton class={"bg-border " + (row.kind === "series" ? "aspect-[2/3]" : row.kind === "videos" ? "aspect-video" : "aspect-[2/3]")} />
+              {/each}
+            {:else}
+              {#each rs.items as item (item.id)}
+                <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); openLocal(e, item, rs.items); }} landscape selectable rowRatio={row.kind === "series" ? "2 / 3" : row.kind === "videos" ? "16 / 9" : "2 / 3"} />
+              {/each}
+            {/if}
+          </SectionRow>
+        {/each}
+      {/if}
     </div>
-  {:else}
-    {#each visibleRows as row (row.kind)}
-      {@const rs = rowStates[row.kind]}
-      <SectionRow
-        title={row.title}
-        count={rs.total}
-        seeAllHref={seeAllHref(row.seeAll)}
-        onnavigate={onNav}
-        error={rs.status === "error" ? `Could not load ${row.title}` : null}
-        onretry={() => loadRow(row.kind)}
-      >
-        {#if rs.status === "loading"}
-          {#each Array.from({ length: 7 }, (_, i) => i) as i (i)}
-            <div class="skeleton"></div>
-          {/each}
-        {:else}
-          {#each rs.items as item (item.id)}
-            <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); onNav(e); }} landscape selectable />
-          {/each}
-        {/if}
-      </SectionRow>
-    {/each}
-  {/if}
-</div>
+  </div>
+
+{#if openId !== null && localGrid}
+  <WallOverlay
+    id={openId}
+    grid={localGrid}
+    perPage={localGrid.items.length || 1}
+    api={api}
+    toasts={toasts}
+    onstep={(id) => navOpen(openKey(id), true)}
+    onclose={closeLocal}
+  />
+{/if}
 
 <style>
-  .content {
-    max-width: var(--content-max);
-    margin: 0 auto;
-    padding: var(--s-5);
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-  }
-
-  .page-title {
-    font-size: var(--t-20);
-    font-weight: 700;
-    color: var(--text);
-    margin: 0;
-  }
-
   .sr-only {
     position: absolute;
     width: 1px;
@@ -256,73 +294,6 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-  }
-
-  .chips {
-    display: flex;
-    gap: var(--s-2);
-  }
-
-  .chip {
-    min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 var(--s-3);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    background: var(--surface);
-    color: var(--text);
-    font-size: var(--t-14);
-    cursor: pointer;
-  }
-
-  .chip[aria-pressed="true"] {
-    background: var(--accent-bg);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .skeleton {
-    flex: 0 0 160px;
-    height: 160px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-  }
-
-  .empty-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s-3);
-    padding: var(--s-6) var(--s-4);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    color: var(--muted);
-    font-size: var(--t-14);
-  }
-
-  .empty-card p {
-    margin: 0;
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 var(--s-4);
-    background: var(--accent-bg);
-    color: var(--accent);
-    border: 1px solid var(--accent);
-    border-radius: var(--r-md);
-    font-size: var(--t-14);
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
   }
 
   .notice {

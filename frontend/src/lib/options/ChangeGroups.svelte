@@ -5,7 +5,7 @@
 </script>
 
 {#each b.groups as g (g.kind)}
-	<p class="cl-kind"><span class="dot {g.kind.toLowerCase()}"></span>{g.kind}</p>
+	<p class="cl-kind"><span class="dot k-{g.kind.toLowerCase()}"></span>{g.kind}</p>
 	<ul class="cl-list">
 		{#each g.items as it, i (i)}
 			<li>{it}</li>
@@ -25,10 +25,10 @@
 	.cl-kind {
 		display: flex;
 		align-items: center;
-		gap: var(--s-1);
-		margin: var(--s-2) 0 var(--s-1);
+		gap: 4px;
+		margin: 8px 0 4px;
 		color: var(--muted);
-		font-size: var(--t-12);
+		font-size: 12px;
 	}
 	.dot {
 		width: 8px;
@@ -36,18 +36,18 @@
 		border-radius: 50%;
 		background: var(--muted);
 	}
-	.dot.added {
+	.dot.k-added {
 		background: var(--ok-fg);
 	}
-	.dot.fixed {
+	.dot.k-fixed {
 		background: var(--progress);
 	}
-	.dot.reworked {
+	.dot.k-reworked {
 		background: var(--accent);
 	}
 	.cl-list {
 		margin: 0;
-		padding-left: var(--s-3);
+		padding-left: 12px;
 		overflow-wrap: anywhere;
 	}
 	.cl-more {

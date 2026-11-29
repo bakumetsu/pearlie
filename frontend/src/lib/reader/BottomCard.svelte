@@ -1,14 +1,14 @@
 <script lang="ts">
   import Icon from "../components/Icon.svelte";
   import PageBar from "./PageBar.svelte";
-import type { Dir } from "./pages";
-
+  import type { Dir } from "./pages";
 
   let {
     count,
     shown,
     dir,
     thumbsOpen,
+    away = false,
     onjump,
     onthumbs,
   }: {
@@ -16,6 +16,7 @@ import type { Dir } from "./pages";
     shown: number[];
     dir: Dir;
     thumbsOpen: boolean;
+    away?: boolean;
     onjump: (n: number) => void;
     onthumbs: () => void;
   } = $props();
@@ -27,11 +28,11 @@ import type { Dir } from "./pages";
   );
 </script>
 
-<div class="card" data-testid="bottom-card">
+<div class="d54-card" class:away inert={away} data-testid="bottom-card">
   <PageBar {count} {shown} {dir} onjump={onjump} />
-  <span class="pos">{label}</span>
+  <span class="d54-pos">{label}</span>
   <button
-    class="chevron"
+    class="d54-chevron"
     aria-label="Thumbnails"
     aria-expanded={thumbsOpen}
     onclick={onthumbs}
@@ -41,51 +42,73 @@ import type { Dir } from "./pages";
 </div>
 
 <style>
-  .card {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .d54-card {
     position: absolute;
-    bottom: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     width: min(720px, calc(100% - 32px));
     display: flex;
     align-items: center;
     gap: 10px;
-    background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
+    background: color-mix(in oklab, var(--card) 92%, transparent);
+    border: 1px solid var(--border-strong);
     backdrop-filter: blur(8px);
-    border-radius: 12px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-float);
     padding: 2px 8px;
+    transition: opacity 180ms ease-out;
   }
 
-  .pos {
+  .d54-card.away {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .d54-card {
+      transition: none;
+    }
+  }
+
+  .d54-pos {
     flex: none;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    font-size: var(--t-13);
-    color: var(--t-13);
+    font-size: 13px;
+    color: var(--muted-foreground);
   }
 
-  .chevron {
+  .d54-chevron {
     flex: none;
     min-width: 44px;
     min-height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: none;
+    background: transparent;
     border: 0;
-    border-radius: 10px;
+    border-radius: 8px;
     cursor: pointer;
-    color: inherit;
+    color: var(--foreground);
     padding: 0;
   }
 
-  .chevron:hover {
-    background: var(--line);
+  .d54-chevron:hover {
+    background: var(--border);
   }
 
-  :focus-visible {
-    outline: 2px solid var(--accent);
+  .d54-chevron[aria-expanded="true"] {
+    background: var(--accent);
+    color: var(--primary);
+  }
+
+  .d54-chevron:focus-visible {
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 </style>

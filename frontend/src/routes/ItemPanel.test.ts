@@ -56,7 +56,7 @@ async function renderAndWait() {
     ).toBeTruthy();
   });
   await vi.waitFor(() => {
-    expect(container.querySelector("aside.panel[aria-busy]")).toBeNull();
+    expect(container.querySelector("aside.d52-panel[aria-busy]")).toBeNull();
   });
   return { container };
 }
@@ -138,7 +138,7 @@ describe("Item side panel (T-53)", () => {
     expect(hideBtn.getAttribute("aria-expanded")).toBe("true");
     expect(screen.queryByRole("button", { name: "Show panel" })).toBeNull();
 
-    const panel = container.querySelector("aside.panel")!;
+    const panel = container.querySelector("aside.d52-panel")!;
     expect(panel.getAttribute("aria-hidden")).toBe("false");
   });
 
@@ -151,10 +151,10 @@ describe("Item side panel (T-53)", () => {
     const showBtn = screen.getByRole("button", { name: "Show panel" });
     expect(showBtn.getAttribute("aria-expanded")).toBe("false");
 
-    const panel = container.querySelector("aside.panel")!;
+    const panel = container.querySelector("aside.d52-panel")!;
     expect(panel.getAttribute("aria-hidden")).toBe("true");
 
-    const body = document.querySelector(".body")!;
+    const body = document.querySelector(".d52-body")!;
     expect(body.classList.contains("collapsed")).toBe(true);
   });
 
@@ -190,7 +190,7 @@ describe("Item side panel (T-53)", () => {
     await vi.waitFor(() => {
       expect(screen.getByRole("button", { name: "Show panel" })).toBeTruthy();
     });
-    const body = document.querySelector(".body")!;
+    const body = document.querySelector(".d52-body")!;
     expect(body.classList.contains("collapsed")).toBe(true);
     expect(storage.setItem).toHaveBeenCalledTimes(1);
     expect(storage.setItem).toHaveBeenCalledWith(PANEL_KEY, "closed");
@@ -205,7 +205,7 @@ describe("Item side panel (T-53)", () => {
     expect(storage.setItem).toHaveBeenCalledTimes(2);
     expect(storage.setItem).toHaveBeenLastCalledWith(PANEL_KEY, "open");
 
-    const panel = container.querySelector("aside.panel")!;
+    const panel = container.querySelector("aside.d52-panel")!;
     expect(panel.getAttribute("aria-hidden")).toBe("false");
   });
 
@@ -353,14 +353,14 @@ describe("Item side panel (T-53)", () => {
   });
 
   it("handle: CSS sits above the player, aligned with the panel button, shown on focus (T-59)", () => {
-    const rule = itemSrc.match(/\n {2}\.handle \{([^}]*)\}/);
+    const rule = itemSrc.match(/\n {2}\.d52-body :global\(\.d52-handle\) \{([^}]*)\}/);
     expect(rule).not.toBeNull();
     const z = rule![1].match(/z-index:\s*(\d+)/);
     expect(z).not.toBeNull();
     expect(Number(z![1])).toBeGreaterThan(21);
-    expect(rule![1]).toMatch(/top:\s*var\(--s-4\)/);
+    expect(rule![1]).toMatch(/top:\s*16px/);
     expect(itemSrc).toMatch(/@media \(hover: hover\) and \(pointer: fine\)/);
-    expect(itemSrc).toMatch(/\.handle:focus-visible/);
-    expect(itemSrc).toMatch(/\.handle\.near/);
+    expect(itemSrc).toMatch(/\.d52-handle:focus-visible/);
+    expect(itemSrc).toMatch(/\.d52-handle\.near/);
   });
 });

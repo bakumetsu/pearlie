@@ -114,7 +114,11 @@
 </BookPage>
 
 <style>
-  .ban { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-bottom: var(--s-3); }
-  .chip { min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
-  .notice { margin: var(--s-3) 0 0; font-size: var(--t-14); color: var(--muted); }
+  .ban { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+  .chip { min-height: 44px; padding: 0 12px; border: 1px solid var(--legacy-line-strong); border-radius: 999px; background: transparent; color: var(--legacy-text); font: inherit; cursor: pointer; }
+  .notice { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+  /* Flag on (D-52): reject chip in the D-07 chip look, under .d52 from BookPage. */
+  :global(.d52) .chip { border-color: var(--border-strong); background: var(--card); color: var(--foreground); font-size: 13px; }
+  :global(.d52) .notice { color: var(--muted-foreground); }
+  :global(.d52) .chip:hover { background: var(--muted); }
 </style>

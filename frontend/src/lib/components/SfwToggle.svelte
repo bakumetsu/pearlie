@@ -29,18 +29,18 @@
     border-radius: 999px;
     border: none;
     background: none;
-    color: var(--text);
+    color: var(--legacy-text);
     cursor: pointer;
   }
   .sfw-toggle:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
   .sfw-toggle[aria-pressed="true"] {
-    background: var(--accent-bg);
-    color: var(--accent);
+    background: var(--legacy-accent-bg);
+    color: var(--legacy-accent);
   }
   .sfw-toggle:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--legacy-accent);
     outline-offset: 2px;
   }
 </style>

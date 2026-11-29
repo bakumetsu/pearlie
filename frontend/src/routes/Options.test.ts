@@ -79,16 +79,16 @@ afterEach(() => {
 // ── Tests ─────────────────────────────────────────────────────────
 
 describe("Options", () => {
-  it("renders all 14 sections in the list (desktop, no search)", () => {
+  it("renders all 13 sections in the list (desktop, no search)", () => {
     render(Options, {
       props: { match: makeMatch() },
     });
 
     const rows = document.querySelectorAll("button[data-section]");
-    expect(rows.length).toBe(14);
+    expect(rows.length).toBe(13);
 
     const labels = Array.from(rows).map((r) =>
-      r.querySelector(".section-row-label")?.textContent?.trim(),
+      r.querySelector("span.truncate")?.textContent?.trim(),
     );
     expect(labels).toContain("General");
     expect(labels).toContain("Viewing");
@@ -100,6 +100,32 @@ describe("Options", () => {
     expect(labels).toContain("Update");
     expect(labels).toContain("Logs");
     expect(labels).toContain("About");
+    expect(labels).not.toContain("Discover");
+  });
+
+  it("/options/discover opens Sources", () => {
+    render(Options, {
+      props: { match: makeMatch({ params: { section: "discover" }, path: "/options/discover" }) },
+    });
+    const activeRow = document.querySelector<HTMLButtonElement>(
+      'button[data-section][aria-current="page"]',
+    );
+    expect(activeRow?.querySelector("span.truncate")?.textContent?.trim()).toBe("Sources");
+    expect(document.body.textContent).toContain("Discover rail");
+  });
+
+  it("a remembered discover section opens Sources", () => {
+    const store: Record<string, string> = { "pearlie.options.section": "discover" };
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => { store[k] = v; },
+      removeItem: (k: string) => { delete store[k]; },
+    });
+    render(Options, { props: { match: makeMatch() } });
+    const activeRow = document.querySelector<HTMLButtonElement>(
+      'button[data-section][aria-current="page"]',
+    );
+    expect(activeRow?.querySelector("span.truncate")?.textContent?.trim()).toBe("Sources");
   });
 
   it("search shows 'Nothing found' when no match", async () => {
@@ -118,7 +144,7 @@ describe("Options", () => {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await tick();
 
-    const noResults = document.querySelector(".no-results");
+    const noResults = document.querySelector("nav [role=status]");
     expect(noResults?.textContent?.trim()).toBe("Nothing found");
   });
 
@@ -177,14 +203,14 @@ describe("Options", () => {
     });
 
     // Should have the phone-list layout
-    expect(document.querySelector(".phone-list")).toBeTruthy();
+    expect(document.querySelector('nav[aria-label="Options sections"]')).toBeTruthy();
     // Should NOT have the desktop sidebar or pane
-    expect(document.querySelector(".sidebar")).toBeNull();
+    expect(document.querySelector("aside")).toBeNull();
     expect(document.querySelector(".pane")).toBeNull();
     // Search present
     expect(document.querySelector('input[aria-label="Search options"]')).toBeTruthy();
     // Section rows present
-    expect(document.querySelectorAll("button[data-section]").length).toBe(14);
+    expect(document.querySelectorAll("button[data-section]").length).toBe(13);
   });
 
   it("phone: /options/viewing shows section + back button", () => {
@@ -199,37 +225,9 @@ describe("Options", () => {
       },
     });
 
-    expect(document.querySelector(".phone-section")).toBeTruthy();
-
-    const backBtn = document.querySelector<HTMLButtonElement>(
-      'button[aria-label="Back to options"]',
-    );
-    expect(backBtn).toBeTruthy();
-
-    // Section title shown
-    const title = document.querySelector(".phone-title");
-    expect(title?.textContent?.trim()).toBe("Viewing");
-  });
-
-  it("phone: back button navigates to /options", async () => {
-    mockMatchMedia(true);
-
-    render(Options, {
-      props: {
-        match: makeMatch({
-          params: { section: "viewing" },
-          path: "/options/viewing",
-        }),
-      },
-    });
-
-    const backBtn = document.querySelector<HTMLButtonElement>(
-      'button[aria-label="Back to options"]',
-    )!;
-    backBtn.click();
-    await tick();
-
-    expect(navSpy).toHaveBeenCalledWith("/options");
+    // Section shown, not the list; title is the (sr-only) h1
+    expect(document.querySelector('nav[aria-label="Options sections"]')).toBeNull();
+    expect(document.querySelector("h1")?.textContent?.trim()).toBe("Viewing");
   });
 
   it("remembers last section in localStorage", () => {
@@ -252,14 +250,8 @@ describe("Options", () => {
     );
     expect(activeRow).toBeTruthy();
     expect(
-      activeRow?.querySelector(".section-row-label")?.textContent?.trim(),
+      activeRow?.querySelector("span.truncate")?.textContent?.trim(),
     ).toBe("Viewing");
-  });
-
-  it("marks LATER sections with a LATER tag", () => {
-    render(Options, { props: { match: makeMatch() } });
-    const tags = document.querySelectorAll("button[data-section] .later-tag");
-    expect(tags.length).toBe(1);
   });
 
   it("'/' focuses the search box", () => {
@@ -278,7 +270,7 @@ describe("Options", () => {
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await tick();
     expect(input.value).toBe("");
-    expect(document.querySelectorAll("button[data-section]").length).toBe(14);
+    expect(document.querySelectorAll("button[data-section]").length).toBe(13);
   });
 
   it("ArrowDown moves focus to the next section row", () => {

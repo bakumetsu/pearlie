@@ -45,7 +45,7 @@
 </script>
 
 <div
-  class="pagebar"
+  class="d54-pagebar"
   role="slider"
   aria-valuemin={1}
   aria-valuemax={count}
@@ -59,10 +59,10 @@
   onkeydown={onKeyDown}
 >
   {#if layout.kind === "segments"}
-    <div class="segs" class:rtl={dir === "rtl"}>
+    <div class="d54-segs" class:rtl={dir === "rtl"}>
       {#each Array.from({ length: layout.count }, (_, i) => i + 1) as p (p)}
         <div
-          class="seg"
+          class="d54-seg"
           class:read={p <= maxShown && !shownSet.has(p)}
           class:cur={shownSet.has(p)}
           title="Page {p}"
@@ -70,14 +70,14 @@
       {/each}
     </div>
   {:else}
-    <div class="track" class:rtl={dir === "rtl"}>
-      <div class="fill" style="width:{fillPct}%"></div>
+    <div class="d54-track" class:rtl={dir === "rtl"}>
+      <div class="d54-fill" style="width:{fillPct}%"></div>
     </div>
   {/if}
 </div>
 
 <style>
-  .pagebar {
+  .d54-pagebar {
     flex: 1;
     height: 44px;
     display: flex;
@@ -86,54 +86,54 @@
     cursor: pointer;
     user-select: none;
     border-radius: 8px;
-    font-size: var(--t-13, 13px);
+    font-size: 13px;
   }
-  .pagebar:focus-visible {
-    outline: 2px solid var(--accent);
+  .d54-pagebar:focus-visible {
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
-  .segs {
+  .d54-segs {
     display: flex;
     gap: 2px;
     align-items: center;
     width: 100%;
     min-width: 0;
   }
-  .segs.rtl { direction: rtl; }
-  .seg {
+  .d54-segs.rtl { direction: rtl; }
+  .d54-seg {
     flex: 1;
     min-width: 0;
     height: 44px;
     position: relative;
   }
-  .seg::before {
+  .d54-seg::before {
     content: "";
     position: absolute;
     left: 0; right: 0; top: 50%;
-    height: 6px; margin-top: -3px;
-    border-radius: 3px;
-    background: var(--line-strong);
+    height: 4px; margin-top: -2px;
+    border-radius: 2px;
+    background: var(--border-strong);
     transition: background 0.1s;
   }
-  .seg.read::before { background: var(--accent); opacity: 0.4; }
-  .seg.cur::before { background: var(--accent); opacity: 1; }
-  .seg:hover::before { background: var(--accent); opacity: 0.7; }
-  .seg:first-child::before { border-radius: 3px 0 0 3px; }
-  .seg:last-child::before { border-radius: 0 3px 3px 0; }
-  .track {
+  .d54-seg.read::before { background: color-mix(in oklab, var(--primary) 40%, transparent); }
+  .d54-seg.cur::before { background: var(--primary); }
+  .d54-seg:hover::before { background: color-mix(in oklab, var(--primary) 70%, transparent); }
+  .d54-seg:first-child::before { border-radius: 2px 0 0 2px; }
+  .d54-seg:last-child::before { border-radius: 0 2px 2px 0; }
+  .d54-track {
     position: relative;
     width: 100%;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--line-strong);
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-strong);
   }
-  .track.rtl { direction: rtl; }
-  .fill {
+  .d54-track.rtl { direction: rtl; }
+  .d54-fill {
     position: absolute;
     top: 0; left: 0;
     height: 100%;
-    border-radius: 3px;
-    background: var(--accent);
+    border-radius: 2px;
+    background: var(--primary);
   }
-  .track.rtl .fill { left: auto; right: 0; }
+  .d54-track.rtl .d54-fill { left: auto; right: 0; }
 </style>

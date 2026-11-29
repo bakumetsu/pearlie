@@ -18,11 +18,15 @@
   import StumpBook from "../lib/item/StumpBook.svelte";
   import { rejectTag } from "../lib/item/reject";
   import { PHONE_MAX, initialOpen, savePanel } from "../lib/item/panelState";
-  import Icon from "../lib/components/Icon.svelte";
   import Backdrop from "../lib/components/Backdrop.svelte";
   import { options } from "../lib/stores/options.svelte";
   import { sfw } from "../lib/stores/sfw.svelte";
   import { backdropStrength } from "../lib/options/backdrop";
+  import { setItemTitle } from "../lib/shell/nav";
+  import IconButton from "../lib/ui/IconButton.svelte";
+  import Button from "../lib/ui/Button.svelte";
+  import Skeleton from "../lib/ui/Skeleton.svelte";
+  import EmptyState from "../lib/ui/EmptyState.svelte";
 
   let { match }: { match: Match } = $props();
 
@@ -42,8 +46,6 @@
   const phone = $derived(vw < PHONE_MAX);
   let panelOpen = $state(initialOpen(window.innerWidth));
   let panelEl = $state<HTMLElement | null>(null);
-  let handleEl = $state<HTMLButtonElement | null>(null);
-  let closeEl = $state<HTMLButtonElement | null>(null);
 
   const kind = $derived(toPlural(match.params.kinds ?? ""));
   const id = $derived(match.params.id ?? "");
@@ -54,6 +56,12 @@
       untrack(() => zoom.reset());
       void view.load(kind, id);
     }
+  });
+
+  // The shell top bar shows the item title next to the back arrow.
+  $effect(() => {
+        setItemTitle(view.detail?.title ?? "");
+    return () => setItemTitle("");
   });
 
   $effect(() => {
@@ -216,8 +224,9 @@
     panelOpen = !panelOpen;
     savePanel(panelOpen);
     await tick();
-    if (panelOpen) closeEl?.focus();
-    else handleEl?.focus();
+    // The IconButton primitive has no ref: find the control by its label.
+    const sel = panelOpen ? 'button[aria-label="Hide panel"]' : 'button[aria-label="Show panel"]';
+    document.querySelector<HTMLElement>(sel)?.focus();
   }
 </script>
 
@@ -264,59 +273,53 @@
 {:else if oneshot}
   <div class="bookpage" aria-busy="true"></div>
 {:else}
-<div class="item">
-  <header class="bar">
-    <button class="bar-btn" aria-label="Back" onclick={back}>
-      <Icon name="arrow-left" />
-    </button>
-    <h1 class="bar-title">{view.detail?.title ?? "\u2026"}</h1>
+<div class="grid h-[calc(100dvh-6.5rem)] grid-rows-[auto_1fr] bg-background text-foreground lg:h-[calc(100dvh-3rem)]">
+  <header class="flex items-center gap-1 border-b border-border bg-background px-2">
+    <IconButton class="hidden lg:inline-flex" icon="arrow-left" label="Back" onclick={back} />
+    <span class="flex-1"></span>
     {#if hasList && view.detail?.kind !== "video"}
-      <button class="bar-btn" aria-label="Previous item" disabled={!canPrev} onclick={goPrev}>
-        <Icon name="chevron-left" />
-      </button>
-      <button class="bar-btn" aria-label="Next item" disabled={!canNext} onclick={goNext}>
-        <Icon name="chevron-right" />
-      </button>
+      <IconButton icon="chevron-left" label="Previous item" disabled={!canPrev} onclick={goPrev} />
+      <IconButton icon="chevron-right" label="Next item" disabled={!canNext} onclick={goNext} />
     {/if}
-    <button
-      class="bar-btn"
-      aria-label="Favorite"
+    <IconButton
+      class="aria-pressed:bg-accent aria-pressed:text-primary!"
+      icon={view.detail?.favorite ? "heart-filled" : "heart"}
+      label="Favorite"
       aria-pressed={view.detail?.favorite ?? false}
       onclick={() => view.toggleFavorite()}
-    >
-      <Icon name={view.detail?.favorite ? "heart-filled" : "heart"} />
-    </button>
-    <button class="bar-btn" aria-label="Delete" onclick={() => void onDelete()}>
-      <Icon name="trash" />
-    </button>
+    />
+    <IconButton class="hover:text-destructive!" icon="trash" label="Delete" onclick={() => void onDelete()} />
   </header>
 
-  <div class="body" class:phone class:collapsed={!panelOpen} onwheel={onWheel}>
+  <div
+    class="d52-body relative grid min-h-0 overflow-hidden"
+    class:phone
+    class:collapsed={!panelOpen}
+    style:grid-template-columns={phone ? "minmax(0, 1fr)" : panelOpen ? "minmax(0, 1fr) 360px" : "minmax(0, 1fr) 0px"}
+    onwheel={onWheel}
+  >
     {#if kind === null || view.status === "gone"}
-      <div class="state">
-        <p>This item is gone</p>
-        <button onclick={back}>Back</button>
+      <div class="col-span-full">
+        <EmptyState title="This item is gone">
+          {#snippet action()}<Button onclick={back}>Back</Button>{/snippet}
+        </EmptyState>
       </div>
     {:else if view.status === "loading"}
-      <div class="stage" aria-busy="true"><div class="skel"></div></div>
-      <aside class="panel" aria-busy="true" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
-        <button class="panel-btn" bind:this={closeEl} aria-label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()}><Icon name="chevrons-right" /></button>
-        <div class="skel"></div>
+      <div class="d52-stage" aria-busy="true"><Skeleton class="h-full min-h-70 w-full rounded-none" /></div>
+      <aside class="d52-panel" aria-busy="true" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
+        <IconButton class="mb-2 ml-auto" icon="chevrons-right" label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()} />
+        <Skeleton class="mb-3 h-7 w-2/3" />
+        <Skeleton class="h-24 w-full" />
       </aside>
     {:else if view.status === "error"}
-      <div class="state">
-        <p>Could not load this item</p>
-        <button onclick={() => view.load(kind!, id)}>Retry</button>
+      <div class="col-span-full m-4 flex flex-col items-center gap-3 rounded-lg bg-destructive/15 p-6 text-center" role="alert">
+        <p class="text-destructive">Could not load this item</p>
+        <Button onclick={() => view.load(kind!, id)}>Retry</Button>
       </div>
     {:else if view.detail}
-      <div class="stage">
+      <div class="d52-stage">
         {#if view.detail.kind === "image"}
-          <Backdrop
-            src={view.detail.full_url ?? view.detail.thumb_url}
-            strength={backdrop}
-          />
-        {/if}
-        {#if view.detail.kind === "image"}
+          <Backdrop src={view.detail.full_url ?? view.detail.thumb_url} strength={backdrop} />
           <ImageStage
             src={view.detail.full_url ?? view.detail.thumb_url}
             alt={view.detail.title}
@@ -326,17 +329,16 @@
         {:else if view.detail.kind === "video"}
           <StageSlot id={view.detail.id} />
           {#if player.failed || view.detail.notice?.code === "streams_unavailable"}
-            <p class="notice" role="status">
+            <p class="m-2 flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-muted-foreground" role="status">
               This video cannot be played here.
               {#if view.detail.stash_link}
-                <a class="stash-link" href={view.detail.stash_link} target="_blank" rel="noopener noreferrer">Open in Stash</a>
+                <a class="inline-flex min-h-11 items-center px-2 text-primary!" href={view.detail.stash_link} target="_blank" rel="noopener noreferrer">Open in Stash</a>
               {/if}
             </p>
           {/if}
         {/if}
       </div>
-      <aside class="panel" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
-        <button class="panel-btn" bind:this={closeEl} aria-label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()}><Icon name="chevrons-right" /></button>
+      <aside class="d52-panel" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
         <ItemPanel
           detail={view.detail}
           tags={view.tagStrings}
@@ -344,220 +346,87 @@
           onaddtag={(t) => view.addTagInput(t)}
           onremovetag={(t) => view.removeTagByName(t)}
           onrejecttag={(t) => void rejectTag(api, toasts, t)}
-        />
+        >
+          {#snippet action()}
+            <IconButton icon="chevrons-right" label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()} />
+          {/snippet}
+        </ItemPanel>
       </aside>
     {/if}
     {#if !panelOpen && hasPanel}
-      <button class="handle" class:near={handleNear} bind:this={handleEl} aria-label="Show panel" aria-expanded={panelOpen} onclick={() => void togglePanel()}><Icon name="chevrons-left" /></button>
+      <IconButton
+        class={"d52-handle bg-card" + (handleNear ? " near" : "")}
+        icon="chevrons-left"
+        label="Show panel"
+        aria-expanded={panelOpen}
+        onclick={() => void togglePanel()}
+      />
     {/if}
   </div>
 </div>
 {/if}
 
 <style>
-  .bookpage { height: 100vh; overflow-y: auto; background: var(--bg); color: var(--text); }
-  .item {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    height: 100vh;
-    font-family: inherit;
-    color: var(--text);
-    background: var(--bg);
-  }
-
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-    padding: var(--s-2) var(--s-3);
-    padding-right: calc(var(--s-3) + var(--sfw-inset));
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
-  }
-
-  .bar-btn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: none;
-    border-radius: var(--s-1);
-    background: transparent;
-    color: var(--text);
-    cursor: pointer;
-  }
-  .bar-btn:hover { background: var(--bg); }
-  .bar-btn:disabled { opacity: 0.35; cursor: default; }
-
-  .bar-title {
-    flex: 1;
-    margin: 0;
-    font-size: var(--t-15);
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: center;
-  }
-
-  .body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    min-height: 0;
-    overflow: hidden;
+  /* Flag-on (D-52): the page sits under the shell bars, tokens come from :root. */
+  .d52-body { transition: grid-template-columns 250ms ease; }
+  .d52-stage {
     position: relative;
-    transition: grid-template-columns 250ms ease;
-  }
-
-  .body.collapsed:not(.phone) {
-    grid-template-columns: minmax(0, 1fr) 0px;
-  }
-
-  .body.phone {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .stage {
-    position: relative;
-    background: #000;
-    min-height: 320px;
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     min-width: 0;
+    min-height: 320px;
     overflow: hidden;
+    background: #000;
   }
-
-  .stage > :global(.stage) {
-    background: transparent;
-  }
-
-  .stage > :global(:not(.backdrop)) {
-    position: relative;
-    z-index: 1;
-  }
-
-  .notice { margin: 0 0 var(--s-2); font-size: 0.875rem; color: var(--muted); }
-  .stash-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-2); }
-
-  .panel {
+  .d52-stage > :global(.stage) { background: transparent; }
+  .d52-stage > :global(:not(.backdrop)) { position: relative; z-index: 1; }
+  .d52-panel {
     overflow-y: auto;
-    padding: var(--s-4);
-    border-left: 1px solid var(--line);
-    background: var(--surface);
     width: 360px;
     min-width: 360px;
+    padding: 16px 16px 32px;
+    border-left: 1px solid var(--border);
+    background: var(--card);
     transition: visibility 0s linear 0s;
   }
-
-  .body.collapsed:not(.phone) .panel {
-    visibility: hidden;
-    transition: visibility 0s linear 250ms;
-  }
-
-  .body.phone .panel {
+  .d52-body.collapsed:not(.phone) .d52-panel { visibility: hidden; transition: visibility 0s linear 250ms; }
+  .d52-body.phone .d52-panel {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0 0 0 auto;
     width: min(360px, calc(100% - 16px));
     min-width: 0;
     z-index: 5;
-    transform: translateX(0);
     transition: transform 250ms ease, visibility 0s linear 0s;
-    box-shadow: 0 0 24px rgba(0, 0, 0, 0.4);
+    box-shadow: var(--shadow-float);
   }
-
-  .body.phone.collapsed .panel {
+  .d52-body.phone.collapsed .d52-panel {
     transform: translateX(100%);
     visibility: hidden;
     transition: transform 250ms ease, visibility 0s linear 250ms;
     pointer-events: none;
   }
-
-  .panel-btn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: none;
-    border-radius: var(--s-1);
-    background: transparent;
-    color: var(--text);
-    cursor: pointer;
-    margin: 0 0 var(--s-2) auto;
-  }
-
-  .handle {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
-    border-right: none;
-    border-radius: var(--s-1) 0 0 var(--s-1);
-    background: var(--surface);
-    color: var(--text);
-    cursor: pointer;
+  .d52-body :global(.d52-handle) {
     position: absolute;
-    top: var(--s-4);
+    top: 16px;
     right: 0;
     z-index: 22;
+    border-right-width: 0;
+    border-color: var(--border);
+    border-radius: 8px 0 0 8px;
   }
+  .d52-body.phone :global(.d52-handle) { top: 50%; transform: translateY(-50%); }
 
-  /* Phone keeps the old mid-height spot. */
-  .body.phone .handle {
-    top: 50%;
-    transform: translateY(-50%);
-  }
-
-  /* Hover devices: hide the handle (still focusable) unless the pointer is near the right edge or it has keyboard focus. */
   @media (hover: hover) and (pointer: fine) {
-    .body:not(.phone) .handle {
-      opacity: 0;
-      transition: opacity 150ms ease;
-    }
-    .body:not(.phone) .handle.near,
-    .body:not(.phone) .handle:focus-visible {
-      opacity: 1;
-    }
+    .d52-body:not(.phone) :global(.d52-handle) { opacity: 0; transition: opacity 150ms ease; }
+    .d52-body:not(.phone) :global(.d52-handle.near),
+    .d52-body:not(.phone) :global(.d52-handle:focus-visible) { opacity: 1; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .body:not(.phone) .handle,
-    .body,
-    .panel,
-    .body.phone .panel,
-    .body.collapsed:not(.phone) .panel,
-    .body.phone.collapsed .panel {
-      transition: none;
-    }
+    .d52-body, .d52-panel, .d52-body.phone .d52-panel, .d52-body.phone.collapsed .d52-panel { transition: none; }
+    .d52-body :global(.d52-handle) { transition: none; }
   }
 
-  .state button {
-    background: var(--accent-bg);
-    color: var(--accent);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    padding: var(--s-2) var(--s-3);
-  }
-
-  .state {
-    grid-column: 1 / -1;
-    display: grid;
-    place-items: center;
-    gap: var(--s-3);
-    padding: var(--s-5);
-    text-align: center;
-  }
-
-  .skel {
-    width: 100%;
-    height: 100%;
-    min-height: 280px;
-    background: var(--muted);
-    border-radius: var(--s-2);
-    opacity: 0.25
-;
-  }
+  .bookpage { height: 100vh; overflow-y: auto; background: var(--legacy-bg); color: var(--legacy-text); }
 </style>

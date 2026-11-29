@@ -104,7 +104,7 @@ describe("BookList", () => {
     });
 
     const dialog = screen.getByRole("dialog", { name: "Books" });
-    expect(dialog.querySelector(".notice")).not.toBeNull();
+    expect(dialog.querySelector(".d54-notice")).not.toBeNull();
   });
 
   it("notice absent when null", () => {
@@ -117,7 +117,7 @@ describe("BookList", () => {
     });
 
     const dialog = screen.getByRole("dialog", { name: "Books" });
-    expect(dialog.querySelector(".notice")).toBeNull();
+    expect(dialog.querySelector(".d54-notice")).toBeNull();
   });
 
   it("shows No books for empty list", () => {
@@ -186,7 +186,7 @@ describe("ThumbStrip", () => {
       onjump: vi.fn(),
     });
 
-    const buttons = container.querySelectorAll("button.thumb");
+    const buttons = container.querySelectorAll("button.d54-thumb");
     expect(buttons[0].classList.contains("wide")).toBe(false);
     expect(buttons[1].classList.contains("wide")).toBe(true);
     expect(buttons[2].classList.contains("wide")).toBe(true);

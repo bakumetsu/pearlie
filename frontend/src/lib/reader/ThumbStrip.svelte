@@ -66,16 +66,17 @@
   });
 </script>
 
-<div class="strip" data-testid="thumb-strip" bind:this={stripEl}>
+<div class="d54-strip" data-testid="thumb-strip" bind:this={stripEl}>
   {#each Array.from({ length: count }, (_, i) => i) as i (i)}
     <button
-      class="thumb" class:on={shown.includes(i + 1)} class:wide={wide.has(i + 1)}
+      class="d54-thumb" class:on={shown.includes(i + 1)} class:wide={wide.has(i + 1)}
       aria-label="Page {i + 1}" data-page={i + 1}
       onclick={() => onjump(i + 1)}
     >
-      <span class="num">{i + 1}</span>
+      <span class="d54-num">{i + 1}</span>
       {#if template && i >= lo && i <= hi && !broken[i + 1]}
         <img
+          class="d54-img"
           src={pageSrc(template, i + 1)}
           alt="" loading="lazy"
           data-page={i + 1} onerror={onErr}
@@ -86,26 +87,36 @@
 </div>
 
 <style>
-  .strip {
+  img {
     position: absolute;
-    bottom: 76px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .d54-strip {
+    position: absolute;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     width: min(720px, calc(100% - 32px));
-    border-radius: 12px;
+    border-radius: 10px;
     display: flex;
-    gap: var(--s-2, 8px);
+    gap: 8px;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 4px;
     scrollbar-width: thin;
-    scrollbar-color: var(--line-strong, #34343b) transparent;
-    background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
+    scrollbar-color: var(--border-strong) transparent;
+    background: color-mix(in oklab, var(--card) 92%, transparent);
+    border: 1px solid var(--border-strong);
     backdrop-filter: blur(8px);
-    font-size: var(--t-13, 13px);
+    box-shadow: var(--shadow-float);
+    font-size: 13px;
   }
-  .thumb {
+  .d54-thumb {
     position: relative;
     flex: none;
     width: 70px;
@@ -114,29 +125,29 @@
     min-height: 44px;
     padding: 0;
     border: 2px solid transparent;
-    border-radius: var(--r-sm, 6px);
-    background: #4a4a52;
+    border-radius: 6px;
+    background: var(--muted);
     cursor: pointer;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
   }
-  .thumb.wide { width: 156px; }
-  .thumb.on {
-    outline: 2px solid var(--accent);
+  .d54-thumb.wide { width: 156px; }
+  .d54-thumb.on {
+    outline: 2px solid var(--primary);
     outline-offset: -2px;
   }
-  .thumb:focus-visible {
-    outline: 2px solid var(--accent);
+  .d54-thumb:focus-visible {
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
-  .num {
-    color: var(--text, #ececef);
-    font-size: 14px;
+  .d54-num {
+    color: var(--foreground);
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
   }
-  img {
+  .d54-img {
     position: absolute;
     inset: 0;
     width: 100%;

@@ -190,30 +190,6 @@ describe("OptionsRulesGuard", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("phone: dirty, Back to options shows prompt; Leave → /options", async () => {
-    mockMatchMedia(true);
-    render(Options, { props: { match: makeMatch() } });
-    await tick();
-    await makeDirty();
-
-    const backBtn = screen.getByRole("button", {
-      name: "Back to options",
-    });
-    fireEvent.click(backBtn);
-    await tick();
-
-    expect(
-      screen.getByRole("alertdialog", { name: "Leave this page?" })
-    ).toBeTruthy();
-    expect(navSpy).not.toHaveBeenCalled();
-
-    const leaveBtn = screen.getByRole("button", { name: "Leave" });
-    fireEvent.click(leaveBtn);
-    await tick();
-
-    expect(navSpy).toHaveBeenCalledWith("/options");
-  });
-
   it("popstate: dirty, back button shows prompt, URL restored", async () => {
     history.replaceState({}, "", "/options/rules");
     render(Options, { props: { match: makeMatch() } });

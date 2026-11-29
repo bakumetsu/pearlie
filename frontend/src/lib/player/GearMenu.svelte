@@ -203,7 +203,7 @@
   });
 </script>
 
-<div class="gear" bind:this={root}>
+<div class="gear d53" bind:this={root}>
   <button
     class="btn"
     bind:this={trigger}
@@ -351,14 +351,14 @@
     min-height: 44px;
     background: transparent;
     border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
+    border-radius: 6px;
+    color: var(--legacy-text);
     cursor: pointer;
     padding: 0;
   }
 
   .btn:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
 
   .pop {
@@ -369,13 +369,13 @@
     max-width: calc(100% - 16px);
     max-height: 60vh;
     overflow-y: auto;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    background: var(--legacy-surface);
+    border: 1px solid var(--legacy-line);
+    border-radius: 6px;
     z-index: 23;
     display: flex;
     flex-direction: column;
-    padding: var(--s-1);
+    padding: 4px;
     box-sizing: border-box;
   }
 
@@ -387,17 +387,17 @@
     width: 100%;
     background: transparent;
     border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
+    border-radius: 6px;
+    color: var(--legacy-text);
     cursor: pointer;
-    padding: 0 var(--s-1);
-    font-size: var(--t-12);
+    padding: 0 4px;
+    font-size: 12px;
     font-weight: 600;
     box-sizing: border-box;
   }
 
   .head:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
 
   .opt {
@@ -408,17 +408,17 @@
     text-align: left;
     background: transparent;
     border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
+    border-radius: 6px;
+    color: var(--legacy-text);
     cursor: pointer;
-    padding: 0 var(--s-1);
-    font-size: var(--t-12);
+    padding: 0 4px;
+    font-size: 12px;
     box-sizing: border-box;
-    gap: var(--s-1);
+    gap: 4px;
   }
 
   .opt:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
 
   .opt.current {
@@ -433,22 +433,22 @@
     width: 100%;
     background: transparent;
     border: none;
-    border-radius: var(--r-sm);
-    color: var(--text);
+    border-radius: 6px;
+    color: var(--legacy-text);
     cursor: pointer;
-    padding: 0 var(--s-1);
-    font-size: var(--t-12);
+    padding: 0 4px;
+    font-size: 12px;
     font-weight: 400;
     box-sizing: border-box;
   }
 
   .row:hover {
-    background: var(--line);
+    background: var(--legacy-line);
   }
 
   .value {
     margin-left: auto;
-    color: var(--muted, var(--text));
+    color: var(--muted, var(--legacy-text));
   }
 
   .track {
@@ -456,7 +456,7 @@
     width: 36px;
     height: 20px;
     border-radius: 10px;
-    background: var(--line);
+    background: var(--legacy-line);
     transition: background 120ms;
     flex-shrink: 0;
   }
@@ -525,5 +525,70 @@
     .page {
       animation: none;
     }
+  }
+  /* Flag on (D-53): D-07 menu look. Rules are keyed on .d53 so flag off is untouched. */
+  .d53 .btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    color: var(--foreground);
+  }
+  .d53 .btn:hover {
+    background: var(--border);
+  }
+  .d53 .btn[aria-expanded="true"] {
+    background: var(--accent);
+    color: var(--primary);
+  }
+  .d53 .btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .d53 .pop {
+    bottom: calc(100% + 8px);
+    max-width: calc(100vw - 16px);
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+    padding: 4px;
+  }
+  .d53 .head,
+  .d53 .opt,
+  .d53 .row {
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--foreground);
+  }
+  .d53 .head:hover,
+  .d53 .opt:hover,
+  .d53 .row:hover {
+    background: var(--border);
+  }
+  .d53 .head {
+    justify-content: flex-start;
+  }
+  .d53 .value {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  .d53 .opt.current {
+    color: var(--primary);
+  }
+  .d53 .track {
+    background: var(--border-strong);
+  }
+  .d53 .track.on {
+    background: var(--primary);
+  }
+  .d53 .row:focus-visible,
+  .d53 .head:focus-visible,
+  .d53 .opt:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
   }
 </style>

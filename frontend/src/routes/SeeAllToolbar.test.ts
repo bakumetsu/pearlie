@@ -90,12 +90,17 @@ describe("SeeAll toolbar", () => {
     expect(location.search).toContain("order=score");
   });
 
+  async function openRating() {
+    await fireEvent.pointerDown(screen.getByRole("button", { name: "Rating" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    return await screen.findByRole("menu");
+  }
+
   it("desktop: Rating checkboxes commit one request each and send a csv", async () => {
     await ready();
-    await fireEvent.click(screen.getByRole("button", { name: "Rating" }));
-    await fireEvent.click(screen.getByRole("checkbox", { name: "Sensitive" }));
+    await openRating();
+    await fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Sensitive" }));
     await vi.waitFor(() => expect(searches.length).toBe(2));
-    await fireEvent.click(screen.getByRole("checkbox", { name: "General" }));
+    await fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "General" }));
     await vi.waitFor(() => expect(searches.length).toBe(3));
     expect(searches[2].get("rating")).toBe("g,s");
     expect(location.search).toContain("rating=g%2Cs");
@@ -200,9 +205,9 @@ describe("SeeAll toolbar", () => {
     caps = { danbooru: { order: ["newest", "score"], rating: ["g", "q", "e"], order_blocked_when: null } };
     await ready();
     await vi.waitFor(async () => {
-      if (!screen.queryByRole("group", { name: "Rating" })) await fireEvent.click(screen.getByRole("button", { name: "Rating" }));
-      expect(screen.queryByRole("checkbox", { name: "Sensitive" })).toBeNull();
-      expect(screen.getByRole("checkbox", { name: "Questionable" })).toBeTruthy();
+      if (!screen.queryByRole("menu")) await openRating();
+      expect(screen.queryByRole("menuitemcheckbox", { name: "Sensitive" })).toBeNull();
+      expect(screen.getByRole("menuitemcheckbox", { name: "Questionable" })).toBeTruthy();
     });
   });
 
@@ -236,7 +241,7 @@ describe("SeeAll toolbar", () => {
   it("shows the section's filter_notice", async () => {
     sectionNotice = { code: "filter_notice", message: "Rating filtered on this page only" };
     const { container } = await ready();
-    expect(container.querySelector("p.notice")?.textContent).toBe("Rating filtered on this page only");
+    expect(container.querySelector("p[role=\"status\"]")?.textContent).toBe("Rating filtered on this page only");
   });
 
   it("a failed section shows the error with Retry, not Nothing here", async () => {
@@ -253,21 +258,21 @@ describe("SeeAll toolbar", () => {
   it("filter_dropped shows as a notice next to the results", async () => {
     sectionError = { code: "filter_dropped", message: "Ignored: dog (Danbooru allows 2 tags)" };
     const { container } = await ready();
-    expect(container.querySelector("p.notice")?.textContent).toContain("Ignored: dog");
+    expect(container.querySelector("p[role=\"status\"]")?.textContent).toContain("Ignored: dog");
   });
 
   it("Rating menu closes on outside click and Escape, focus back to the button", async () => {
     await ready();
     const btn = screen.getByRole("button", { name: "Rating" });
-    await fireEvent.click(btn);
-    expect(screen.queryByRole("group", { name: "Rating" })).not.toBeNull();
+    btn.focus();
+    await openRating();
+    expect(screen.queryByRole("menu")).not.toBeNull();
+    await fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await vi.waitFor(() => expect(document.activeElement).toBe(btn));
+    await openRating();
     await fireEvent.pointerDown(document.body);
-    await vi.waitFor(() => expect(screen.queryByRole("group", { name: "Rating" })).toBeNull());
-    await fireEvent.click(btn);
-    expect(screen.queryByRole("group", { name: "Rating" })).not.toBeNull();
-    await fireEvent.keyDown(document.body, { key: "Escape" });
-    await vi.waitFor(() => expect(screen.queryByRole("group", { name: "Rating" })).toBeNull());
-    expect(document.activeElement).toBe(btn);
+    await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
   it("blocked Order sends no order=score and shows no Top score pill", async () => {
@@ -292,49 +297,52 @@ describe("SeeAll toolbar", () => {
 
   it("desktop: Order, Rating, Per page, modes and Zoom share one row", async () => {
     await ready();
-    const rows = document.querySelectorAll(".controls");
+    const rows = document.querySelectorAll('header.sticky div[class~="sm:flex-nowrap"]');
     expect(rows.length).toBe(1);
     const row = rows[0];
     for (const name of ["Sort", "Per page"]) expect(row.querySelector(`[aria-label="${name}"]`)).toBeTruthy();
-    for (const name of ["Rating", "View", "Zoom"]) expect(row.querySelector(`[aria-label="${name}"]`)).toBeTruthy();
+    for (const name of ["Rating", "View mode", "Zoom"]) expect(row.querySelector(`[aria-label="${name}"]`)).toBeTruthy();
   });
 
   it("header hides on scroll down, shows on scroll up and on focus", async () => {
     await ready();
-    const header = document.querySelector(".sticky-header") as HTMLElement;
+    const header = document.querySelector("header.sticky") as HTMLElement;
     const scrollTo = async (y: number) => {
       Object.defineProperty(window, "scrollY", { value: y, configurable: true, writable: true });
       await fireEvent.scroll(window);
     };
     await scrollTo(600);
     await scrollTo(700);
-    expect(header.classList.contains("hidden")).toBe(true);
+    expect(header.classList.contains("-translate-y-full")).toBe(true);
     await scrollTo(650);
-    expect(header.classList.contains("hidden")).toBe(false);
+    expect(header.classList.contains("-translate-y-full")).toBe(false);
     await scrollTo(800);
-    expect(header.classList.contains("hidden")).toBe(true);
+    expect(header.classList.contains("-translate-y-full")).toBe(true);
     await fireEvent.focusIn(header);
-    expect(header.classList.contains("hidden")).toBe(false);
+    expect(header.classList.contains("-translate-y-full")).toBe(false);
     await scrollTo(0);
   });
 
   it("header stays visible while the Rating menu is open", async () => {
     await ready();
-    const header = document.querySelector(".sticky-header") as HTMLElement;
-    await fireEvent.click(screen.getByRole("button", { name: "Rating" }));
+    const header = document.querySelector("header.sticky") as HTMLElement;
+    await openRating();
     Object.defineProperty(window, "scrollY", { value: 900, configurable: true, writable: true });
     await fireEvent.scroll(window);
-    expect(header.classList.contains("hidden")).toBe(false);
+    expect(header.classList.contains("-translate-y-full")).toBe(false);
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true, writable: true });
   });
 
   it("touch targets are at least 44px", () => {
-    expect(toolbarSrc).toContain("min-height: 44px");
-    expect(sheetSrc.match(/min-height: 44px/g)?.length).toBeGreaterThanOrEqual(2);
+    // Toolbar controls come from the shared 44 px Button, Select and DropdownMenu (checked in touchTargets.test).
+    expect(toolbarSrc).toMatch(/import Button from "\.\.\/ui\/Button\.svelte"/);
+    expect(toolbarSrc).toMatch(/import Select from "\.\.\/ui\/Select\.svelte"/);
+    expect(toolbarSrc).toMatch(/import DropdownMenu from "\.\.\/ui\/DropdownMenu\.svelte"/);
+    expect(sheetSrc).toMatch(/import Button from "\.\.\/ui\/Button\.svelte"/);
+    expect(sheetSrc.match(/<Button variant="chip"/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
   it("phone keeps a wrapping toolbar row; nowrap only from 640px", () => {
-    expect(seeAllSrc).toMatch(/\.controls \{[^}]*flex-wrap: wrap;/);
-    expect(seeAllSrc).toMatch(/@media \(min-width: 640px\) \{ \.controls \{ flex-wrap: nowrap; \} \}/);
+    expect(seeAllSrc).toMatch(/class="flex flex-wrap items-center gap-2 sm:flex-nowrap"/);
   });
 });

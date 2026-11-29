@@ -1,10 +1,12 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { player } from "./player.svelte";
-  import { RAIL_W, rectFor, toTransform } from "./geometry";
-  import { rail } from "../stores/rail.svelte";
+  import { rectFor, toTransform } from "./geometry";
   import { setMediaSession, enterPip, watchPip, type PipVideo } from "./pip";
   import PlayerBar from "./PlayerBar.svelte";
+
+  // Flag on (D-53): below lg (1024 px) the 56 px shell bottom bar shows, so the mini dock and
+  // its video sit above it. Same breakpoint as MiniDock.svelte. geometry.ts stays unchanged.
 
   let video: HTMLVideoElement | null = null;
   let root: HTMLDivElement | null = null;
@@ -72,7 +74,8 @@
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const rect = $derived(rectFor(player.mode, player.slot, vp, rail ? rail.px : RAIL_W));
+  const barLift = $derived(vp.w < 1024 && player.mode === "mini" ? 56 : 0);
+  const rect = $derived(rectFor(player.mode, player.slot, { w: vp.w, h: vp.h - barLift }));
 
   // Mini dock is z-index 21 with an opaque background, so the mini video must sit above it.
   // In PiP the page box would only show the browser's "playing in picture-in-picture" text, so hide it.

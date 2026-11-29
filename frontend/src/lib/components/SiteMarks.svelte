@@ -2,6 +2,7 @@
   import { tick } from "svelte";
   import type { SiteId } from "../query";
   import { SITE_ORDER, orderedSites, moveSite, toggleSiteIn } from "../query";
+  import Icon from "./Icon.svelte";
 
   let {
     sites,
@@ -11,6 +12,8 @@
     onreorder,
     ontap,
     names = true,
+    all,
+    onall,
   }: {
     sites: SiteId[];
     onsites: (s: SiteId[]) => void;
@@ -19,7 +22,16 @@
     onreorder?: (order: SiteId[]) => void;
     ontap?: (id: SiteId) => void;
     names?: boolean;
+    /** The All pill (merged row): shown first when this is set; true = pressed. */
+    all?: boolean;
+    onall?: () => void;
   } = $props();
+
+  const PILL =
+    "inline-flex h-11 flex-none items-center gap-2 rounded-pill border border-border bg-card pl-2.5 pr-4 text-[14px] whitespace-nowrap select-none " +
+    "text-muted-foreground! hover:text-foreground! aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary! " +
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [-webkit-touch-callout:none]";
+  const ICON_BOX = "inline-grid size-6 flex-none place-items-center overflow-hidden rounded-md bg-muted text-[11px] font-bold";
 
   const MOVE_PX = 6;
   const HOLD_MS = 400;
@@ -128,12 +140,17 @@
   }
 </script>
 
-<div class="marks" role="group" aria-label="Sites" bind:this={group}>
+<div class="flex gap-2 overflow-x-auto bg-background [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Sites" bind:this={group}>
+  {#if all !== undefined}
+    <button class={PILL} type="button" data-all="1" title="All" aria-label="All" aria-pressed={all} onclick={() => onall?.()}>
+      <span class={ICON_BOX} aria-hidden="true"><Icon name="grid" size={16} /></span>
+      {#if names}<span>All</span>{/if}
+    </button>
+  {/if}
   {#each shown as s (s.id)}
     {@const on = sites.includes(s.id)}
     <button
-      class="mark-btn"
-      class:dragging={dragId === s.id}
+      class={PILL + (dragId === s.id ? " scale-105 opacity-80 cursor-grabbing" : "")}
       type="button"
       data-site={s.id}
       title={onreorder ? `${s.label} (drag to reorder, Alt+arrows)` : s.label}
@@ -145,98 +162,14 @@
       onkeydown={(e) => onkeydown(e, s.id)}
       oncontextmenu={(e) => dragId !== null && e.preventDefault()}
     >
-      <span class="mark-visual" class:active={on}>
+      <span class={ICON_BOX} aria-hidden="true">
         {#if broken[s.id]}
-          <span class="mk" aria-hidden="true">{s.label[0]}</span>
+          {s.label[0]}
         {:else}
-          <span class="mk" aria-hidden="true"
-            ><img
-              class="mk-img"
-              data-sfw-shown="1"
-              src={`/api/site-icons/${s.id}`}
-              alt=""
-              width="16"
-              height="16"
-              onerror={() => (broken[s.id] = true)}
-            /></span
-          >
+          <img data-sfw-shown="1" src={`/api/site-icons/${s.id}`} alt="" width="24" height="24" class="size-6 object-contain" onerror={() => (broken[s.id] = true)} />
         {/if}
-        {#if names}<span class="mk-name">{s.label}</span>{/if}
       </span>
+      {#if names}<span>{s.label}</span>{/if}
     </button>
   {/each}
 </div>
-
-<style>
-  .marks {
-    display: flex;
-    gap: var(--s-1);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .mark-btn {
-    display: grid;
-    place-items: center;
-    flex: none;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: pointer;
-    border-radius: var(--r-md);
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-  }
-
-  .mark-btn.dragging {
-    opacity: 0.8;
-    transform: scale(1.06);
-    cursor: grabbing;
-  }
-
-  .mark-visual {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 0 10px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--muted);
-    white-space: nowrap;
-    font-size: var(--t-13);
-  }
-
-  .mark-visual.active {
-    background: var(--accent-bg);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .mk {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    background: var(--line-strong);
-    color: var(--text);
-    font-size: 11px;
-    font-weight: 700;
-  }
-
-  .mk-img {
-    width: 16px;
-    height: 16px;
-    object-fit: contain;
-  }
-
-  .active .mk {
-    background: var(--accent);
-    color: var(--bg);
-  }
-</style>

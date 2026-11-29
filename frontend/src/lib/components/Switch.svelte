@@ -35,9 +35,9 @@
 		height: 26px;
 		margin-top: -13px;
 		box-sizing: border-box;
-		border: 1px solid var(--line-strong, #34343b);
+		border: 1px solid var(--border-strong, #34343b);
 		border-radius: 999px;
-		background: var(--accent-bg, #22324f);
+		background: var(--o-accent, #22324f);
 	}
 	.switch::after {
 		content: "";

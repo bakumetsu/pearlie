@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, cleanup, fireEvent, screen } from "@testing-library/svelte";
+import { render, cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import UpdateCard from "./UpdateCard.svelte";
 
 const hoisted = vi.hoisted(() => ({
@@ -99,10 +99,10 @@ describe("UpdateCard", () => {
     hoisted.api.getUpdateStatus.mockResolvedValue(makeStatus());
     render(UpdateCard);
     await fireEvent.click(await screen.findByRole("button", { name: /^Update/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(hoisted.api.applyUpdate).not.toHaveBeenCalled();
   });
 
@@ -128,7 +128,7 @@ describe("UpdateCard", () => {
     hoisted.api.getUpdateStatus.mockResolvedValue(makeStatus());
     render(UpdateCard);
     await fireEvent.click(await screen.findByRole("button", { name: "Restart server" }));
-    expect(await screen.findByRole("dialog", { name: "Restart server" })).toBeTruthy();
+    expect(await screen.findByRole("alertdialog", { name: "Restart server" })).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(hoisted.api.restartServer).toHaveBeenCalledWith({ force: false });
   });
@@ -151,7 +151,7 @@ describe("UpdateCard", () => {
     hoisted.api.getUpdateStatus.mockResolvedValue(makeStatus());
     render(UpdateCard);
     await fireEvent.click(await screen.findByRole("button", { name: "Roll back to 1.2.2" }));
-    expect(await screen.findByRole("dialog", { name: "Roll back to 1.2.2" })).toBeTruthy();
+    expect(await screen.findByRole("alertdialog", { name: "Roll back to 1.2.2" })).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
     await fireEvent.click(screen.getByRole("button", { name: "Roll back" }));
     expect(hoisted.api.rollbackUpdate).toHaveBeenCalledWith({ restore_db: false, force: false });
@@ -284,7 +284,7 @@ describe("UpdateCard", () => {
     expect((btn as HTMLButtonElement).disabled).toBe(false);
 
     await fireEvent.click(btn);
-    expect(screen.getByRole("dialog", { name: "Confirm update" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "Confirm update" })).toBeTruthy();
   });
 
   it('calls putUpdateSettings with {channel:"dev"} when "Dev" is clicked', async () => {

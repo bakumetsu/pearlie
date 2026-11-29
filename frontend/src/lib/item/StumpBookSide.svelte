@@ -43,6 +43,7 @@
 </div>
 
 <style>
-  .kside { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-  h2 { margin: 0 0 var(--s-1); font-size: var(--t-12); text-transform: uppercase; color: var(--muted); letter-spacing: .04em; font-weight: 500; }
+  .kside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  h2 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; color: var(--muted-foreground); letter-spacing: .04em; font-weight: 500; }
+  :global(.d52) h2 { color: var(--muted-foreground); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
 </style>

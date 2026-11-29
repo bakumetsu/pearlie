@@ -10,6 +10,9 @@ export type WebItem = S["WebItem"];
 export type WebBook = S["WebBook"];
 export type Section = S["Section"];
 export type SearchResponse = S["SearchResponse"];
+export type MergedRow = S["MergedRow"];
+export type MergedPage = S["MergedPage"];
+export type MergedSite = S["MergedSite"];
 export type SaveBody = S["SaveBody"];
 export type PlacementSuggestion = S["PlacementSuggestion"];
 export type SaveAccepted = S["SaveAccepted"];
@@ -61,6 +64,9 @@ export type UpdateRollbackIn = S["RollbackIn"];
 export type UpdateChangelog = S["ChangelogOut"];
 export type ChangeBlock = S["ChangeBlockOut"];
 export type Destinations = S["Destinations"];
+export type DebugKeyStatus = S["DebugKeyStatus"];
+export type CreatedDebugKey = S["CreatedKey"];
+export type DebugKeyTtl = S["CreateBody"]["ttl"];
 export type LogLevel = "error" | "warning" | "info" | "debug";
 export type LogFileInfo = { date: string; size_bytes: number; lines: number };
 export type LogFiles = { debug: boolean; keep_days: number; dir_name: string; files: LogFileInfo[]; cap_bytes: number };
@@ -137,6 +143,9 @@ export interface Api {
     p: { q: string; sources?: string[]; page?: number; page_size?: number; order?: string; rating?: string[] },
     signal?: AbortSignal,
   ): Promise<SearchResponse>;
+  // The merged Discover row; `have` = site ids the page already shows (keeps their tiles in place).
+  mergedRow(p: { have?: string[] }, signal?: AbortSignal): Promise<MergedRow>;
+  mergedList(p: { page?: number }, signal?: AbortSignal): Promise<MergedPage>;
   searchFilters(signal?: AbortSignal): Promise<SearchFilters>;
   list(kind: Kind, p: ListParams, signal?: AbortSignal): Promise<LibraryPage>;
   save(body: SaveBody, signal?: AbortSignal): Promise<SaveAccepted>;
@@ -193,6 +202,9 @@ export interface Api {
   getLogLines(date: string, p: { level: LogLevel; cursor?: string | null; limit?: number }, signal?: AbortSignal): Promise<LogPage>;
   putLogDebug(debug: boolean, signal?: AbortSignal): Promise<{ debug: boolean }>;
   logDownloadUrl(date: string, level: LogLevel): string;
+  getDebugKey(signal?: AbortSignal): Promise<DebugKeyStatus>;
+  createDebugKey(ttl: DebugKeyTtl, signal?: AbortSignal): Promise<CreatedDebugKey>;
+  deleteDebugKey(signal?: AbortSignal): Promise<void>;
   testRules(tags: string[], signal?: AbortSignal): Promise<RulesTestResult>;
   saveProgress(bookId: string, page: number, signal?: AbortSignal, opts?: { keepalive?: boolean }): Promise<ProgressResult>;
 }
@@ -286,6 +298,26 @@ export function createApi(baseUrl = "", f: typeof fetch = (...a) => fetch(...a))
           order: p.order,
           rating: p.rating?.length ? p.rating.join(",") : undefined,
           // The server drops the safe-mode posts; unknown value fails closed.
+          safe: (sfw?.on ?? true) ? "1" : "0",
+        }),
+        undefined,
+        signal,
+      );
+    },
+    mergedRow(p, signal) {
+      return request<MergedRow>(
+        buildUrl("/api/discover/merged", {
+          have: p.have?.length ? p.have.join(",") : undefined,
+          safe: (sfw?.on ?? true) ? "1" : "0",
+        }),
+        undefined,
+        signal,
+      );
+    },
+    mergedList(p, signal) {
+      return request<MergedPage>(
+        buildUrl("/api/discover/merged/list", {
+          page: p.page !== undefined ? String(p.page) : undefined,
           safe: (sfw?.on ?? true) ? "1" : "0",
         }),
         undefined,
@@ -578,6 +610,19 @@ export function createApi(baseUrl = "", f: typeof fetch = (...a) => fetch(...a))
         { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ debug }) },
         signal,
       );
+    },
+    getDebugKey(signal) {
+      return request<DebugKeyStatus>(baseUrl + "/api/options/debug-key", undefined, signal);
+    },
+    createDebugKey(ttl, signal) {
+      return request<CreatedDebugKey>(
+        baseUrl + "/api/options/debug-key",
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ttl }) },
+        signal,
+      );
+    },
+    deleteDebugKey(signal) {
+      return request<void>(baseUrl + "/api/options/debug-key", { method: "DELETE" }, signal);
     },
     logDownloadUrl(date, level) {
       return buildUrl(`/api/logs/${encodeURIComponent(date)}/download`, { level });

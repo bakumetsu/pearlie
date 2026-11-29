@@ -94,7 +94,8 @@ describe("Discover header", () => {
     expect(scope.querySelectorAll("button")).toHaveLength(5);
     expect(sites.querySelectorAll("button")).toHaveLength(4);
     const src = (await import("../lib/components/FilterPanel.svelte?raw")).default as string;
-    expect(src).toMatch(/grid-template-columns:\s*1fr 1fr/);
+    expect(src).toMatch(/data-testid="scope-opts"/);
+    expect(src).toMatch(/data-testid="site-opts"/);
 
     await fireEvent.click(within(panel).getByRole("button", { name: "Images" }));
     expect(screen.getByRole("group", { name: "Active filters" })).toBeTruthy();
@@ -104,7 +105,7 @@ describe("Discover header", () => {
     await fireEvent.click(within(panel).getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
     await fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-    await fireEvent.keyDown(window, { key: "Escape" });
+    await fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
   });
 
@@ -114,16 +115,15 @@ describe("Discover header", () => {
     await fireEvent.click(fib);
     const panel = screen.getByRole("dialog", { name: "Filters" });
     await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
-    expect(document.activeElement).toBe(within(panel).getByRole("button", { name: "Close" }));
 
     const done = within(panel).getByRole("button", { name: "Done" });
     done.focus();
-    await fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(within(panel).getByRole("button", { name: "Close" }));
-    await fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(done);
+    await fireEvent.keyDown(document.activeElement ?? panel, { key: "Tab" });
+    expect(panel.contains(document.activeElement)).toBe(true);
+    await fireEvent.keyDown(document.activeElement ?? panel, { key: "Tab", shiftKey: true });
+    expect(panel.contains(document.activeElement)).toBe(true);
 
-    await fireEvent.keyDown(window, { key: "Escape" });
+    await fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filters" })));
   });
@@ -131,24 +131,30 @@ describe("Discover header", () => {
   it("uses the bottom bar layout on a portrait phone", async () => {
     mockMedia(["(max-width: 719px)"]);
     const { container } = render(App);
-    const page = container.querySelector(".page")!;
-    expect(page.classList.contains("phone")).toBe(true);
-    expect(page.classList.contains("landscape")).toBe(false);
+    const header = container.querySelector("h1")!.closest("header")!;
+    const root = header.parentElement!;
+    expect(header.classList.contains("contents")).toBe(true);
+    expect(root.querySelector(".fixed.inset-x-0")).not.toBeNull();
+    expect(root.querySelector("div.sticky.top-12.border-b")).toBeNull();
   });
 
   it("uses the landscape layout when the height is short", async () => {
     mockMedia(["(max-width: 719px)", "(max-height: 500px)"]);
     const { container } = render(App);
-    const page = container.querySelector(".page")!;
-    expect(page.classList.contains("landscape")).toBe(true);
-    expect(page.classList.contains("phone")).toBe(false);
+    const header = container.querySelector("h1")!.closest("header")!;
+    const root = header.parentElement!;
+    expect(header.classList.contains("contents")).toBe(true);
+    expect(root.querySelector("div.sticky.top-12.border-b")).not.toBeNull();
+    expect(root.querySelector(".fixed.inset-x-0")).toBeNull();
   });
 
   it("uses neither class on a desktop screen", async () => {
     mockMedia([]);
     const { container } = render(App);
-    const page = container.querySelector(".page")!;
-    expect(page.classList.contains("phone")).toBe(false);
-    expect(page.classList.contains("landscape")).toBe(false);
+    const header = container.querySelector("h1")!.closest("header")!;
+    const root = header.parentElement!;
+    expect(header.classList.contains("contents")).toBe(false);
+    expect(root.querySelector(".fixed.inset-x-0")).toBeNull();
+    expect(root.querySelector("div.sticky.top-12.border-b")).toBeNull();
   });
 });

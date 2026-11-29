@@ -136,7 +136,7 @@ describe("SeeAll search bar", () => {
 
   it("the search buttons are 44 px", async () => {
     const { default: src } = await import("../lib/browse/SeeAllSearch.svelte?raw");
-    expect(src).toMatch(/\.ibtn \{[^}]*width: 44px; height: 44px/);
-    expect(src).toMatch(/\.text \{[^}]*min-height: 44px/);
+    expect(src).toMatch(/\.ibtn-shell \{[^}]*width: 44px; height: 44px/);
+    expect(src).toMatch(/<input\s+class="min-h-11 /);
   });
 });

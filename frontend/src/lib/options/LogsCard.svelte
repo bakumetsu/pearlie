@@ -4,7 +4,7 @@
 	import type { LogFileInfo, LogLevel, LogLine } from "../api/client";
 	import Icon from "../components/Icon.svelte";
 	import type { IconName } from "../components/Icon.svelte";
-	import Switch from "../components/Switch.svelte";
+	import Switch from "./OptSwitch.svelte";
 	import { toasts } from "../stores/toasts.svelte";
 
 	const api = getApi();
@@ -285,44 +285,50 @@
 	.row-value {
 		display: flex;
 		align-items: center;
-		gap: var(--s-2);
+		gap: 8px;
+		min-width: 0;
 	}
 	.muted {
 		color: var(--muted);
-		font-size: var(--t-13);
+		font-size: 13px;
+		min-width: 0;
+	}
+	.row-value.muted {
+		overflow-wrap: anywhere;
+		text-align: right;
 	}
 	.pill {
-		background: var(--accent-bg);
+		background: var(--o-accent);
 		color: var(--accent);
-		font-size: var(--t-12);
+		font-size: 12px;
 		border-radius: 999px;
-		padding: 2px var(--s-1);
+		padding: 2px 4px;
 	}
 
 	.toolbar {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2);
-		margin-bottom: var(--s-2);
+		gap: 8px;
+		margin-bottom: 8px;
 	}
 	.day {
 		min-height: 44px;
 		min-width: 0;
 		flex: 1 1 220px;
-		background: var(--surface);
-		color: var(--text);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--r-sm);
-		padding: 0 var(--s-2);
-		font-size: var(--t-13);
+		background: var(--card);
+		color: var(--foreground);
+		border: 1px solid var(--border-strong);
+		border-radius: 8px;
+		padding: 0 8px;
+		font-size: 13px;
 	}
 	.seg-group {
 		display: inline-flex;
 	}
 	.seg {
 		background: transparent;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--border-strong);
 		color: var(--muted);
 		min-width: 44px;
 		min-height: 44px;
@@ -333,28 +339,28 @@
 		border-radius: 0;
 	}
 	.seg:first-child {
-		border-radius: var(--r-sm) 0 0 var(--r-sm);
+		border-radius: 8px 0 0 8px;
 	}
 	.seg:last-child {
-		border-radius: 0 var(--r-sm) var(--r-sm) 0;
+		border-radius: 0 8px 8px 0;
 	}
 	.seg + .seg {
 		border-left: 0;
 	}
 	.seg[aria-pressed="true"] {
-		background: var(--accent-bg);
+		background: var(--o-accent);
 		color: var(--accent);
 		box-shadow: inset 0 -3px 0 var(--accent);
 	}
 	.actions {
 		display: inline-flex;
-		gap: var(--s-1);
+		gap: 4px;
 	}
 	.iconbtn {
 		background: transparent;
-		border: 1px solid var(--line-strong);
-		color: var(--text);
-		border-radius: var(--r-sm);
+		border: 1px solid var(--border-strong);
+		color: var(--foreground);
+		border-radius: 8px;
 		min-width: 44px;
 		min-height: 44px;
 		display: inline-flex;
@@ -380,18 +386,18 @@
 	.body {
 		max-height: 60vh;
 		overflow: auto;
-		border: 1px solid var(--line);
-		border-radius: var(--r-sm);
+		border: 1px solid var(--border);
+		border-radius: 8px;
 	}
 	.state {
 		margin: 0;
-		padding: var(--s-3);
+		padding: 12px;
 		color: var(--muted);
-		font-size: var(--t-13);
+		font-size: 13px;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: var(--s-1);
+		gap: 4px;
 	}
 	.state p {
 		margin: 0;
@@ -401,38 +407,38 @@
 		margin: 0;
 		padding: 0;
 		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-		font-size: var(--t-12);
+		font-size: 12px;
 	}
 	.line {
 		border-left: 3px solid transparent;
-		border-bottom: 1px solid var(--line);
+		border-bottom: 1px solid var(--border);
 	}
 	.line.error {
 		border-left-color: var(--accent);
 		border-left-width: 5px;
 	}
 	.line.warning {
-		border-left-color: var(--line-strong);
+		border-left-color: var(--border-strong);
 	}
 	.linebtn {
 		display: flex;
 		align-items: baseline;
-		gap: var(--s-2);
+		gap: 8px;
 		width: 100%;
 		box-sizing: border-box;
 		text-align: left;
 		background: transparent;
 		border: 0;
-		color: var(--text);
+		color: var(--foreground);
 		font: inherit;
-		padding: var(--s-1) var(--s-2);
+		padding: 4px 8px;
 	}
 	button.linebtn {
 		min-height: 44px;
 		cursor: pointer;
 	}
 	.line.cont .linebtn {
-		padding-left: var(--s-4, 24px);
+		padding-left: 16px;
 		color: var(--muted);
 	}
 	.ts {
@@ -464,18 +470,18 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-2);
-		padding: var(--s-1);
+		gap: 8px;
+		padding: 4px;
 	}
 	.textbtn {
 		min-height: 44px;
 		min-width: 88px;
-		border: 1px solid var(--line-strong);
-		background: var(--surface);
-		color: var(--text);
-		border-radius: var(--r-sm);
+		border: 1px solid var(--border-strong);
+		background: var(--card);
+		color: var(--foreground);
+		border-radius: 8px;
 		cursor: pointer;
-		padding: 0 var(--s-2);
+		padding: 0 8px;
 	}
 	.textbtn:disabled {
 		opacity: 0.5;

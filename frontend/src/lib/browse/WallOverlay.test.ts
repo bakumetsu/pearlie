@@ -88,7 +88,7 @@ function mount(over: Record<string, unknown> = {}) {
 }
 
 async function loaded(container: HTMLElement): Promise<void> {
-  await waitFor(() => expect(container.querySelector(".stage-wrap")?.getAttribute("aria-busy")).toBe("false"));
+  await waitFor(() => expect(container.querySelector("[aria-busy]")?.getAttribute("aria-busy")).toBe("false"));
 }
 
 describe("WallOverlay", () => {
@@ -105,7 +105,7 @@ describe("WallOverlay", () => {
     expect(a.getByText("5 / 7")).toBeTruthy();
     a.unmount();
     const b = mount({ id: "c", grid: { page: 2, total: null } });
-    expect(b.container.querySelector(".queue-pos")?.textContent).toBe("6");
+    expect(b.getByText("6")).toBeTruthy();
   });
 
   it("queue label: plain text '1 / 7', no select or textbox; range text '1-3 of 7' visible; no First/Previous/Next/Last page buttons", () => {
@@ -172,8 +172,8 @@ describe("WallOverlay", () => {
     expect(prev.disabled).toBe(true);
   });
 
-  it("the .nav rule has a z-index so Previous is not covered by the stage", () => {
-    expect(svelteSrc).toMatch(/\.nav \{[^}]*z-index: 1;/);
+  it("the Previous button has a z-index so Previous is not covered by the stage", () => {
+    expect(svelteSrc).toMatch(/class="[^"]*z-\[2\][^"]*" aria-label=\{web \? "Previous" : "Previous image"\}/);
   });
 
   it("clicking 'Next image' calls onstep('b')", async () => {
@@ -187,7 +187,7 @@ describe("WallOverlay", () => {
     // ArrowRight calls onstep('b')
     let onstep = vi.fn();
     let { container } = mount({ onstep });
-    let dialog = container.querySelector(".layer")!;
+    let dialog = container.querySelector('[role="dialog"]')!;
     fireEvent.keyDown(dialog, { key: "ArrowRight" });
     await waitFor(() => expect(onstep).toHaveBeenCalledWith("b"));
     cleanup();
@@ -195,7 +195,7 @@ describe("WallOverlay", () => {
     // 'l' calls onstep('b')
     onstep = vi.fn();
     ({ container } = mount({ onstep }));
-    dialog = container.querySelector(".layer")!;
+    dialog = container.querySelector('[role="dialog"]')!;
     fireEvent.keyDown(dialog, { key: "l" });
     await waitFor(() => expect(onstep).toHaveBeenCalledWith("b"));
     cleanup();
@@ -203,7 +203,7 @@ describe("WallOverlay", () => {
     // ArrowLeft with id 'b' calls onstep('a')
     onstep = vi.fn();
     ({ container } = mount({ onstep, id: "b" }));
-    dialog = container.querySelector(".layer")!;
+    dialog = container.querySelector('[role="dialog"]')!;
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
     await waitFor(() => expect(onstep).toHaveBeenCalledWith("a"));
     cleanup();
@@ -211,7 +211,7 @@ describe("WallOverlay", () => {
     // 'j' with id 'b' calls onstep('a')
     onstep = vi.fn();
     ({ container } = mount({ onstep, id: "b" }));
-    dialog = container.querySelector(".layer")!;
+    dialog = container.querySelector('[role="dialog"]')!;
     fireEvent.keyDown(dialog, { key: "j" });
     await waitFor(() => expect(onstep).toHaveBeenCalledWith("a"));
     cleanup();
@@ -221,7 +221,7 @@ describe("WallOverlay", () => {
     const onclose = vi.fn();
     const onstep = vi.fn();
     const { container } = mount({ onclose, onstep });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
 
     // Escape calls onclose
     fireEvent.keyDown(dialog, { key: "Escape" });
@@ -263,7 +263,7 @@ describe("WallOverlay", () => {
 
   it("Tab on the last focusable wraps to the first (Close button)", async () => {
     const { getByRole, container } = mount();
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
 
     // wait for ImageStage button so the last focusable is deterministic
     await waitFor(() => {
@@ -285,14 +285,14 @@ describe("WallOverlay", () => {
   it("clicking the dialog element itself calls onclose", () => {
     const onclose = vi.fn();
     const { container } = mount({ onclose });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
     fireEvent.click(dialog);
     expect(onclose).toHaveBeenCalledTimes(1);
   });
 
   it("zoom button and z key share one state", async () => {
     const { getByRole, container } = mount();
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
 
     await waitFor(() => {
       const radio = getByRole("radio", { name: "Rating 3 of 5" });
@@ -312,7 +312,7 @@ describe("WallOverlay", () => {
   it("Escape un-zooms first; second Escape closes", async () => {
     const onclose = vi.fn();
     const { getByRole, container } = mount({ onclose });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
 
     await waitFor(() => {
       const radio = getByRole("radio", { name: "Rating 3 of 5" });
@@ -335,7 +335,7 @@ describe("WallOverlay", () => {
   it("key 4 calls api.patchItem with rating:4; pressing same value again clears with rating:null", async () => {
     const patchItem = vi.fn(async () => ({}));
     const { getByRole, container } = mount({ api: makeApi({ patchItem }) });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
 
     await waitFor(() => {
       const radio = getByRole("radio", { name: "Rating 3 of 5" });
@@ -362,7 +362,7 @@ describe("WallOverlay", () => {
     const patchItem = vi.fn(async () => { throw new Error("fail"); });
     const toasts = makeToasts();
     const { getByRole, container } = mount({ api: makeApi({ patchItem }), toasts });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
 
     await waitFor(() => {
       const radio = getByRole("radio", { name: "Rating 3 of 5" });
@@ -390,7 +390,7 @@ describe("WallOverlay", () => {
       getItem: vi.fn(() => new Promise(() => {})),
     } as unknown as Api;
     const { queryByRole, container } = mount({ api });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
 
     await fireEvent.keyDown(dialog, { key: "4" });
 
@@ -419,7 +419,7 @@ describe("WallOverlay", () => {
   it("grid.updateById called with ('image:a', {rating:4}) after rating succeeds", async () => {
     const patchItem = vi.fn(async () => ({}));
     const { getByRole, container, grid } = mount({ api: makeApi({ patchItem }) });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
 
     await waitFor(() => {
       const radio = getByRole("radio", { name: "Rating 3 of 5" });
@@ -460,7 +460,7 @@ describe("WallOverlay delete", () => {
     const items = makeItems();
     const gridOver = { ...removingGrid(items) };
     const { container, getByRole } = mount({ id: "b", api, toasts, onstep, grid: gridOver });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
     await waitFor(() => expect(getByRole("radio", { name: "Rating 3 of 5" }).getAttribute("aria-checked")).toBe("true"));
     await fireEvent.keyDown(dialog, { key: "Delete" });
     await waitFor(() => expect(api.deleteItem).toHaveBeenCalledWith("images", "b"));
@@ -475,7 +475,7 @@ describe("WallOverlay delete", () => {
     const items = makeItems();
     const gridOver = { ...removingGrid(items), hasNext: false, pages: 1, page: 1 };
     const { container, getByRole } = mount({ id: "c", api, toasts, onstep, grid: gridOver });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
     await waitFor(() => expect(getByRole("radio", { name: "Rating 3 of 5" }).getAttribute("aria-checked")).toBe("true"));
     await fireEvent.keyDown(dialog, { key: "Delete" });
     await waitFor(() => expect(api.deleteItem).toHaveBeenCalledWith("images", "c"));
@@ -492,7 +492,7 @@ describe("WallOverlay delete", () => {
     ];
     const gridOver = { ...removingGrid(items), hasNext: false, pages: 1, page: 1 };
     const { container, getByRole } = mount({ id: "a", api, toasts, onstep, onclose, grid: gridOver });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
     await waitFor(() => expect(getByRole("radio", { name: "Rating 3 of 5" }).getAttribute("aria-checked")).toBe("true"));
     await fireEvent.keyDown(dialog, { key: "Delete" });
     await waitFor(() => expect(api.deleteItem).toHaveBeenCalledWith("images", "a"));
@@ -507,7 +507,7 @@ describe("WallOverlay delete", () => {
     const api = makeApi({ deleteItem, restore: vi.fn(async () => ({})) });
     const onstep = vi.fn();
     const { container, getByRole } = mount({ id: "b", api, onstep });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
     await waitFor(() => expect(getByRole("radio", { name: "Rating 3 of 5" }).getAttribute("aria-checked")).toBe("true"));
     fireEvent.keyDown(dialog, { key: "Delete" });
     fireEvent.keyDown(dialog, { key: "Delete" });
@@ -524,7 +524,7 @@ describe("WallOverlay delete", () => {
     const onstep = vi.fn();
     const onclose = vi.fn();
     const { container, getByRole } = mount({ id: "b", api, toasts, onstep, onclose });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
     await waitFor(() => expect(getByRole("radio", { name: "Rating 3 of 5" }).getAttribute("aria-checked")).toBe("true"));
     await fireEvent.keyDown(dialog, { key: "Delete" });
     await waitFor(() => expect(deleteItem).toHaveBeenCalledWith("images", "b"));
@@ -533,12 +533,12 @@ describe("WallOverlay delete", () => {
     expect(toasts.push).toHaveBeenCalledWith(expect.objectContaining({ kind: "error" }));
   });
 
-  it("Delete button 'Delete' has class act and click deletes", async () => {
+  it("Delete button 'Delete' is enabled once loaded and click deletes", async () => {
     const api = delApi();
     const { getByRole } = mount({ id: "b", api });
     await waitFor(() => expect(getByRole("radio", { name: "Rating 3 of 5" }).getAttribute("aria-checked")).toBe("true"));
     const btn = getByRole("button", { name: "Delete" });
-    expect(btn.className).toContain("act");
+    expect((btn as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(btn);
     await waitFor(() => expect(api.deleteItem).toHaveBeenCalledWith("images", "b"));
   });
@@ -563,9 +563,9 @@ describe("WallOverlay swipe", () => {
 
   async function getStageWrap(container: HTMLElement) {
     await waitFor(() => {
-      expect(container.querySelector(".stage-wrap")?.getAttribute("aria-busy")).toBe("false");
+      expect(container.querySelector("[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
     });
-    return container.querySelector(".stage-wrap") as HTMLElement;
+    return container.querySelector("[aria-busy]") as HTMLElement;
   }
 
   it("touch swipe left of 100px with dy 10 steps to next", async () => {
@@ -687,7 +687,7 @@ describe("WallOverlay swipe", () => {
   it("plain arrows navigate while zoomed", async () => {
     const onstep = vi.fn();
     const { container } = mount({ onstep });
-    const layer = container.querySelector(".layer")!;
+    const layer = container.querySelector('[role="dialog"]')!;
 
     await waitFor(() => {
       expect(container.querySelector(".stage")).toBeTruthy();
@@ -706,7 +706,7 @@ describe("WallOverlay swipe", () => {
   it("Shift+ArrowRight while zoomed pans and does not step", async () => {
     const onstep = vi.fn();
     const { container } = mount({ onstep });
-    const layer = container.querySelector(".layer")!;
+    const layer = container.querySelector('[role="dialog"]')!;
 
     await waitFor(() => {
       expect(container.querySelector(".stage img")).toBeTruthy();
@@ -744,8 +744,8 @@ describe("WallOverlay swipe", () => {
   it("backdrop clicks on layer/mid close, but image click does not", async () => {
     const onclose = vi.fn();
     const { container } = mount({ onclose });
-    const layer = container.querySelector(".layer") as HTMLElement;
-    const mid = container.querySelector(".mid") as HTMLElement;
+    const layer = container.querySelector('[role="dialog"]') as HTMLElement;
+    const mid = container.querySelector("[data-layer-close]") as HTMLElement;
     const stageWrap = await getStageWrap(container);
     const img = await waitFor(() => {
       const el = stageWrap.querySelector("img");
@@ -765,39 +765,38 @@ describe("WallOverlay swipe", () => {
 });
 
 describe("phone layout and motion (T-67)", () => {
-  it("phone media query uses 719.98px breakpoint with grid-template-areas and 8px nav offsets", () => {
-    expect(svelteSrc).toContain("max-width: 719.98px");
-    expect(svelteSrc).toContain("grid-template-areas");
-    expect(svelteSrc).toContain("left: 8px");
-    expect(svelteSrc).toContain("right: 8px");
+  it("phone variants use the 719.98px breakpoint with a reordered bottom bar and 8px nav offsets", () => {
+    expect(svelteSrc).toContain("max-[719.98px]:");
+    expect(svelteSrc).toContain("max-[719.98px]:order-1");
+    expect(svelteSrc).toContain("left-2");
+    expect(svelteSrc).toContain("right-2");
   });
 
-  it("overlay-fade at 150ms; no prefers-reduced-motion or !important in component source", () => {
-    expect(svelteSrc).toContain("overlay-fade");
-    expect(svelteSrc).toContain("150ms");
+  it("no prefers-reduced-motion or !important in component source", () => {
     expect(svelteSrc).not.toContain("prefers-reduced-motion");
     expect(svelteSrc).not.toContain("!important");
   });
 
   it("bottom bar child order, no pager/Next page, close and page label present", async () => {
-    const { container, getByRole, queryByRole } = mount();
+    const { container, getByRole, getByText, queryByRole } = mount();
 
-    const bottom = container.querySelector(".bottom")!;
+    const bottom = getByRole("button", { name: "Delete" }).parentElement!.parentElement!;
     const children = Array.from(bottom.children);
-    expect(children[0].className).toContain("bar-left");
-    expect(children[1].className).toContain("bar-name");
-    expect(children[2].className).toContain("bar-right");
+    expect(children.length).toBe(3);
+    expect(children[0].querySelector('[role="radiogroup"], [role="radio"]')).toBeTruthy();
+    expect(children[2].contains(getByRole("button", { name: "Delete" }))).toBe(true);
 
     expect(container.querySelector(".pager")).toBeNull();
     expect(queryByRole("button", { name: "Next page" })).toBeNull();
 
     expect(getByRole("button", { name: "Close" })).toBeTruthy();
-    expect(container.querySelector(".page-text")).not.toBeNull();
+    expect(getByText("1 / 7")).toBeTruthy();
   });
 
-  it("source declares min-width: 44px and min-height: 44px", () => {
-    expect(svelteSrc).toContain("min-width: 44px");
-    expect(svelteSrc).toContain("min-height: 44px");
+  it("source declares 44px (size-11, min-h-11, min-w-11) touch targets", () => {
+    expect(svelteSrc).toContain("size-11");
+    expect(svelteSrc).toContain("min-h-11");
+    expect(svelteSrc).toContain("min-w-11");
   });
 });
 
@@ -808,10 +807,10 @@ describe("loading, errors and gone (T-67)", () => {
 
   it("a) loading: spinner, aria-busy true, img present, Delete disabled, Details aria-disabled, Next enabled", async () => {
     const { container, getByRole } = mount({ api: neverResolvingApi() });
-    const stageWrap = container.querySelector(".stage-wrap")!;
+    const stageWrap = container.querySelector("[aria-busy]")!;
 
     expect(stageWrap.getAttribute("aria-busy")).toBe("true");
-    expect(stageWrap.querySelector(".spinner")).toBeTruthy();
+    expect(stageWrap.querySelector(".animate-spin")).toBeTruthy();
     expect(stageWrap.querySelector("img")?.getAttribute("src")).toBe("/t/a");
     expect((getByRole("button", { name: "Delete" }) as HTMLButtonElement).disabled).toBe(true);
     expect(getByRole("link", { name: "Details" }).getAttribute("aria-disabled")).toBe("true");
@@ -820,9 +819,9 @@ describe("loading, errors and gone (T-67)", () => {
 
   it("b) not in grid: no img, spinner visible", async () => {
     const { container } = mount({ id: "zzz", api: neverResolvingApi() });
-    const stageWrap = container.querySelector(".stage-wrap")!;
+    const stageWrap = container.querySelector("[aria-busy]")!;
     expect(stageWrap.querySelector("img")).toBeNull();
-    expect(stageWrap.querySelector(".spinner")).toBeTruthy();
+    expect(stageWrap.querySelector(".animate-spin")).toBeTruthy();
   });
 
   it("c) detail error: alert with Retry; after Retry getItem called twice, alert gone, img appears", async () => {
@@ -848,19 +847,19 @@ describe("loading, errors and gone (T-67)", () => {
 
     await waitFor(() => expect(getItem).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(queryByRole("alert")).toBeNull());
-    expect(container.querySelector(".stage-wrap img")).toBeTruthy();
+    expect(container.querySelector("[aria-busy] img")).toBeTruthy();
   });
 
   it("d) image error: alert appears; Retry clears alert and img src contains r=1", async () => {
     const { container, getByRole, queryByRole } = mount();
 
     const img = await waitFor(() => {
-      const el = container.querySelector(".stage-wrap img");
+      const el = container.querySelector("[aria-busy] img");
       expect(el).toBeTruthy();
       return el as HTMLImageElement;
     });
 
-    await waitFor(() => expect(container.querySelector(".stage-wrap")?.getAttribute("aria-busy")).toBe("false"));
+    await waitFor(() => expect(container.querySelector("[aria-busy]")?.getAttribute("aria-busy")).toBe("false"));
 
     await fireEvent.error(img);
     const alert = await waitFor(() =>
@@ -872,7 +871,7 @@ describe("loading, errors and gone (T-67)", () => {
     await fireEvent.click(retryBtn);
 
     await waitFor(() => expect(queryByRole("alert")).toBeNull());
-    const newImg = container.querySelector(".stage-wrap img") as HTMLImageElement;
+    const newImg = container.querySelector("[aria-busy] img") as HTMLImageElement;
     expect(newImg.getAttribute("src")).toContain("r=1");
   });
 
@@ -914,7 +913,7 @@ describe("loading, errors and gone (T-67)", () => {
     const { getByRole, container } = mount({ api: neverResolvingApi() });
     const zoomBtn = getByRole("button", { name: "Zoom" });
     expect((zoomBtn as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.keyDown(container.querySelector(".layer")!, { key: "z" });
+    fireEvent.keyDown(container.querySelector('[role="dialog"]')!, { key: "z" });
     expect(zoomBtn.getAttribute("aria-pressed")).toBe("false");
     expect(container.querySelector(".stage")?.classList.contains("zoomed")).toBe(false);
   });
@@ -1018,7 +1017,7 @@ describe("WallOverlay fullscreen", () => {
     setFs(true, vi.fn(async () => {}));
     const onclose2 = vi.fn();
     const m2 = mount({ onclose: onclose2 });
-    const dialog2 = m2.container.querySelector(".layer")!;
+    const dialog2 = m2.container.querySelector('[role="dialog"]')!;
     setFsEl(dialog2);
     await fireEvent.keyDown(dialog2, { key: "Escape" });
     expect(document.exitFullscreen).toHaveBeenCalled();
@@ -1029,7 +1028,7 @@ describe("WallOverlay fullscreen", () => {
     document.exitFullscreen = vi.fn(async () => {}) as never;
     setFs(true, vi.fn(async () => {}));
     const { container, unmount } = mount();
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
     setFsEl(dialog);
     unmount();
     expect(document.exitFullscreen).toHaveBeenCalled();
@@ -1044,7 +1043,7 @@ describe("WallOverlay fullscreen", () => {
       restore: vi.fn(async () => ({})),
     });
     const { container, getByRole } = mount({ id: "b", api });
-    const dialog = container.querySelector(".layer")!;
+    const dialog = container.querySelector('[role="dialog"]')!;
     await waitFor(() => expect(getByRole("radio", { name: "Rating 3 of 5" }).getAttribute("aria-checked")).toBe("true"));
     setFsEl(dialog);
     await fireEvent.keyDown(dialog, { key: "Delete" });

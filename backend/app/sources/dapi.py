@@ -178,6 +178,14 @@ class DapiSource:
                 type(first_exc).__name__,
             )
         next_page = page + 1 if len(data) == size else None
+        _log.info(
+            "%s search pid=%d size=%d got=%d next_page=%s",
+            self.id,
+            max(page, 1) - 1,
+            size,
+            len(data),
+            next_page,
+        )
         return SearchPage(posts=posts, page=page, next_page=next_page, notices=notices)
 
     @staticmethod
@@ -204,7 +212,7 @@ class DapiSource:
 
     def _to_post(self, d: dict) -> Post:
         """Convert a raw dapi dict into a Post model."""
-        names = str(d.get("tags") or "").split()
+        names = list(dict.fromkeys(str(d.get("tags") or "").split()))
         return Post(
             post_id=str(d["id"]),
             md5=d.get(self.md5_key) or d.get("md5") or d.get("hash"),

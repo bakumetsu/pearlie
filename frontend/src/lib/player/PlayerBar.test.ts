@@ -127,9 +127,9 @@ describe("PlayerBar controls: prev/next, skip, speed", () => {
     player.onTime(0, 100);
     renderBar();
     const els = Array.from(
-      document.querySelectorAll<HTMLElement>(".bar button, .bar input, .bar .time"),
+      document.querySelectorAll<HTMLElement>(".d53-bar button, .d53-bar input, .d53-bar .d53-time"),
     );
-    const key = (e: HTMLElement) => e.getAttribute("aria-label") ?? (e.classList.contains("time") ? "time" : "");
+    const key = (e: HTMLElement) => e.getAttribute("aria-label") ?? (e.classList.contains("d53-time") ? "time" : "");
     const keys = els.map(key);
     const want = [
       "Previous video", "Back 10 seconds", "Play", "Forward 10 seconds", "Next video",
@@ -141,28 +141,33 @@ describe("PlayerBar controls: prev/next, skip, speed", () => {
     expect(tail[tail.length - 2]).toBe("Player settings");
   });
 
-  it("bar-wrap is a size container without overflow or position", () => {
+  it("wrap is a size container without overflow, bar sits inside it", () => {
     renderBar();
-    expect(document.querySelector(".bar-wrap > .bar")).not.toBeNull();
-    const rule = barSource.match(/\.bar-wrap\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(document.querySelector(".d53-wrap > .d53-bar")).not.toBeNull();
+    const rule = barSource.match(/\.d53-wrap\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toMatch(/container-type:\s*inline-size/);
     expect(rule).not.toMatch(/overflow/);
-    expect(rule).not.toMatch(/position\s*:/);
-    const bar = barSource.match(/\n\s*\.bar\s*\{([^}]*)\}/)?.[1] ?? "";
+    const bar = barSource.match(/\n\s*\.d53-bar\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(bar).not.toMatch(/overflow/);
   });
 
   it("volume slider hidden by a container query below 680px", () => {
-    expect(barSource).toMatch(/@container\s*\(max-width:\s*679px\)\s*\{\s*\.vol\s*\{\s*display:\s*none/);
+    expect(barSource).toMatch(/@container\s*\(max-width:\s*679px\)\s*\{\s*\.d53-vol\s*\{\s*display:\s*none/);
   });
 
   it("no fixed width that overflows at 360/768/1280", () => {
     const widthRules = [...barSource.matchAll(/([^{}]+)\{([^}]*)\}/g)]
       .filter(([, , body]) => /(^|[\s;])(width|min-width)\s*:\s*\d+px/.test(body))
-      .map(([, sel]) => sel.trim());
-    // .btn 44px, .seek min 60px, .vol 64px (hidden below 680): 11 items fit 360 only because vol is hidden and seek shrinks
-    expect(widthRules.sort()).toEqual([".btn", ".seek", ".vol"].sort());
-    const seek = barSource.match(/\.seek\s*\{([^}]*)\}/)?.[1] ?? "";
+      .map(([, sel]) => sel.trim().replace(/\s+/g, " "));
+    // .d53-ibtn 44px, .d53-seek min 60px, .d53-vol 64px (hidden below 680), 14px slider thumbs
+    expect(widthRules.sort()).toEqual(
+      [
+        ".d53-ibtn", ".d53-seek", ".d53-vol",
+        ".d53-seek::-moz-range-thumb, .d53-vol::-moz-range-thumb",
+        ".d53-seek::-webkit-slider-thumb, .d53-vol::-webkit-slider-thumb",
+      ].sort(),
+    );
+    const seek = barSource.match(/\.d53-seek\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(seek).toMatch(/flex:\s*1/);
     expect(seek).not.toMatch(/(^|[\s;])width\s*:/);
   });

@@ -84,8 +84,8 @@ describe("StumpSeries", () => {
   it("shows own tags and a lock chip for a tag inherited from the books", () => {
     const { container, getByText } = setup();
     expect(getByText("action")).toBeTruthy();
-    expect(container.querySelectorAll(".chip.locked").length).toBe(1);
-    expect(container.querySelector(".chip.locked")?.textContent).toContain("seinen");
+    expect(container.querySelectorAll("svg.lock").length).toBe(1);
+    expect(container.querySelector("svg.lock")?.closest("li")?.textContent).toContain("seinen");
   });
 
   it("asks for series recommendations and random with limit 4", async () => {

@@ -21,36 +21,42 @@
   const canNext = $derived(index < total);
 </script>
 
-<div class="pill" data-testid="book-pill">
-  <button class="btn" aria-label="Previous book" disabled={!canPrev} onclick={onprev}>
+<div class="d54-pill" data-testid="book-pill">
+  <button class="d54-ibtn" aria-label="Previous book" disabled={!canPrev} onclick={onprev}>
     <Icon name="chevron-left" size={20} />
   </button>
-  <button class="btn center" aria-label="Book list" onclick={onlist}>
-    <span class="label">{title}</span>
-    <span class="num">{index}/{total}</span>
+  <button class="d54-ibtn d54-center" aria-label="Book list" onclick={onlist}>
+    <span class="d54-label">{title}</span>
+    <span class="d54-num">{index}/{total}</span>
   </button>
-  <button class="btn" aria-label="Next book" disabled={!canNext} onclick={onnext}>
+  <button class="d54-ibtn" aria-label="Next book" disabled={!canNext} onclick={onnext}>
     <Icon name="chevron-right" size={20} />
   </button>
 </div>
 
 <style>
-  .pill {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .d54-pill {
     position: absolute;
     top: 4px;
-    right: calc(8px + var(--sfw-inset));
+    right: calc(8px + var(--sfw-inset) + env(safe-area-inset-right, 0px));
     display: flex;
     align-items: center;
     padding: 4px;
     min-height: 52px;
     box-sizing: border-box;
-    border-radius: 999px;
-    background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: color-mix(in oklab, var(--card) 92%, transparent);
+    border: 1px solid var(--border-strong);
     backdrop-filter: blur(8px);
+    box-shadow: var(--shadow-float);
   }
 
-  .btn {
+  .d54-ibtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -59,45 +65,46 @@
     min-height: 44px;
     padding: 0 8px;
     border: none;
-    border-radius: 999px;
-    background: none;
-    color: var(--text);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--foreground);
     font: inherit;
     cursor: pointer;
   }
 
-  .btn:hover:not(:disabled) {
-    background: var(--line);
+  .d54-ibtn:hover:not(:disabled) {
+    background: var(--border);
   }
 
-  .btn:disabled {
-    opacity: 0.35;
+  .d54-ibtn:disabled {
+    opacity: 0.4;
     cursor: default;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--accent);
+  .d54-ibtn:focus-visible {
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
-  .label {
-    font-size: var(--t-13);
+  .d54-label {
+    font-size: 13px;
     font-weight: 600;
+    color: var(--foreground);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 160px;
   }
 
-  .num {
-    font-size: var(--t-13);
-    color: var(--muted);
+  .d54-num {
+    font-size: 13px;
+    color: var(--muted-foreground);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   @media (max-width: 600px) {
-    .center .label {
+    .d54-center .d54-label {
       display: none;
     }
   }

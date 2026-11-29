@@ -24,6 +24,7 @@ function props(over: { total: number; hasSeries: boolean }) {
     mode: "paged",
     fit: "width",
     dir: "ltr",
+    turn: "slide",
     zoom: 1,
     count: 10,
     shown: [1],
@@ -50,6 +51,7 @@ function props(over: { total: number; hasSeries: boolean }) {
     onsetmode: fn,
     onsetfit: fn,
     onsetdir: fn,
+    onsetturn: fn,
     onpick: fn,
     onclosepopover: fn,
     onhover: fn,
@@ -72,5 +74,21 @@ describe("Controls book pill", () => {
   it("is shown for a series with 2+ books", () => {
     const { queryByTestId } = render(Controls, props({ total: 2, hasSeries: true }));
     expect(queryByTestId("book-pill")).not.toBeNull();
+  });
+});
+
+describe("Controls fade", () => {
+  it("hides with the is-hidden class, not the global .hidden (display: none)", () => {
+    const { container } = render(Controls, { ...(props({ total: 1, hasSeries: false }) as object), hidden: true } as never);
+    const el = container.querySelector(".controls")!;
+    expect(el.classList.contains("is-hidden")).toBe(true);
+    expect(el.classList.contains("hidden")).toBe(false);
+  });
+
+  it("bottom card fades while away, live otherwise", async () => {
+    const { queryByTestId, rerender } = render(Controls, { ...(props({ total: 1, hasSeries: false }) as object), bottomAway: true } as never);
+    expect(queryByTestId("bottom-card")!.classList.contains("away")).toBe(true);
+    await rerender({ bottomAway: false });
+    expect(queryByTestId("bottom-card")!.classList.contains("away")).toBe(false);
   });
 });

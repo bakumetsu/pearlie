@@ -317,7 +317,7 @@ describe("T-49 player bar prev/next + mini persistence", () => {
 
     const loadCountBefore = loadFn.mock.calls.length;
 
-    const miniLink = document.querySelector('section[aria-label="Mini player"] a.title')!;
+    const miniLink = document.querySelector('section[aria-label="Mini player"] a.d53-title')!;
     await fireEvent.click(miniLink);
 
     await vi.waitFor(() => {

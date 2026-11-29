@@ -1,9 +1,10 @@
 <script lang="ts">
-	import Switch from "../components/Switch.svelte";
+	import Switch from "./OptSwitch.svelte";
 	import Backdrop from "../components/Backdrop.svelte";
 	import { BACKDROP_DEFAULTS } from "./backdrop";
 	import { options } from "../stores/options.svelte";
 	import type { OptionsStore } from "../stores/options.svelte";
+	import UiSlider from "../ui/Slider.svelte";
 
 	let { store = options }: { store?: OptionsStore } = $props();
 
@@ -56,16 +57,17 @@
 			<span class="row-hint">Blurred copy behind the image. 0 = plain dark.</span>
 		</div>
 		<div class="slider">
-			<input
-				id="backdrop-strength"
-				type="range"
-				min={0}
-				max={100}
-				step={1}
-				aria-label="Backdrop strength"
-				value={strength}
-				oninput={onStrengthInput}
-			/>
+			
+				<UiSlider
+					id="backdrop-strength"
+					min={0}
+					max={100}
+					step={1}
+					aria-label="Backdrop strength"
+					value={strength}
+					oninput={onStrengthInput}
+				/>
+			
 			<span class="row-value">{strength}</span>
 		</div>
 	</div>
@@ -96,8 +98,8 @@
 		height: 150px;
 		position: relative;
 		overflow: hidden;
-		border-radius: var(--r-md);
-		border: 1px solid var(--line);
+		border-radius: 10px;
+		border: 1px solid var(--border);
 		background: #000;
 	}
 	.preview-img {
