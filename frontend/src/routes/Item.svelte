@@ -351,7 +351,6 @@
         {/if}
       </div>
       <aside class="d52-panel" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
-        <IconButton class="mb-2 ml-auto" icon="chevrons-right" label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()} />
         <ItemPanel
           detail={view.detail}
           tags={view.tagStrings}
@@ -359,7 +358,11 @@
           onaddtag={(t) => view.addTagInput(t)}
           onremovetag={(t) => view.removeTagByName(t)}
           onrejecttag={(t) => void rejectTag(api, toasts, t)}
-        />
+        >
+          {#snippet action()}
+            <IconButton icon="chevrons-right" label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()} />
+          {/snippet}
+        </ItemPanel>
       </aside>
     {/if}
     {#if !panelOpen && hasPanel}

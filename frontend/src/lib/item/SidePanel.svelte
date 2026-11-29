@@ -159,6 +159,7 @@
   .state .ib { padding: 0 var(--s-3); }
   /* Flag on (D-52): token look, 44 px rows, 8 px thumb radius; under .d52 from BookPage. */
   :global(.d52) h3, :global(.d52) .why, :global(.d52) .state { color: var(--muted-foreground); }
+  :global(.d52) h3 { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
   :global(.d52) .ib { border-color: var(--border-strong); border-radius: 12px; color: var(--foreground); }
   :global(.d52) .hrow .ib { border-color: transparent; }
   :global(.d52) .ib:focus-visible, :global(.d52) .mrow:focus-visible { outline-color: var(--ring); }

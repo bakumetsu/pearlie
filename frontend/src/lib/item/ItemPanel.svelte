@@ -4,17 +4,19 @@
   import RatingStars from "./RatingStars.svelte";
   import TagEditor from "./TagEditor.svelte";
   import { shellEnabled } from "../shell/nav";
+  import type { Snippet } from "svelte";
 
   // Flag on (D-52): token look. Flag off: today's markup and CSS.
   const shell = shellEnabled();
 
-  let { detail, tags, onrate, onaddtag, onremovetag, onrejecttag }: {
+  let { detail, tags, onrate, onaddtag, onremovetag, onrejecttag, action }: {
     detail: LibraryItemDetail;
     tags: string[];
     onrate: (n: number) => void;
     onaddtag: (text: string) => void;
     onremovetag: (tag: string) => void;
     onrejecttag?: (tag: string) => void;
+    action?: Snippet;
   } = $props();
 
   type Row = { dt: string; dd: string };
@@ -47,15 +49,18 @@
 
 {#if shell}
   <div class="flex flex-col gap-4">
-    <h1 class="m-0 text-xl font-semibold">{detail.title}</h1>
+    <div class="flex items-start justify-between gap-2">
+      <h1 class="m-0 text-xl font-semibold">{detail.title}</h1>
+      {@render action?.()}
+    </div>
 
-    <p class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Rating</p>
+    <p class="m-0 text-[13px] font-semibold text-muted-foreground">Rating</p>
     <RatingStars value={detail.rating ?? null} onrate={onrate} />
 
-    <p class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tags</p>
+    <p class="m-0 text-[13px] font-semibold text-muted-foreground">Tags</p>
     <TagEditor tags={tags} onadd={onaddtag} onremove={onremovetag} onreject={onrejecttag} />
 
-    <p class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Details</p>
+    <p class="m-0 text-[13px] font-semibold text-muted-foreground">Details</p>
     <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
       {#each rows as row (row.dt)}
         <dt class="text-muted-foreground">{row.dt}</dt>

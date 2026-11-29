@@ -33,7 +33,7 @@ describe("detail page with VITE_UI_SHELL on", () => {
   it("ItemPanel drops the old panel class and rating stars are 44 px", () => {
     const { container, getAllByRole } = render(ItemPanel, {
       props: {
-        detail: { kind: "image", id: "1", title: "Pic", thumb_url: "/t", full_url: "/f", source: "stash", tags: [], rating: 3 },
+        detail: { kind: "image", id: "1", title: "Pic", thumb_url: "/t", full_url: "/f", favorite: false, tags: [], rating: 3 } as never,
         tags: [], onrate: () => {}, onaddtag: () => {}, onremovetag: () => {}, onrejecttag: () => {},
       },
     });

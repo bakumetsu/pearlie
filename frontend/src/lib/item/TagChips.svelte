@@ -9,13 +9,15 @@
 
   // Flag on (D-52): neutral round chips on tokens. Flag off: today's classes and CSS.
   const shell = shellEnabled();
+  // Chips are 36 px high; x and Add keep a 44 px hit area through an after-element.
+  const HIT = "relative after:absolute after:-inset-1.5 after:content-['']";
   const K = {
-    ul: "ui-root m-0 flex list-none flex-wrap gap-2 p-0 text-foreground",
-    chip: "inline-flex min-h-11 items-center rounded-full border border-border bg-transparent text-[13px]",
-    body: "inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-3 text-foreground! hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
-    x: "inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground! hover:text-foreground! focus-visible:outline-2 focus-visible:outline-ring",
-    more: "min-h-11 cursor-pointer rounded-full border-0 bg-accent px-3 text-[13px] text-primary! focus-visible:outline-2 focus-visible:outline-ring",
-    add: "inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-border bg-transparent text-muted-foreground! hover:text-foreground! focus-visible:outline-2 focus-visible:outline-ring",
+    ul: "m-0 flex list-none flex-wrap gap-2 p-0 text-foreground",
+    chip: "inline-flex h-9 items-center rounded-full border border-border bg-transparent text-[13px]",
+    body: "inline-flex h-full min-h-0! min-w-0! cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-3 text-foreground! hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+    x: HIT + " inline-flex size-8 min-h-8! min-w-8! cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground! hover:text-foreground! focus-visible:outline-2 focus-visible:outline-ring",
+    more: "min-h-9! min-w-0! cursor-pointer rounded-full border-0 bg-[var(--accent-bg,var(--accent))]! px-3 text-[13px] text-primary! focus-visible:outline-2 focus-visible:outline-ring",
+    add: HIT.replace("-inset-1.5", "-inset-1") + " inline-flex size-9 min-h-9! min-w-9! cursor-pointer items-center justify-center rounded-full border border-border bg-transparent text-muted-foreground! hover:text-foreground! focus-visible:outline-2 focus-visible:outline-ring",
     input: "h-11 rounded-full border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none",
   };
 
