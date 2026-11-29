@@ -11,9 +11,9 @@ const block = {
   version: "0.10.0",
   date: null,
   groups: [
-    { kind: "Added", items: ["a"] },
-    { kind: "Fixed", items: ["b"] },
-    { kind: "Reworked", items: ["c"] },
+    { kind: "Added" as const, items: ["a"] },
+    { kind: "Fixed" as const, items: ["b"] },
+    { kind: "Reworked" as const, items: ["c"] },
   ],
   total: 3,
   more: 0,
