@@ -1,5 +1,9 @@
 <script lang="ts">
   import { pageSrc } from "./pages";
+  import { shellEnabled } from "../shell/nav";
+
+  // Flag on (D-54): D-07 chrome surface, accent outline on the current thumb.
+  const shell = shellEnabled();
 
   let { count, shown, template, wide = new Set<number>(), onjump }: {
     count: number;
@@ -66,16 +70,17 @@
   });
 </script>
 
-<div class="strip" data-testid="thumb-strip" bind:this={stripEl}>
+<div class={shell ? "d54-strip" : "strip"} data-testid="thumb-strip" bind:this={stripEl}>
   {#each Array.from({ length: count }, (_, i) => i) as i (i)}
     <button
-      class="thumb" class:on={shown.includes(i + 1)} class:wide={wide.has(i + 1)}
+      class={shell ? "d54-thumb" : "thumb"} class:on={shown.includes(i + 1)} class:wide={wide.has(i + 1)}
       aria-label="Page {i + 1}" data-page={i + 1}
       onclick={() => onjump(i + 1)}
     >
-      <span class="num">{i + 1}</span>
+      <span class={shell ? "d54-num" : "num"}>{i + 1}</span>
       {#if template && i >= lo && i <= hi && !broken[i + 1]}
         <img
+          class={shell ? "d54-img" : undefined}
           src={pageSrc(template, i + 1)}
           alt="" loading="lazy"
           data-page={i + 1} onerror={onErr}
@@ -137,6 +142,66 @@
     font-variant-numeric: tabular-nums;
   }
   img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .d54-strip {
+    position: absolute;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(720px, calc(100% - 32px));
+    border-radius: 10px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+    background: color-mix(in oklab, var(--card) 92%, transparent);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(8px);
+    box-shadow: var(--shadow-float);
+    font-size: 13px;
+  }
+  .d54-thumb {
+    position: relative;
+    flex: none;
+    width: 70px;
+    height: 104px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: var(--muted);
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .d54-thumb.wide { width: 156px; }
+  .d54-thumb.on {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+  .d54-thumb:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .d54-num {
+    color: var(--foreground);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .d54-img {
     position: absolute;
     inset: 0;
     width: 100%;

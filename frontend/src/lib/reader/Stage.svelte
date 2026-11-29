@@ -8,6 +8,7 @@
 		displayOrder,
 		slideFrom,
 		type Dir,
+		type Turn,
 		type Fit,
 	} from "./pages";
 
@@ -19,6 +20,7 @@
 		fit,
 		zoom,
 		dir,
+		turn,
 		est,
 		onsize,
 		onturn,
@@ -32,6 +34,7 @@
 		fit: Fit;
 		zoom: number;
 		dir: Dir;
+		turn: Turn;
 		est: { w: number; h: number } | null;
 		onsize: (n: number, w: number, h: number) => void;
 		onturn: (delta: 1 | -1) => void;
@@ -50,7 +53,7 @@
 		const side = slideFrom(prevPage, p, groups, dir);
 		prevPage = p;
 		from =
-			side && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+			turn !== "none" && side && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
 				? side
 				: null;
 	});
@@ -98,7 +101,7 @@
 	onwheel={handleWheel}
 >
 	{#key page}
-		<div class="row" data-from={from} style:--slide="{Math.round(width * 0.18)}px">
+		<div class="row" data-from={from} data-turn={turn} style:--slide="{Math.round(width * (turn === "swipe" ? 1 : 0.18))}px">
 			{#each order as n (n)}
 				<PageImg
 					{n}
@@ -150,6 +153,23 @@
 
 	.row[data-from="right"] {
 		--dx: var(--slide);
+	}
+
+	.row[data-turn="swipe"] {
+		animation-duration: 260ms;
+	}
+
+	.row[data-turn="swipe"][data-from] {
+		animation-name: swipe-in;
+	}
+
+	@keyframes swipe-in {
+		from {
+			transform: translateX(var(--dx));
+		}
+		to {
+			transform: translateX(0);
+		}
 	}
 
 	@keyframes slide-in {

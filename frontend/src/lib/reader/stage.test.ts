@@ -43,6 +43,7 @@ function makeProps(overrides: Record<string, unknown> = {}) {
     fit: "both",
     zoom: 100,
     dir: "ltr",
+    turn: "slide",
     est: null,
     onsize: vi.fn(),
     onturn: vi.fn(),
@@ -115,6 +116,22 @@ describe("Stage page slide", () => {
     await rerender({ ...props, page: 3, shown: [3] } as never);
     const row = container.querySelector(".row")!;
     expect(row.getAttribute("data-from")).toBeNull();
+  });
+
+  it("turn none: no data-from on page change", async () => {
+    const props = makeProps({ groups: [[1], [2], [3]], page: 1, shown: [1], turn: "none" });
+    const { container, rerender } = render(Stage, props as never);
+    await rerender({ ...props, page: 2, shown: [2] } as never);
+    expect(container.querySelector(".row")!.getAttribute("data-from")).toBeNull();
+  });
+
+  it("turn swipe: full-width slide", async () => {
+    const props = makeProps({ groups: [[1], [2], [3]], page: 1, shown: [1], turn: "swipe" });
+    const { container, rerender } = render(Stage, props as never);
+    await rerender({ ...props, page: 2, shown: [2] } as never);
+    const row = container.querySelector(".row")!;
+    expect(row.getAttribute("data-from")).toBe("right");
+    expect(row.getAttribute("data-turn")).toBe("swipe");
   });
 
   it("reduced motion: no data-from on page change", async () => {
