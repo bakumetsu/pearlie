@@ -159,3 +159,16 @@ describe('shell touch targets', () => {
     });
   }
 });
+
+// ── detail page, flag on (class-string check) ────────────────────────────────
+
+describe('detail page touch targets (flag on)', () => {
+  const detailFiles: [string, RegExp][] = [
+    ['RatingStars', /size-11/], ['TagChips', /min-h-11[\s\S]*size-11/], ['ZoomControls', /min-h-11|size-11|h-11/],
+  ];
+  for (const [name, re] of detailFiles) {
+    it(`${name} carries a 44 px class`, () => {
+      expect(re.test(sources[`/src/lib/item/${name}.svelte`] ?? '')).toBe(true);
+    });
+  }
+});
