@@ -464,7 +464,7 @@
             </div>
           </div>
         {:else if view.status !== "gone" && stageSrc}
-          <ImageStage src={stageSrc} alt={name} preload={null} {zoom} disabled={zoomLocked} />
+          <ImageStage src={stageSrc} alt={name} preload={null} {zoom} disabled={zoomLocked} backdrop={backdrop > 0} />
         {/if}
         {#if view.status === "loading" && !web}<span class="absolute size-8 animate-spin rounded-full border-[3px] border-white/30 border-t-white" aria-hidden="true"></span>{/if}
       </div>

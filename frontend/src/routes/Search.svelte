@@ -98,7 +98,8 @@
     const toggled = lastMergedSafe !== undefined && safe !== lastMergedSafe;
     lastMergedSafe = safe;
     untrack(() => {
-      if (on) mergedRow.load({ key, force: toggled });
+      // Safe mode off: the shown tiles are safe too, so they stay until the open answer replaces them.
+      if (on) mergedRow.load({ key, force: toggled, keep: toggled && !safe });
       else mergedRow.abort();
     });
   });

@@ -176,7 +176,7 @@
 </BookPage>
 
 <style>
-  h2 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+  h2 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; color: var(--muted-foreground); letter-spacing: .04em; }
   section { margin-bottom: 16px; }
   .note { text-align: center; color: var(--muted); padding: 24px 0; }
   .spin { display: inline-flex; animation: spin 1s linear infinite; }

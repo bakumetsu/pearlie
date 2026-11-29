@@ -248,7 +248,7 @@
           {@const rs = rowStates[row.kind]}
           <SectionRow
             wide={false}
-            thumbRatio={row.kind === "series" ? 2 / 3 : row.kind === "videos" ? 16 / 9 : 4 / 3}
+            thumbRatio={row.kind === "series" ? 2 / 3 : row.kind === "videos" ? 16 / 9 : 2 / 3}
             title={row.title}
             count={rs.total}
             seeAllHref={seeAllHref(row.seeAll)}
@@ -258,11 +258,11 @@
           >
             {#if rs.status === "loading"}
               {#each Array.from({ length: 7 }, (_, i) => i) as i (i)}
-                <Skeleton class={"bg-border " + (row.kind === "series" ? "aspect-[2/3]" : row.kind === "videos" ? "aspect-video" : "aspect-[4/3]")} />
+                <Skeleton class={"bg-border " + (row.kind === "series" ? "aspect-[2/3]" : row.kind === "videos" ? "aspect-video" : "aspect-[2/3]")} />
               {/each}
             {:else}
               {#each rs.items as item (item.id)}
-                <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); openLocal(e, item, rs.items); }} landscape selectable rowRatio={row.kind === "series" ? "2 / 3" : row.kind === "videos" ? "16 / 9" : "4 / 3"} />
+                <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); openLocal(e, item, rs.items); }} landscape selectable rowRatio={row.kind === "series" ? "2 / 3" : row.kind === "videos" ? "16 / 9" : "2 / 3"} />
               {/each}
             {/if}
           </SectionRow>

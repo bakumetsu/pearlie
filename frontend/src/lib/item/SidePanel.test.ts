@@ -82,3 +82,11 @@ describe("SidePanel", () => {
     expect(css).toMatch(/\.mth\s*\{[^}]*width:\s*121px/);
   });
 });
+
+describe("SidePanel heading colour", () => {
+  it("uses the light muted-foreground token, not the dark muted background token", () => {
+    const h3 = css.match(/\n\s*h3 \{([^}]*)\}/)![1];
+    expect(h3).toContain("color: var(--muted-foreground)");
+    expect(h3).not.toMatch(/color: var\(--muted\)/);
+  });
+});

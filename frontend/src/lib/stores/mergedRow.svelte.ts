@@ -91,8 +91,11 @@ export function createMergedRow(api: Api, opts?: { now?: () => number }) {
       });
   }
 
-  /** Load the row. `key` names the answer in the 10 min memory (rail ids and safe mode). */
-  function load(o?: { key?: string; force?: boolean }) {
+  /**
+   * Load the row. `key` names the answer in the 10 min memory (rail ids and safe mode).
+   * `keep`: leave the tiles on screen until the new answer comes, so the row changes once.
+   */
+  function load(o?: { key?: string; force?: boolean; keep?: boolean }) {
     stop();
     token++;
     lastKey = o?.key ?? "merged:";
@@ -104,6 +107,10 @@ export function createMergedRow(api: Api, opts?: { now?: () => number }) {
       }
     }
     answers.delete(lastKey);
+    if (o?.keep && status === "done") {
+      request(0);
+      return;
+    }
     status = "loading";
     error = null;
     items = [];

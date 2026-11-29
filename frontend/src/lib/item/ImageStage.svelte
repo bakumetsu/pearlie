@@ -3,12 +3,14 @@
   import { wheelFactor, type Zoom } from "./zoomModel.svelte";
   import ZoomControls from "./ZoomControls.svelte";
 
-  let { src, alt, preload = null, zoom, disabled = false }: {
+  let { src, alt, preload = null, zoom, disabled = false, backdrop = false }: {
     src: string;
     alt: string;
     preload?: string | null;
     zoom: Zoom;
     disabled?: boolean;
+    /** A backdrop sits behind the stage: stay transparent so the blur shows. */
+    backdrop?: boolean;
   } = $props();
 
   let stageEl: HTMLDivElement | undefined = $state();
@@ -256,6 +258,7 @@
 
 <div
   class="stage"
+  class:backdrop={backdrop}
   role="presentation"
   class:zoomed={zoom.active}
   class:panning={gesture}
@@ -300,6 +303,9 @@
     overflow: hidden;
     touch-action: none;
     user-select: none;
+  }
+  .stage.backdrop {
+    background: transparent;
   }
   .stage.zoomed {
     overflow: hidden;

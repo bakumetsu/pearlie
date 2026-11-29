@@ -25,6 +25,20 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("createMergedRow", () => {
+  it("keep leaves the tiles on screen until the new answer replaces them", async () => {
+    const a = row({ items: [item("danbooru", 1)], sites: [site("danbooru", "ok")] });
+    const b = row({ items: [item("danbooru", 2)], sites: [site("danbooru", "ok")] });
+    const { api } = fakeApi([a, b]);
+    const m = createMergedRow(api);
+    m.load({ key: "safe" });
+    await vi.advanceTimersByTimeAsync(0);
+    m.load({ key: "open", force: true, keep: true });
+    expect(m.status).toBe("done");
+    expect(m.items).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.items[0].post_id).toBe("2");
+  });
+
   it("loads once and keeps a complete answer for 10 minutes", async () => {
     const { api, mergedRow } = fakeApi([row({ items: [item("danbooru", 1)], sites: [site("danbooru", "ok"), site("gelbooru", "ok")] })]);
     const m = createMergedRow(api);
