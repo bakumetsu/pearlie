@@ -48,7 +48,7 @@
       className,
     )}>{@render trigger(current)}</DropdownMenu.Trigger
   >
-  <DropdownMenu.Content sideOffset={6} align="start" class={cn(menuPanelClass, "z-30")}>
+  <DropdownMenu.Content sideOffset={6} align="start" class={cn(menuPanelClass, "static z-30")}>
     {#if multiple}
       {#each options as o (o.value)}
         <DropdownMenu.CheckboxItem
