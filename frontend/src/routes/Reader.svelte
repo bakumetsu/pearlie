@@ -15,6 +15,8 @@
 	import ScrollStage from "../lib/reader/ScrollStage.svelte";
 	import EndCard from "../lib/reader/EndCard.svelte";
 	import Controls from "../lib/reader/Controls.svelte";
+	import Skeleton from "../lib/ui/Skeleton.svelte";
+	import { shellEnabled } from "../lib/shell/nav";
 	import { createAutoHide, createMoveGuard, keyShowsChrome } from "../lib/reader/autohide";
 	import { createProgress } from "../lib/reader/progress";
 	import { loadSettings, saveSettings, type Settings } from "../lib/reader/settings";
@@ -34,6 +36,9 @@
 	} from "../lib/reader/pages";
 
 	let { match }: { match: Match } = $props();
+
+	// Flag on (D-54): D-07 look on tokens; markup and logic are the same, only classes differ.
+	const shell = shellEnabled();
 
 	const api = getApi();
 	const router = getRouter();
@@ -342,24 +347,28 @@
 	});
 </script>
 
-<div class="reader" role="application" aria-label="Reader">
+<div class={shell ? "reader ui-root d54" : "reader"} role="application" aria-label="Reader">
 	{#if status === "loading"}
 		<div class="center">
-			<div class="skeleton"></div>
+			{#if shell}
+				<Skeleton class="d54-skeleton" />
+			{:else}
+				<div class="skeleton"></div>
+			{/if}
 		</div>
 	{:else if status === "error"}
 		<div class="center">
-			<p class="msg">Could not open this book.</p>
+			<p class={shell ? "d54-msg" : "msg"}>Could not open this book.</p>
 			<div class="row">
-				<button class="btn" onclick={() => load()}>Retry</button>
-				<button class="btn ghost" onclick={back}>Back</button>
+				<button class={shell ? "d54-btn primary" : "btn"} onclick={() => load()}>Retry</button>
+				<button class={shell ? "d54-btn" : "btn ghost"} onclick={back}>Back</button>
 			</div>
 		</div>
 	{:else}
 		{#if count === 0}
 			<div class="center">
-				<p class="msg">This book has no pages.</p>
-				<button class="btn ghost" onclick={back}>Back</button>
+				<p class={shell ? "d54-msg" : "msg"}>This book has no pages.</p>
+				<button class={shell ? "d54-btn" : "btn ghost"} onclick={back}>Back</button>
 			</div>
 		{:else if mode === "scroll"}
 			<ScrollStage
@@ -450,7 +459,7 @@
 	{/if}
 
 	{#if toast}
-		<div class="toast" role="status">{toast}</div>
+		<div class={shell ? "d54-toast" : "toast"} role="status">{toast}</div>
 	{/if}
 </div>
 
@@ -536,6 +545,75 @@
 		border-radius: var(--r-md);
 		padding: 8px 14px;
 		color: var(--text);
+		font-size: 14px;
+		z-index: 20;
+	}
+
+	/* Flag on (D-54): D-07 tokens. Colour and weight classes sit on the element itself so tokens.css button rules lose. */
+	.d54 {
+		color: var(--foreground);
+	}
+
+	.d54 :global(.d54-skeleton) {
+		width: min(70vw, 640px);
+		aspect-ratio: 16 / 9;
+		border-radius: 10px;
+		background: var(--card);
+	}
+
+	.d54-msg {
+		margin: 0;
+		color: var(--muted-foreground);
+		font-size: 15px;
+	}
+
+	.d54-btn {
+		min-height: 44px;
+		min-width: 44px;
+		padding: 0 16px;
+		border: 1px solid var(--border-strong);
+		background: transparent;
+		color: var(--foreground);
+		border-radius: 8px;
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
+	}
+
+	.d54-btn:hover {
+		background: var(--border);
+	}
+
+	.d54-btn.primary {
+		background: var(--primary);
+		border-color: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	.d54-btn.primary:hover {
+		background: var(--primary);
+		filter: brightness(1.08);
+	}
+
+	.d54-btn:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	.d54-toast {
+		position: absolute;
+		left: 16px;
+		bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+		max-width: calc(100vw - 32px);
+		min-height: 48px;
+		display: flex;
+		align-items: center;
+		padding: 0 16px;
+		background: #1c1c22;
+		border: 1px solid var(--border-strong);
+		border-radius: 10px;
+		box-shadow: var(--shadow-float);
+		color: var(--foreground);
 		font-size: 14px;
 		z-index: 20;
 	}
