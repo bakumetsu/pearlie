@@ -1,8 +1,8 @@
 /* Shared Options look (design v12): floating surface cards, airy 68px rows. */
 :is(.options, .opts-shell) .card {
-  background: var(--surface);
+  background: var(--card);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: 8px;
   padding: 0 0 4px;
   margin: 0 0 20px;
   max-inline-size: 960px;
@@ -12,14 +12,14 @@
 :is(.options, .opts-shell) .card > h2 {
   margin: 0;
   padding: 16px 16px 2px;
-  font-size: var(--t-15);
+  font-size: 15px;
   font-weight: 600;
 }
 
 :is(.options, .opts-shell) .card .hint {
   margin: 0;
   padding: 2px 16px 4px;
-  font-size: var(--t-13);
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -28,12 +28,12 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--s-3);
+  gap: 12px;
   min-height: 68px;
   margin: 0 16px;
   padding: 10px 0;
   border-top: 1px solid #2c2c33;
-  font-size: var(--t-15);
+  font-size: 15px;
 }
 
 :is(.options, .opts-shell) .card .card-title + .row,
@@ -58,7 +58,7 @@
 :is(.options, .opts-shell) .row-hint {
   display: block;
   margin-top: 4px;
-  font-size: var(--t-13);
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -73,12 +73,12 @@
 }
 
 :is(.options, .opts-shell) .muted {
-  font-size: var(--t-13);
+  font-size: 13px;
   color: var(--muted);
 }
 
 :is(.options, .opts-shell) .err {
-  font-size: var(--t-13);
+  font-size: 13px;
   color: var(--danger-hot);
 }
 
@@ -86,11 +86,11 @@
   min-height: 44px;
   min-width: 44px;
   width: 84px;
-  padding: 0 var(--s-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  background: var(--bg);
-  color: var(--text);
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
   font: inherit;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -119,8 +119,8 @@
   padding: 3px 10px;
   border: 0;
   border-radius: 99px;
-  background: var(--line);
-  font-size: var(--t-12);
+  background: var(--border);
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -144,12 +144,12 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
   background: transparent;
-  color: var(--text);
+  color: var(--foreground);
   font: inherit;
-  font-size: var(--t-14);
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -159,7 +159,7 @@
 }
 
 :is(.options, .opts-shell) .card .btn.primary {
-  background: var(--accent-bg);
+  background: var(--o-accent);
   border-color: transparent;
   color: var(--accent);
 }
@@ -168,7 +168,7 @@
 :is(.options, .opts-shell) .slider {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: 12px;
   width: 170px;
 }
 
@@ -183,7 +183,7 @@
 /* Live preview card */
 :is(.options, .opts-shell) .card.live {
   background: #1a1a20;
-  outline: 1px dashed var(--line-strong);
+  outline: 1px dashed var(--border-strong);
   outline-offset: -1px;
 }
 
@@ -218,7 +218,7 @@
 }
 
 :is(.options, .opts-shell) .live-cap {
-  font-size: var(--t-12);
+  font-size: 12px;
   color: var(--muted);
   text-align: center;
 }
@@ -255,22 +255,13 @@
   --o-accent: var(--accent);
 }
 .opts-shell .opts-alias {
-  --bg: var(--background);
-  --surface: var(--card);
-  --line: var(--border);
-  --line-strong: var(--border-strong);
-  --text: var(--foreground);
-  --muted: var(--muted-foreground);
   --accent: var(--o-primary);
-  --accent-bg: var(--o-accent);
-  --on-accent: var(--primary-foreground);
+  --muted: var(--muted-foreground);
   --danger-hot: var(--destructive);
   --danger-fg: var(--destructive);
   --danger-bg: color-mix(in oklch, var(--destructive) 15%, transparent);
   --ok-fg: var(--ok);
   --ok-bg: color-mix(in oklch, var(--ok) 15%, transparent);
-  --r-sm: 8px;
-  --r-md: 10px;
   --font: var(--font-sans);
 }
 .opts-shell .opts-alias .card {

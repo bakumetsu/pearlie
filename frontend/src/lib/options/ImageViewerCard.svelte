@@ -98,8 +98,8 @@
 		height: 150px;
 		position: relative;
 		overflow: hidden;
-		border-radius: var(--r-md);
-		border: 1px solid var(--line);
+		border-radius: 10px;
+		border: 1px solid var(--border);
 		background: #000;
 	}
 	.preview-img {

@@ -160,13 +160,13 @@
 		margin: 0;
 		padding: 16px 16px 2px;
 		border-top: 1px solid #2c2c33;
-		font-size: var(--t-15);
+		font-size: 15px;
 		font-weight: 400;
 	}
 	.delay-line {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
+		gap: 12px;
 		min-height: 60px;
 		margin: 0 16px;
 		padding: 8px 0;
@@ -178,7 +178,7 @@
 		flex: 1;
 		min-width: 0;
 		padding-left: 16px;
-		font-size: var(--t-15);
+		font-size: 15px;
 	}
 	.delay-field {
 		display: inline-flex;

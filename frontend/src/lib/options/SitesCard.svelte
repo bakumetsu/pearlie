@@ -160,7 +160,7 @@
 	}
 	.shead {
 		padding: 6px 0 2px;
-		font-size: var(--t-12);
+		font-size: 12px;
 		color: var(--muted);
 	}
 	.srow {
@@ -168,7 +168,7 @@
 		padding: 6px 0;
 		border-top: 1px solid #2c2c33;
 		row-gap: 2px;
-		font-size: var(--t-15);
+		font-size: 15px;
 	}
 	.site {
 		display: flex;
@@ -176,18 +176,18 @@
 		min-width: 0;
 	}
 	.site b {
-		font-size: var(--t-14);
+		font-size: 14px;
 		font-weight: 600;
 	}
 	.url {
-		font-size: var(--t-12);
+		font-size: 12px;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.reason {
 		grid-column: 2 / -1;
-		font-size: var(--t-13);
+		font-size: 13px;
 		color: var(--muted);
 	}
 	.reason:empty {
@@ -209,9 +209,9 @@
 		width: max-content;
 		padding: 2px 8px;
 		border-radius: 99px;
-		background: var(--line);
+		background: var(--border);
 		color: var(--muted);
-		font-size: var(--t-12);
+		font-size: 12px;
 		white-space: nowrap;
 	}
 	.pill.ready {
@@ -244,7 +244,7 @@
 	.load-error {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
+		gap: 12px;
 		margin: 0 16px;
 		padding: 6px 0;
 	}

@@ -86,13 +86,13 @@
 
 <style>
 	.cl {
-		font-size: var(--t-13);
+		font-size: 13px;
 	}
 	.cl-top {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--s-2);
+		gap: 8px;
 	}
 	.cl-top h2 {
 		margin: 0;
@@ -101,16 +101,16 @@
 		display: inline-flex;
 	}
 	.note {
-		margin: var(--s-2) 0;
+		margin: 8px 0;
 	}
 	.cl-block {
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--border);
 	}
 	.cl-block summary {
 		min-height: 44px;
 		display: flex;
 		align-items: center;
-		gap: var(--s-2);
+		gap: 8px;
 		cursor: pointer;
 	}
 	.ver {
@@ -125,11 +125,11 @@
 		}
 	}
 	.pill {
-		background: var(--accent-bg);
+		background: var(--o-accent);
 		color: var(--accent);
-		font-size: var(--t-12);
+		font-size: 12px;
 		border-radius: 999px;
-		padding: 2px var(--s-2);
+		padding: 2px 8px;
 	}
 	.pill.dev {
 		background: var(--ok-bg);
@@ -140,44 +140,44 @@
 	}
 	.seg {
 		background: transparent;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--border-strong);
 		color: var(--muted);
 		border-radius: 0;
 		min-width: 44px;
 		min-height: 44px;
-		padding: 0 var(--s-2);
-		font-size: var(--t-13);
+		padding: 0 8px;
+		font-size: 13px;
 		cursor: pointer;
 	}
 	.seg[aria-pressed="true"] {
 		background: var(--accent);
-		color: var(--on-accent);
+		color: var(--primary-foreground);
 	}
 	.more {
 		display: flex;
 		align-items: center;
-		gap: var(--s-2);
-		margin-top: var(--s-3);
+		gap: 8px;
+		margin-top: 12px;
 	}
 	.more .btn {
 		display: inline-flex;
 		align-items: center;
-		gap: var(--s-1);
+		gap: 4px;
 	}
 	.empty {
 		display: flex;
 		align-items: center;
-		gap: var(--s-2);
+		gap: 8px;
 	}
 	.skeleton {
 		display: grid;
-		gap: var(--s-2);
-		margin-top: var(--s-3);
+		gap: 8px;
+		margin-top: 12px;
 	}
 	.skeleton span {
 		height: 44px;
-		border-radius: var(--r-sm);
-		background: var(--line);
+		border-radius: 8px;
+		background: var(--border);
 	}
 	.spin {
 		display: inline-flex;

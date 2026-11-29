@@ -353,7 +353,7 @@
 		z-index: 1000;
 	}
 	.dialog {
-		background: var(--bg, #1a1a1a);
+		background: var(--background, #1a1a1a);
 		border: 1px solid var(--border, #333);
 		border-radius: var(--radius, 8px);
 		padding: var(--pad, 16px);

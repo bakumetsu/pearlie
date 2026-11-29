@@ -410,6 +410,6 @@
   .row dd {
     margin: 0;
     color: var(--muted);
-    font-size: var(--t-13);
+    font-size: 13px;
   }
 </style>
