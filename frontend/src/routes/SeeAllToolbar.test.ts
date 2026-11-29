@@ -338,7 +338,8 @@ describe("SeeAll toolbar", () => {
     expect(toolbarSrc).toMatch(/import Button from "\.\.\/ui\/Button\.svelte"/);
     expect(toolbarSrc).toMatch(/import Select from "\.\.\/ui\/Select\.svelte"/);
     expect(toolbarSrc).toMatch(/import DropdownMenu from "\.\.\/ui\/DropdownMenu\.svelte"/);
-    expect(sheetSrc.match(/min-height: 44px/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(sheetSrc).toMatch(/import Button from "\.\.\/ui\/Button\.svelte"/);
+    expect(sheetSrc.match(/<Button variant="chip"/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
   it("phone keeps a wrapping toolbar row; nowrap only from 640px", () => {

@@ -710,6 +710,6 @@
   .shown { font-size: 0.875rem; color: var(--muted); }
   .end-note { margin: 0; padding: var(--s-4); text-align: center; color: var(--muted); font-size: 0.875rem; }
   .empty { text-align: center; padding: var(--s-8); color: var(--text); }
-  .empty p { margin: 0 0 var(--s-2); }
+
   .notice { margin: 0; font-size: 0.875rem; color: var(--muted); }
 </style>

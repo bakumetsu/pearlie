@@ -102,27 +102,6 @@
     gap: 6px;
   }
 
-  .pager button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: 1px solid var(--border, rgba(127, 127, 127, 0.25));
-    background: var(--surface);
-    color: var(--text);
-    border-radius: var(--r-md);
-    cursor: pointer;
-  }
-
-  .pager button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
   .pager select,
   .pager input {
     height: 44px;

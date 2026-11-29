@@ -59,22 +59,6 @@
 </div>
 
 <style>
-  .notice {
-    margin: 0;
-    padding: var(--s-2, 8px);
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
   .d54-bk {
     position: absolute;
     top: 72px;

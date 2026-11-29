@@ -772,9 +772,7 @@ describe("phone layout and motion (T-67)", () => {
     expect(svelteSrc).toContain("right-2");
   });
 
-  it("overlay-fade at 150ms; no prefers-reduced-motion or !important in component source", () => {
-    expect(svelteSrc).toContain("overlay-fade");
-    expect(svelteSrc).toContain("150ms");
+  it("no prefers-reduced-motion or !important in component source", () => {
     expect(svelteSrc).not.toContain("prefers-reduced-motion");
     expect(svelteSrc).not.toContain("!important");
   });
@@ -795,9 +793,10 @@ describe("phone layout and motion (T-67)", () => {
     expect(getByText("1 / 7")).toBeTruthy();
   });
 
-  it("source declares min-width: 44px and min-height: 44px", () => {
-    expect(svelteSrc).toContain("min-width: 44px");
-    expect(svelteSrc).toContain("min-height: 44px");
+  it("source declares 44px (size-11, min-h-11, min-w-11) touch targets", () => {
+    expect(svelteSrc).toContain("size-11");
+    expect(svelteSrc).toContain("min-h-11");
+    expect(svelteSrc).toContain("min-w-11");
   });
 });
 

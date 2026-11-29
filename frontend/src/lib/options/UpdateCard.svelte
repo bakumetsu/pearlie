@@ -396,22 +396,7 @@
 		font-size: var(--t-13);
 		margin-bottom: var(--s-2);
 	}
-	.sheet {
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: var(--r-md);
-		padding: var(--s-3);
-		width: 100%;
-		max-width: 480px;
-		font-size: var(--t-13);
-	}
-	.sheet h3 {
-		margin: 0 0 var(--s-2);
-		font-size: var(--t-15);
-	}
-	.jobs {
-		color: var(--danger-fg);
-	}
+
 	.sep {
 		display: inline-block;
 		width: 12px;

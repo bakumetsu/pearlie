@@ -395,22 +395,10 @@
   </div>
 
 <style>
-  .options {
-    display: flex;
-    height: 100%;
-    min-height: 0;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    color: var(--text);
-  }
-
   .pane {
     flex: 1;
     overflow-y: auto;
     padding: 16px 24px;
-  }
-
-  .search-wrap :global(svg) {
-    flex: none;
   }
 
   /* ── Placeholder cards: the shared look lives in options.css ── */
@@ -423,14 +411,5 @@
     margin: 0;
     color: var(--muted);
     font-size: var(--t-13);
-  }
-
-  .hit-card :global(.card) {
-    margin-bottom: 0;
-  }
-
-  .hit-card :global(.row-hit) {
-    background: color-mix(in srgb, var(--accent, #7aa2ff) 14%, transparent);
-    border-radius: var(--r-sm);
   }
 </style>

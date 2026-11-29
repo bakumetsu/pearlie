@@ -100,17 +100,6 @@
     font-size: var(--t-13, 13px);
   }
 
-  .key {
-    font-family: ui-monospace, Consolas, monospace;
-    color: var(--accent, #7FB0FF);
-    white-space: nowrap;
-    padding-right: 16px;
-  }
-
-  .desc {
-    color: var(--t-13, var(--muted));
-  }
-
   .d54-close {
     position: absolute;
     top: 8px;

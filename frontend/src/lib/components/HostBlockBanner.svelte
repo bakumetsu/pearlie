@@ -14,20 +14,6 @@
 {/if}
 
 <style>
-  .host-block {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 24px;
-    text-align: center;
-    background: var(--bg, #111);
-    color: var(--fg, #eee);
-  }
   h1 {
     font-size: 1.25rem;
     margin: 0;
@@ -36,8 +22,5 @@
     margin: 0;
     max-width: 36rem;
     overflow-wrap: anywhere;
-  }
-  .hint {
-    opacity: 0.7;
   }
 </style>

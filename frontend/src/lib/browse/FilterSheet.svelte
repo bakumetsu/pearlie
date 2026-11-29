@@ -61,10 +61,3 @@
     {/if}
     <Button variant="default" class="mt-4 w-full" onclick={apply}>Apply</Button>
   </Sheet>
-
-<style>
-  .chip { min-height: 44px; padding: 0 var(--s-4); border: 1px solid var(--text); border-radius: var(--s-4); background: none; color: var(--text); cursor: pointer; font: inherit; }
-  .chip[aria-pressed="true"] { background: var(--text); color: var(--surface); }
-  .chip:disabled { opacity: 0.5; cursor: not-allowed; }
-  .apply { width: 100%; min-height: 44px; margin-top: var(--s-4); border: none; border-radius: var(--s-2); background: var(--text); color: var(--surface); cursor: pointer; font: inherit; font-weight: 700; }
-</style>

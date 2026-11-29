@@ -349,8 +349,7 @@
   </div>
 
 <style>
-  input,
-  select {
+  input {
     min-height: 44px;
     background: var(--bg);
     color: var(--text);
@@ -363,28 +362,7 @@
     outline: none;
   }
 
-  .leave {
-    position: sticky;
-    z-index: 5;
-    bottom: var(--s-4);
-    display: flex;
-    align-items: center;
-    gap: var(--s-3);
-    justify-content: space-between;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
-    padding: var(--s-3) var(--s-4);
-    margin-top: var(--s-4);
-  }
-
   :focus-visible {
     outline: 2px solid var(--accent);
-  }
-
-  .hint {
-    max-inline-size: var(--measure);
-    color: var(--muted);
-    font-size: var(--t-13);
   }
 </style>

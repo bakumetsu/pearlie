@@ -87,25 +87,6 @@
 </div>
 
 <style>
-  .strip {
-    position: absolute;
-    bottom: 76px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(720px, calc(100% - 32px));
-    border-radius: 12px;
-    display: flex;
-    gap: var(--s-2, 8px);
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 4px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-strong, #34343b) transparent;
-    background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
-    backdrop-filter: blur(8px);
-    font-size: var(--t-13, 13px);
-  }
   img {
     position: absolute;
     inset: 0;

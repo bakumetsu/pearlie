@@ -47,12 +47,6 @@
 </div>
 
 <style>
-	.heading {
-		margin: 0 0 var(--s-4);
-		font-size: 15px;
-		font-weight: 600;
-	}
-
 	.d54-card {
 		margin: auto;
 		padding: 32px;

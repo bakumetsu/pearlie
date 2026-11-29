@@ -76,9 +76,6 @@
 </div>
 
 <style>
-  .bar { width: 100%; margin-top: var(--s-4); }
-  .field { display: flex; align-items: center; gap: var(--s-1); min-height: 44px; padding: 0 var(--s-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); }
-  .field:focus-within { border-color: var(--accent); }
   .ibtn-shell { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: none; background: none; color: var(--muted-foreground); cursor: pointer; border-radius: 9999px; }
   .ibtn-shell:hover { color: var(--foreground); }
 </style>

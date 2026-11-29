@@ -511,19 +511,6 @@
 		padding: var(--s-4);
 	}
 
-	.toast {
-		position: absolute;
-		left: var(--s-4);
-		bottom: var(--s-4);
-		background: var(--surface);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--r-md);
-		padding: 8px 14px;
-		color: var(--text);
-		font-size: 14px;
-		z-index: 20;
-	}
-
 	/* Flag on (D-54): D-07 tokens. Colour and weight classes sit on the element itself so tokens.css button rules lose. */
 	.d54 {
 		color: var(--foreground);

@@ -172,27 +172,10 @@
     background: var(--surface);
   }
 
-  .modes.menu button {
-    justify-content: flex-start;
-    gap: var(--s-2);
-    padding: 0 var(--s-2);
-  }
-
   .pp {
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-
-  .pp select {
-    height: 44px;
-    min-width: 5.5em;
-    padding: 0 8px;
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface, #1e1e1e);
-    color: inherit;
-    font-size: 0.9rem;
   }
 
   .custom-input {
@@ -220,34 +203,9 @@
     gap: 4px;
   }
 
-  .modes button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface, #1e1e1e);
-    color: inherit;
-    cursor: pointer;
-    padding: 0;
-  }
-
-  .modes button.active {
-    border-color: var(--accent, #4fc3f7);
-    background: color-mix(in srgb, var(--accent, #4fc3f7) 15%, transparent);
-  }
-
   .zoom-wrap {
     flex: 1;
     min-width: 80px;
-  }
-
-  .zoom-wrap input[type="range"] {
-    width: 100%;
-    height: 44px;
-    accent-color: var(--accent, #4fc3f7);
   }
 
   .viewbtn {
