@@ -3,6 +3,10 @@
   import { formatTime } from "../player/geometry";
   import RatingStars from "./RatingStars.svelte";
   import TagEditor from "./TagEditor.svelte";
+  import { shellEnabled } from "../shell/nav";
+
+  // Flag on (D-52): token look. Flag off: today's markup and CSS.
+  const shell = shellEnabled();
 
   let { detail, tags, onrate, onaddtag, onremovetag, onrejecttag }: {
     detail: LibraryItemDetail;
@@ -41,6 +45,25 @@
   })());
 </script>
 
+{#if shell}
+  <div class="flex flex-col gap-4">
+    <h1 class="m-0 text-xl font-semibold">{detail.title}</h1>
+
+    <p class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Rating</p>
+    <RatingStars value={detail.rating ?? null} onrate={onrate} />
+
+    <p class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tags</p>
+    <TagEditor tags={tags} onadd={onaddtag} onremove={onremovetag} onreject={onrejecttag} />
+
+    <p class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Details</p>
+    <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
+      {#each rows as row (row.dt)}
+        <dt class="text-muted-foreground">{row.dt}</dt>
+        <dd class="m-0 text-right [overflow-wrap:anywhere]">{row.dd}</dd>
+      {/each}
+    </dl>
+  </div>
+{:else}
 <div class="panel">
   <h1 class="title">{detail.title}</h1>
 
@@ -57,6 +80,7 @@
     {/each}
   </dl>
 </div>
+{/if}
 
 <style>
   .panel {

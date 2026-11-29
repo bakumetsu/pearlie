@@ -23,8 +23,16 @@
   import { options } from "../lib/stores/options.svelte";
   import { sfw } from "../lib/stores/sfw.svelte";
   import { backdropStrength } from "../lib/options/backdrop";
+  import { shellEnabled, setItemTitle } from "../lib/shell/nav";
+  import IconButton from "../lib/ui/IconButton.svelte";
+  import Button from "../lib/ui/Button.svelte";
+  import Skeleton from "../lib/ui/Skeleton.svelte";
+  import EmptyState from "../lib/ui/EmptyState.svelte";
 
   let { match }: { match: Match } = $props();
+
+  // Flag on (VITE_UI_SHELL): D-52 look under .ui-root. Flag off: today's markup and CSS, untouched.
+  const shell = shellEnabled();
 
   const api = getApi();
   const router = getRouter();
@@ -54,6 +62,13 @@
       untrack(() => zoom.reset());
       void view.load(kind, id);
     }
+  });
+
+  // The shell top bar shows the item title next to the back arrow.
+  $effect(() => {
+    if (!shell) return;
+    setItemTitle(view.detail?.title ?? "");
+    return () => setItemTitle("");
   });
 
   $effect(() => {
@@ -216,6 +231,12 @@
     panelOpen = !panelOpen;
     savePanel(panelOpen);
     await tick();
+    if (shell) {
+      // The IconButton primitive has no ref: find the control by its label.
+      const sel = panelOpen ? 'button[aria-label="Hide panel"]' : 'button[aria-label="Show panel"]';
+      document.querySelector<HTMLElement>(sel)?.focus();
+      return;
+    }
     if (panelOpen) closeEl?.focus();
     else handleEl?.focus();
   }
@@ -263,6 +284,95 @@
   </div>
 {:else if oneshot}
   <div class="bookpage" aria-busy="true"></div>
+{:else if shell}
+<div class="ui-root grid h-[calc(100dvh-6.5rem)] grid-rows-[auto_1fr] bg-background text-foreground lg:h-[calc(100dvh-3rem)]">
+  <header class="flex items-center gap-1 border-b border-border bg-background px-2">
+    <IconButton class="hidden lg:inline-flex" icon="arrow-left" label="Back" onclick={back} />
+    <span class="flex-1"></span>
+    {#if hasList && view.detail?.kind !== "video"}
+      <IconButton icon="chevron-left" label="Previous item" disabled={!canPrev} onclick={goPrev} />
+      <IconButton icon="chevron-right" label="Next item" disabled={!canNext} onclick={goNext} />
+    {/if}
+    <IconButton
+      class="aria-pressed:bg-accent aria-pressed:text-primary!"
+      icon={view.detail?.favorite ? "heart-filled" : "heart"}
+      label="Favorite"
+      aria-pressed={view.detail?.favorite ?? false}
+      onclick={() => view.toggleFavorite()}
+    />
+    <IconButton class="hover:text-destructive!" icon="trash" label="Delete" onclick={() => void onDelete()} />
+  </header>
+
+  <div
+    class="d52-body relative grid min-h-0 overflow-hidden"
+    class:phone
+    class:collapsed={!panelOpen}
+    style:grid-template-columns={phone ? "minmax(0, 1fr)" : panelOpen ? "minmax(0, 1fr) 360px" : "minmax(0, 1fr) 0px"}
+    onwheel={onWheel}
+  >
+    {#if kind === null || view.status === "gone"}
+      <div class="col-span-full">
+        <EmptyState title="This item is gone">
+          {#snippet action()}<Button onclick={back}>Back</Button>{/snippet}
+        </EmptyState>
+      </div>
+    {:else if view.status === "loading"}
+      <div class="d52-stage" aria-busy="true"><Skeleton class="h-full min-h-70 w-full rounded-none" /></div>
+      <aside class="d52-panel" aria-busy="true" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
+        <IconButton class="mb-2 ml-auto" icon="chevrons-right" label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()} />
+        <Skeleton class="mb-3 h-7 w-2/3" />
+        <Skeleton class="h-24 w-full" />
+      </aside>
+    {:else if view.status === "error"}
+      <div class="col-span-full m-4 flex flex-col items-center gap-3 rounded-lg bg-destructive/15 p-6 text-center" role="alert">
+        <p class="text-destructive">Could not load this item</p>
+        <Button onclick={() => view.load(kind!, id)}>Retry</Button>
+      </div>
+    {:else if view.detail}
+      <div class="d52-stage">
+        {#if view.detail.kind === "image"}
+          <Backdrop src={view.detail.full_url ?? view.detail.thumb_url} strength={backdrop} />
+          <ImageStage
+            src={view.detail.full_url ?? view.detail.thumb_url}
+            alt={view.detail.title}
+            preload={preload}
+            {zoom}
+          />
+        {:else if view.detail.kind === "video"}
+          <StageSlot id={view.detail.id} />
+          {#if player.failed || view.detail.notice?.code === "streams_unavailable"}
+            <p class="m-2 flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-muted-foreground" role="status">
+              This video cannot be played here.
+              {#if view.detail.stash_link}
+                <a class="inline-flex min-h-11 items-center px-2 text-primary!" href={view.detail.stash_link} target="_blank" rel="noopener noreferrer">Open in Stash</a>
+              {/if}
+            </p>
+          {/if}
+        {/if}
+      </div>
+      <aside class="d52-panel" inert={!panelOpen} aria-hidden={!panelOpen} bind:this={panelEl}>
+        <IconButton class="mb-2 ml-auto" icon="chevrons-right" label="Hide panel" aria-expanded={panelOpen} onclick={() => void togglePanel()} />
+        <ItemPanel
+          detail={view.detail}
+          tags={view.tagStrings}
+          onrate={(n) => view.setRating(n)}
+          onaddtag={(t) => view.addTagInput(t)}
+          onremovetag={(t) => view.removeTagByName(t)}
+          onrejecttag={(t) => void rejectTag(api, toasts, t)}
+        />
+      </aside>
+    {/if}
+    {#if !panelOpen && hasPanel}
+      <IconButton
+        class={"d52-handle bg-card" + (handleNear ? " near" : "")}
+        icon="chevrons-left"
+        label="Show panel"
+        aria-expanded={panelOpen}
+        onclick={() => void togglePanel()}
+      />
+    {/if}
+  </div>
+</div>
 {:else}
 <div class="item">
   <header class="bar">
@@ -355,6 +465,65 @@
 {/if}
 
 <style>
+  /* Flag-on (D-52): the page sits under the shell bars, tokens come from .ui-root. */
+  .d52-body { transition: grid-template-columns 250ms ease; }
+  .d52-stage {
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    min-width: 0;
+    min-height: 320px;
+    overflow: hidden;
+    background: #000;
+  }
+  .d52-stage > :global(.stage) { background: transparent; }
+  .d52-stage > :global(:not(.backdrop)) { position: relative; z-index: 1; }
+  .d52-panel {
+    overflow-y: auto;
+    width: 360px;
+    min-width: 360px;
+    padding: 16px 16px 32px;
+    border-left: 1px solid var(--border);
+    background: var(--card);
+    transition: visibility 0s linear 0s;
+  }
+  .d52-body.collapsed:not(.phone) .d52-panel { visibility: hidden; transition: visibility 0s linear 250ms; }
+  .d52-body.phone .d52-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(360px, calc(100% - 16px));
+    min-width: 0;
+    z-index: 5;
+    transition: transform 250ms ease, visibility 0s linear 0s;
+    box-shadow: var(--shadow-float);
+  }
+  .d52-body.phone.collapsed .d52-panel {
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 250ms ease, visibility 0s linear 250ms;
+    pointer-events: none;
+  }
+  .d52-body :global(.d52-handle) {
+    position: absolute;
+    top: 16px;
+    right: 0;
+    z-index: 22;
+    border-right-width: 0;
+    border-color: var(--border);
+    border-radius: 8px 0 0 8px;
+  }
+  .d52-body.phone :global(.d52-handle) { top: 50%; transform: translateY(-50%); }
+  @media (hover: hover) and (pointer: fine) {
+    .d52-body:not(.phone) :global(.d52-handle) { opacity: 0; transition: opacity 150ms ease; }
+    .d52-body:not(.phone) :global(.d52-handle.near),
+    .d52-body:not(.phone) :global(.d52-handle:focus-visible) { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .d52-body, .d52-panel, .d52-body.phone .d52-panel, .d52-body.phone.collapsed .d52-panel { transition: none; }
+    .d52-body :global(.d52-handle) { transition: none; }
+  }
+
   .bookpage { height: 100vh; overflow-y: auto; background: var(--bg); color: var(--text); }
   .item {
     display: grid;

@@ -5,6 +5,19 @@
 <script lang="ts">
   import Icon from "../components/Icon.svelte";
   import { tick } from "svelte";
+  import { shellEnabled } from "../shell/nav";
+
+  // Flag on (D-52): neutral round chips on tokens. Flag off: today's classes and CSS.
+  const shell = shellEnabled();
+  const K = {
+    ul: "ui-root m-0 flex list-none flex-wrap gap-2 p-0 text-foreground",
+    chip: "inline-flex min-h-11 items-center rounded-full border border-border bg-transparent text-[13px]",
+    body: "inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-3 text-foreground! hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+    x: "inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground! hover:text-foreground! focus-visible:outline-2 focus-visible:outline-ring",
+    more: "min-h-11 cursor-pointer rounded-full border-0 bg-accent px-3 text-[13px] text-primary! focus-visible:outline-2 focus-visible:outline-ring",
+    add: "inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-border bg-transparent text-muted-foreground! hover:text-foreground! focus-visible:outline-2 focus-visible:outline-ring",
+    input: "h-11 rounded-full border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none",
+  };
 
   const FOLD_AFTER = 8;
 
@@ -90,13 +103,13 @@
   }
 </script>
 
-<ul class="chips" bind:this={root}>
+<ul class={shell ? K.ul : "chips"} bind:this={root}>
   {#each shown as entry, i (entry.tag.name)}
     {@const rejected = entry.tag.state === "rejected"}
-    <li class="chip" class:rejected class:locked={entry.locked}>
+    <li class={shell ? K.chip : "chip"} class:rejected={!shell && rejected} class:locked={!shell && entry.locked}>
       <button
         type="button"
-        class="body"
+        class={shell ? K.body + (rejected ? " cursor-default! line-through" : "") + (shell && !entry.locked && !readonly ? " pr-0!" : "") : "body"}
         data-chip
         title={entry.locked ? "From a book in this series. Change it on the book." : undefined}
         aria-label={entry.locked ? `${entry.tag.name}. From a book in this series. Change it on the book.` : undefined}
@@ -109,25 +122,25 @@
             <path d="M8 11V7a4 4 0 0 1 8 0v4" />
           </svg>
         {/if}
-        <span class="name">{entry.tag.name}</span>
+        <span class={shell && rejected ? "text-muted-foreground" : "name"}>{entry.tag.name}</span>
       </button>
       {#if !entry.locked && !readonly}
-        <button type="button" class="x" aria-label={xLabel(entry)} onclick={() => handleX(entry, i)}>
+        <button type="button" class={shell ? K.x : "x"} aria-label={xLabel(entry)} onclick={() => handleX(entry, i)}>
           <Icon name={rejected ? "undo" : "x"} size={16} />
         </button>
       {/if}
     </li>
   {/each}
   {#if hidden > 0}
-    <li class="item"><button type="button" class="more" onclick={() => (expanded = true)}>{hidden} more</button></li>
+    <li class={shell ? "inline-flex items-center" : "item"}><button type="button" class={shell ? K.more : "more"} onclick={() => (expanded = true)}>{hidden} more</button></li>
   {:else if expanded && entries.length > FOLD_AFTER}
-    <li class="item"><button type="button" class="more" onclick={() => (expanded = false)}>Show less</button></li>
+    <li class={shell ? "inline-flex items-center" : "item"}><button type="button" class={shell ? K.more : "more"} onclick={() => (expanded = false)}>Show less</button></li>
   {/if}
   {#if !readonly && onadd}
-    <li class="item">
+    <li class={shell ? "inline-flex items-center" : "item"}>
       {#if adding}
         <input
-          class="add-input"
+          class={shell ? K.input : "add-input"}
           type="text"
           aria-label="Add tag"
           placeholder="Add tag"
@@ -137,7 +150,7 @@
           onblur={handleBlur}
         />
       {:else}
-        <button type="button" class="add" data-add aria-label="Add tag" onclick={openAdd}>
+        <button type="button" class={shell ? K.add : "add"} data-add aria-label="Add tag" onclick={openAdd}>
           <Icon name="plus" size={20} />
         </button>
       {/if}
