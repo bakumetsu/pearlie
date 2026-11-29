@@ -1,11 +1,11 @@
-import type { Mode, Fit, Dir } from "./pages";
+import type { Mode, Fit, Dir, Turn } from "./pages";
 
-export type Settings = { mode: Mode | null; fit: Fit; dir: Dir; zoom: number };
+export type Settings = { mode: Mode | null; fit: Fit; dir: Dir; zoom: number; turn: Turn };
 
 export const SETTINGS_KEY = "pearlie.reader.settings";
 export const OLD_MODE_KEY = "pearlie.reader.mode";
 
-export const DEFAULT_SETTINGS: Settings = { mode: null, fit: "both", dir: "ltr", zoom: 100 };
+export const DEFAULT_SETTINGS: Settings = { mode: null, fit: "both", dir: "ltr", zoom: 100, turn: "slide" };
 
 function isMode(value: unknown): value is Mode {
   return value === "single" || value === "spread" || value === "scroll";
@@ -17,6 +17,10 @@ function isFit(value: unknown): value is Fit {
 
 function isDir(value: unknown): value is Dir {
   return value === "ltr" || value === "rtl";
+}
+
+function isTurn(value: unknown): value is Turn {
+  return value === "none" || value === "slide" || value === "swipe";
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -40,6 +44,7 @@ function fromRaw(raw: string | null): Settings | null {
       fit: isFit(parsed.fit) ? parsed.fit : DEFAULT_SETTINGS.fit,
       dir: isDir(parsed.dir) ? parsed.dir : DEFAULT_SETTINGS.dir,
       zoom: zoomFrom(parsed.zoom),
+      turn: isTurn(parsed.turn) ? parsed.turn : DEFAULT_SETTINGS.turn,
     };
   } catch {
     return null;
@@ -56,6 +61,7 @@ function fromOldRaw(oldRaw: string | null): Settings | null {
       fit: isFit(parsed.fit) ? parsed.fit : DEFAULT_SETTINGS.fit,
       dir: parsed.rtl === true ? "rtl" : "ltr",
       zoom: DEFAULT_SETTINGS.zoom,
+      turn: DEFAULT_SETTINGS.turn,
     };
   } catch {
     return null;

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { trapFocus } from "./focus";
-  import type { Mode, Fit, Dir } from "./pages";
+  import type { Mode, Fit, Dir, Turn } from "./pages";
   import Icon, { type IconName } from "../components/Icon.svelte";
   import { shellEnabled } from "../shell/nav";
 
@@ -11,17 +11,21 @@
     mode,
     fit,
     dir,
+    turn,
     onmode,
     onfit,
     ondir,
+    onturn,
     onclose,
   }: {
     mode: Mode;
     fit: Fit;
     dir: Dir;
+    turn: Turn;
     onmode: (m: Mode) => void;
     onfit: (f: Fit) => void;
     ondir: (d: Dir) => void;
+    onturn: (t: Turn) => void;
     onclose: () => void;
   } = $props();
 
@@ -45,6 +49,12 @@
   const dirOptions: { value: Dir; label: string }[] = [
     { value: "ltr", label: "LTR" },
     { value: "rtl", label: "RTL" },
+  ];
+
+  const turnOptions: { value: Turn; label: string }[] = [
+    { value: "none", label: "None" },
+    { value: "slide", label: "Slide" },
+    { value: "swipe", label: "Swipe" },
   ];
 </script>
 
@@ -93,6 +103,21 @@
           class:on={dir === opt.value}
           aria-pressed={dir === opt.value}
           onclick={() => ondir(opt.value)}
+        >
+          {opt.label}
+        </button>
+      {/each}
+    </div>
+  </div>
+
+  <div class={shell ? "d54-row" : "row"}>
+    <span class={shell ? "d54-lbl" : undefined}>Page turn</span>
+    <div class={shell ? "d54-grp" : "grp"}>
+      {#each turnOptions as opt (opt.value)}
+        <button
+          class:on={turn === opt.value}
+          aria-pressed={turn === opt.value}
+          onclick={() => onturn(opt.value)}
         >
           {opt.label}
         </button>

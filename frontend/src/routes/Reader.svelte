@@ -32,6 +32,7 @@
 		type Mode,
 		type Fit,
 		type Dir,
+		type Turn,
 		type KeyAction,
 	} from "../lib/reader/pages";
 
@@ -98,7 +99,7 @@
 	let hidden = $state(false);
 	let fullscreen = $state(false);
 	let toast = $state("");
-	let settings = $state<Settings>({ mode: null, fit: "both", dir: "ltr", zoom: 100 });
+	let settings = $state<Settings>({ mode: null, fit: "both", dir: "ltr", zoom: 100, turn: "slide" });
 
 	// ── derived ────────────────────────────────────────────────────────
 	const mode = $derived<Mode>(settings.mode ?? defaultMode());
@@ -151,6 +152,10 @@
 
 	function setDirValue(d: Dir) {
 		setSettings({ dir: d });
+	}
+
+	function setTurnValue(t: Turn) {
+		setSettings({ turn: t });
 	}
 
 	function setZoomValue(z: number) {
@@ -403,6 +408,7 @@
 				fit={settings.fit}
 				zoom={settings.zoom}
 				dir={settings.dir}
+				turn={settings.turn}
 				est={est}
 				onsize={onsize}
 				onturn={turn}
@@ -418,6 +424,7 @@
 			fullscreen={fullscreen}
 			mode={mode}
 			fit={settings.fit}
+			turn={settings.turn}
 			dir={settings.dir}
 			zoom={settings.zoom}
 			count={count}
@@ -448,6 +455,7 @@
 			onsetmode={setModeValue}
 			onsetfit={setFitValue}
 			onsetdir={setDirValue}
+			onsetturn={setTurnValue}
 			onpick={(b) => openBook(b)}
 			onclosepopover={() => (popover = null)}
 			onhover={(v) => hide.setHover(v)}

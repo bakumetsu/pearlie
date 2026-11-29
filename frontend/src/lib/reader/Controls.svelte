@@ -8,7 +8,7 @@
 	import SettingsPopover from "./SettingsPopover.svelte";
 	import HelpSheet from "./HelpSheet.svelte";
 
-	import type { Mode, Fit, Dir } from "./pages";
+	import type { Mode, Fit, Dir, Turn } from "./pages";
 	import type { LibraryItem } from "../api/client";
 	import type { SaveSlot } from "./saveSlot";
 
@@ -20,6 +20,7 @@
 		mode: Mode;
 		fit: Fit;
 		dir: Dir;
+		turn: Turn;
 		zoom: number;
 		count: number;
 		shown: number[];
@@ -49,6 +50,7 @@
 		onsetmode: (m: Mode) => void;
 		onsetfit: (f: Fit) => void;
 		onsetdir: (d: Dir) => void;
+		onsetturn: (t: Turn) => void;
 		onpick: (book: LibraryItem) => void;
 		onclosepopover: () => void;
 		onhover: (v: boolean) => void;
@@ -64,6 +66,7 @@
 		mode,
 		fit,
 		dir,
+		turn,
 		zoom,
 		count,
 		shown,
@@ -93,6 +96,7 @@
 		onsetmode,
 		onsetfit,
 		onsetdir,
+		onsetturn,
 		onpick,
 		onclosepopover,
 		onhover,
@@ -123,7 +127,7 @@
 		<BookList {books} currentId={bookId} {notice} {onpick} onclose={onclosepopover} />
 	{/if}
 	{#if popover === "settings"}
-		<SettingsPopover {mode} {fit} {dir} onmode={onsetmode} onfit={onsetfit} ondir={onsetdir} onclose={onclosepopover} />
+		<SettingsPopover {mode} {fit} {dir} {turn} onmode={onsetmode} onfit={onsetfit} ondir={onsetdir} onturn={onsetturn} onclose={onclosepopover} />
 	{/if}
 	{#if popover === "help"}
 		<HelpSheet onclose={onclosepopover} />

@@ -1,6 +1,7 @@
 export type Mode = "single" | "spread" | "scroll";
 export type Fit = "width" | "height" | "both" | "actual";
 export type Dir = "ltr" | "rtl";
+export type Turn = "none" | "slide" | "swipe";
 
 export const ZOOM_STEPS = [50, 75, 100, 150, 200, 300];
 
