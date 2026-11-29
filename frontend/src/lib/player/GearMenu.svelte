@@ -3,6 +3,10 @@
   import { player, RATES } from "./player.svelte";
   import { playerSettings } from "./playerSettings.svelte";
   import { onDestroy, tick } from "svelte";
+  import { shellEnabled } from "../shell/nav";
+
+  // Flag on (D-53): D-07 menu look on tokens (CSS only, markup and logic unchanged).
+  const shell = shellEnabled();
 
   let open = $state(false);
   let page = $state<"main" | "speed" | "quality">("main");
@@ -203,7 +207,7 @@
   });
 </script>
 
-<div class="gear" bind:this={root}>
+<div class={shell ? "gear d53" : "gear"} bind:this={root}>
   <button
     class="btn"
     bind:this={trigger}
@@ -525,5 +529,70 @@
     .page {
       animation: none;
     }
+  }
+  /* Flag on (D-53): D-07 menu look. Rules are keyed on .d53 so flag off is untouched. */
+  .d53 .btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    color: var(--foreground);
+  }
+  .d53 .btn:hover {
+    background: var(--border);
+  }
+  .d53 .btn[aria-expanded="true"] {
+    background: var(--accent);
+    color: var(--primary);
+  }
+  .d53 .btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .d53 .pop {
+    bottom: calc(100% + 8px);
+    max-width: calc(100vw - 16px);
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+    padding: 4px;
+  }
+  .d53 .head,
+  .d53 .opt,
+  .d53 .row {
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--foreground);
+  }
+  .d53 .head:hover,
+  .d53 .opt:hover,
+  .d53 .row:hover {
+    background: var(--border);
+  }
+  .d53 .head {
+    justify-content: flex-start;
+  }
+  .d53 .value {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  .d53 .opt.current {
+    color: var(--primary);
+  }
+  .d53 .track {
+    background: var(--border-strong);
+  }
+  .d53 .track.on {
+    background: var(--primary);
+  }
+  .d53 .row:focus-visible,
+  .d53 .head:focus-visible,
+  .d53 .opt:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
   }
 </style>

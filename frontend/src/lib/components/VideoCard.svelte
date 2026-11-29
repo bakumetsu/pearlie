@@ -3,6 +3,10 @@
   import { onDestroy } from "svelte";
   import { videoPreview } from "../stores/videoPreview.svelte";
   import type { LibraryItem } from "../api/client";
+  import { shellEnabled } from "../shell/nav";
+
+  // Flag on (D-53): D-07 card look on tokens (.d53 modifiers under .ui-root). Flag off: today's CSS.
+  const shell = shellEnabled();
   import { formatDuration } from "../format";
   import FavBadge from "./FavBadge.svelte";
 
@@ -182,7 +186,7 @@
 </script>
 
 <div
-  class="media"
+  class={shell ? "media ui-root d53" : "media"}
   class:landscape
   class:list={variant === "list"}
 
@@ -217,11 +221,11 @@
   {/if}
 
   {#if variant !== "list" && item.height != null}
-    <span class="res">{item.height >= 2160 ? "4K" : `${item.height}p`}</span>
+    <span class={shell ? "res d53" : "res"}>{item.height >= 2160 ? "4K" : `${item.height}p`}</span>
   {/if}
 
   {#if variant !== "list" && item.duration_s != null}
-    <span class="duration">{formatDuration(item.duration_s)}</span>
+    <span class={shell ? "duration d53" : "duration"}>{formatDuration(item.duration_s)}</span>
   {/if}
 
   {#if variant !== "list" && item.favorite}
@@ -235,12 +239,12 @@
 
   {#if variant === "list"}
     <div class="info">
-      <div class="title">{item.title}</div>
-      {#if meta}<div class="meta">{meta}</div>{/if}
+      <div class={shell ? "title ui-root d53" : "title"}>{item.title}</div>
+      {#if meta}<div class={shell ? "meta ui-root d53" : "meta"}>{meta}</div>{/if}
     </div>
   {:else}
-    <div class="title">{item.title}</div>
-    {#if sub}<div class="sub">{sub}</div>{/if}
+    <div class={shell ? "title ui-root d53" : "title"}>{item.title}</div>
+    {#if sub}<div class={shell ? "sub ui-root d53" : "sub"}>{sub}</div>{/if}
   {/if}
 
 <style>
@@ -338,5 +342,44 @@
     font-size: var(--t-12);
     color: var(--muted);
     overflow-wrap: break-word;
+  }
+  /* Flag on (D-53): D-07 card tokens. Rules keyed on .d53 so flag off is untouched. */
+  .media.d53 {
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    transition: border-color 120ms;
+  }
+  .media.d53:hover {
+    border-color: var(--border-strong);
+  }
+  .media.d53 .warn-overlay {
+    border-radius: 8px;
+  }
+  .res.d53,
+  .duration.d53 {
+    bottom: 4px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--foreground);
+  }
+  .res.d53 {
+    left: 4px;
+  }
+  .duration.d53 {
+    right: 4px;
+  }
+  .title.d53 {
+    font-size: 13px;
+    line-height: inherit;
+    background: transparent;
+    color: var(--foreground);
+  }
+  .sub.d53,
+  .meta.d53 {
+    font-size: 12px;
+    line-height: inherit;
+    background: transparent;
+    color: var(--muted-foreground);
   }
 </style>

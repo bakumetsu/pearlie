@@ -159,9 +159,16 @@ describe("PlayerBar controls: prev/next, skip, speed", () => {
   it("no fixed width that overflows at 360/768/1280", () => {
     const widthRules = [...barSource.matchAll(/([^{}]+)\{([^}]*)\}/g)]
       .filter(([, , body]) => /(^|[\s;])(width|min-width)\s*:\s*\d+px/.test(body))
-      .map(([, sel]) => sel.trim());
+      .map(([, sel]) => sel.trim().replace(/\s+/g, " "));
     // .btn 44px, .seek min 60px, .vol 64px (hidden below 680): 11 items fit 360 only because vol is hidden and seek shrinks
-    expect(widthRules.sort()).toEqual([".btn", ".seek", ".vol"].sort());
+    // flag-on (D-53) rows: .d53-ibtn 44px, .d53-seek min 60px, .d53-vol 64px, 14px slider thumbs
+    expect(widthRules.sort()).toEqual(
+      [
+        ".btn", ".seek", ".vol", ".d53-ibtn", ".d53-seek", ".d53-vol",
+        ".d53-seek::-moz-range-thumb, .d53-vol::-moz-range-thumb",
+        ".d53-seek::-webkit-slider-thumb, .d53-vol::-webkit-slider-thumb",
+      ].sort(),
+    );
     const seek = barSource.match(/\.seek\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(seek).toMatch(/flex:\s*1/);
     expect(seek).not.toMatch(/(^|[\s;])width\s*:/);
