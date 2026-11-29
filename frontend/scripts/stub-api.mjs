@@ -171,6 +171,11 @@ export function createStub() {
         res.writeHead(m ? 206 : 200, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": b - a + 1, ...(m ? { "content-range": `bytes ${a}-${b}/${size}` } : {}) });
         return fs.createReadStream(process.env.STUB_VIDEO, { start: a, end: b }).pipe(res);
       }
+      const pg = url.pathname.match(/^\/api\/stub\/page\/(\d+)\.svg$/);
+      if (pg) {
+        res.writeHead(200, { "content-type": "image/svg+xml" });
+        return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#2a5a45"/><text x="100" y="160" font-size="40" text-anchor="middle" fill="#fff" opacity=".6">${pg[1]}</text></svg>`);
+      }
       // Item detail (T-447): one fixture per kind, ids as in the list above. Flat placeholder media.
       const det = url.pathname.match(/^\/api\/library\/(images|videos|series|books)\/([\w-]+)$/);
       if (det && req.method === "GET") {
@@ -184,6 +189,7 @@ export function createStub() {
         const detail = {
           ...item,
           id,
+          ...(kind === "book" ? { read_page: 7 } : {}),
           author: kind === "series" || kind === "book" ? "Stub Author" : "",
           tags: names.slice(0, kind === "image" ? 12 : 3).map((name) => ({ name })),
           inherited_tags: kind === "series" ? [{ name: "inherited" }] : [],
@@ -196,7 +202,7 @@ export function createStub() {
           notice: null,
           source_url_text: null,
           page_url: null,
-          page_thumb_url: null,
+          page_thumb_url: kind === "book" ? "/api/stub/page/{n}.svg" : null,
         };
         return send(200, detail);
       }
