@@ -11,16 +11,17 @@
     current,
     queueBadge,
     onnavigate,
+    onback = () => history.back(),
     children,
-  }: { current: string; queueBadge?: number; onnavigate: (e: MouseEvent) => void; children: Snippet } = $props();
+  }: { current: string; queueBadge?: number; onnavigate: (e: MouseEvent) => void; onback?: () => void; children: Snippet } = $props();
 
   const bars = $derived(!hidesBars(current));
 </script>
 
 <div class="min-h-dvh" data-shell>
   {#if bars}
-    <TopTabBar {current} {queueBadge} {onnavigate} />
-    <PhoneTopBar {current} />
+    <TopTabBar {current} {queueBadge} {onnavigate} {onback} />
+    <PhoneTopBar {current} {onback} />
     <PhoneBottomBar {current} {queueBadge} {onnavigate} />
   {/if}
   <div class={bars ? "pt-12 pb-14 lg:pb-0" : ""}>

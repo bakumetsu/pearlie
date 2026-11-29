@@ -21,7 +21,7 @@ describe("SectionRow", () => {
   });
 
   it("wrappers do not widen the page", () => {
-    expect(source).toContain('class="lib-compat @container flex min-w-0 flex-col gap-2"');
+    expect(source).toContain('class="@container flex min-w-0 flex-col gap-2"');
     expect(source).toContain('"group/strip relative min-w-0 "');
   });
 

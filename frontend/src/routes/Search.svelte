@@ -18,6 +18,7 @@
   import type { Section } from "../lib/api/client";
   import type { Match } from "../lib/router";
   import type { LibraryItem, WebItem } from "../lib/api/client";
+  import { parseOpen, openKey, withOpen } from "../lib/browse/overlayState";
   import Icon from "../lib/components/Icon.svelte";
   import ChipField from "../lib/components/ChipField.svelte";
   import SiteMarks from "../lib/components/SiteMarks.svelte";
@@ -239,15 +240,51 @@
     setWebParam(item.source + ":" + item.post_id);
   }
   // D-29 (flag on): a local image opens in the layer over a one-page list of its row; other kinds keep their pages.
-  let localOpen: { id: string; grid: ReturnType<typeof onePageGrid> } | null = $state(null);
-  function openLocal(e: MouseEvent, item: LibraryItem | WebItem, row: (LibraryItem | WebItem)[]) {
+  // The layer is in the URL (open=image:<id>), so Back closes it first. The list is the live row: delete and rate show in it.
+  let localGrid: ReturnType<typeof onePageGrid> | null = $state(null);
+  let localSection: string | null = null;
+  let openedByPush = false;
+  const openId = $derived(parseOpen(match.query));
+  function navOpen(key: string | null, replace: boolean) {
+    const qs = withOpen(match.query, key);
+    router.navigate(match.path + (qs ? `?${qs}` : ""), replace ? { replace: true } : undefined);
+  }
+  function openLocal(e: MouseEvent, item: LibraryItem | WebItem, sectionId: string) {
     if ("kind" in item && item.kind === "image" && inPageClick(e)) {
       e.preventDefault();
-      localOpen = { id: String(item.id), grid: onePageGrid(row) };
+      localSection = sectionId;
+      openedByPush = true;
+      navOpen(openKey(item.id), false);
       return;
     }
     linkClick(e, router);
   }
+  function closeLocal() {
+    if (openedByPush) {
+      openedByPush = false;
+      history.back();
+    } else {
+      navOpen(null, true);
+    }
+  }
+  function sectionImages(sectionId: string | null): LibraryItem[] {
+    const items = sectionId ? (search.sections[sectionId]?.section?.items ?? []) : [];
+    return items.filter((i): i is LibraryItem => "kind" in i && i.kind === "image");
+  }
+  $effect(() => {
+    if (openId === null) {
+      localGrid = null;
+      return;
+    }
+    const sid = untrack(() => localSection) ?? Object.keys(search.sections).find((k) => sectionImages(k).some((i) => String(i.id) === openId)) ?? null;
+    const rows = sectionImages(sid);
+    if (rows.some((i) => String(i.id) === openId)) {
+      localSection = sid;
+      localGrid = onePageGrid(rows);
+    } else if (!untrack(() => localGrid) && Object.values(search.sections).every((e) => e.status !== "loading")) {
+      navOpen(null, true);
+    }
+  });
   function closeWeb() {
     lightbox = null;
     setWebParam(null);
@@ -330,7 +367,7 @@
   }
 </script>
 
-<div class="tk-legacy @container flex min-h-[calc(100dvh-6.5rem)] flex-col bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+<div class="@container flex min-h-[calc(100dvh-6.5rem)] flex-col bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
   <header class={pinned || landscape ? "contents" : "sticky top-12 z-30 flex flex-col gap-2 border-b border-border bg-background px-[var(--gutter)] py-3"}>
     <h1 class="sr-only" tabindex="-1" bind:this={h1}>Discover</h1>
     <div class={pinned || landscape ? "px-3 pt-2" : ""}>
@@ -425,7 +462,7 @@
           onretry={() => search.retrySection(id)}
           onnavigate={(e) => linkClick(e, router)}
         >
-          {#each (entry.section?.items ?? []) as item (("post_id" in item) ? item.source + ":" + item.post_id : item.kind + ":" + item.id)}{#if "post_id" in item}<Tile item={item} href={webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)} saveState={tileSaveState(item)} savedHref={tileSavedHref(item)} onsave={() => doSave(item)} onopen={() => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }} />{:else}<Tile item={item} href={itemHref(item)} landscape={id === "stash_videos"} rowRatio={rowRatio(id)} onnavigate={(e) => { if (id === "stash_videos" && inPageClick(e)) queueVideos(entry.section); openLocal(e, item, entry.section?.items ?? []); }} />{/if}{/each}
+          {#each (entry.section?.items ?? []) as item (("post_id" in item) ? item.source + ":" + item.post_id : item.kind + ":" + item.id)}{#if "post_id" in item}<Tile item={item} href={webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)} saveState={tileSaveState(item)} savedHref={tileSavedHref(item)} onsave={() => doSave(item)} onopen={() => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }} />{:else}<Tile item={item} href={itemHref(item)} landscape={id === "stash_videos"} rowRatio={rowRatio(id)} onnavigate={(e) => { if (id === "stash_videos" && inPageClick(e)) queueVideos(entry.section); openLocal(e, item, id); }} />{/if}{/each}
         </SectionRow>
       {/if}
     {/each}
@@ -449,15 +486,15 @@
   />
 {/if}
 
-{#if localOpen}
+{#if openId !== null && localGrid}
   <WallOverlay
-    id={localOpen.id}
-    grid={localOpen.grid}
-    perPage={localOpen.grid.items.length || 1}
+    id={openId}
+    grid={localGrid}
+    perPage={localGrid.items.length || 1}
     api={api}
     toasts={toasts}
-    onstep={(id) => { if (localOpen) localOpen = { ...localOpen, id }; }}
-    onclose={() => (localOpen = null)}
+    onstep={(id) => navOpen(openKey(id), true)}
+    onclose={closeLocal}
   />
 {/if}
 

@@ -144,9 +144,8 @@
   .bp.d52 .menu :global(.mi) { color: var(--popover-foreground); border-radius: 8px; }
   .bp.d52 .menu :global(.mi:hover) { background: var(--muted); }
   .bp.d52 .menu :global(.mi:focus-visible) { outline-color: var(--ring); }
-  /* Flag on: the phone top bar has Back, so hide the in-page one. */
-
-  @media (max-width: 719.98px) { .bp.d52 :global(.back) { display: none; } }
+  /* The shell bars have Back (phone top bar, desktop tab bar): hide the in-page one. */
+  .bp.d52 :global(.back) { display: none; }
 
   @media (min-width: 900px) {
     .cols { grid-template-columns: 1fr 260px; align-items: start; }

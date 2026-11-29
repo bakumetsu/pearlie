@@ -12,8 +12,9 @@
   import Tile from "../lib/components/Tile.svelte";
   import WallOverlay from "../lib/browse/WallOverlay.svelte";
   import { onePageGrid } from "../lib/browse/onePageGrid";
+  import { parseOpen, openKey, withOpen } from "../lib/browse/overlayState";
   import { toasts } from "../lib/stores/toasts.svelte";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { SvelteURLSearchParams } from "svelte/reactivity";
   import { HUBS, loadHub, saveHub, hubKinds } from "../lib/library/hub";
   import type { Hub } from "../lib/library/hub";
@@ -165,15 +166,43 @@
   }
 
   // D-29 (flag on): a local image opens in the layer over a one-page list of its row; other kinds keep their pages.
-  let localOpen: { id: string; grid: ReturnType<typeof onePageGrid> } | null = $state(null);
+  // The layer is in the URL (open=image:<id>), so Back closes it first. The list is the live row: delete and rate show in it.
+  let localGrid: ReturnType<typeof onePageGrid> | null = $state(null);
+  let openedByPush = false;
+  const openId = $derived(parseOpen(match.query));
+  function navOpen(key: string | null, replace: boolean) {
+    const qs = withOpen(match.query, key);
+    router.navigate(match.path + (qs ? `?${qs}` : ""), replace ? { replace: true } : undefined);
+  }
   function openLocal(e: MouseEvent, item: LibraryItem, row: LibraryItem[]) {
     if (item.kind === "image" && inPageClick(e)) {
       e.preventDefault();
-      localOpen = { id: String(item.id), grid: onePageGrid(row) };
+      localGrid = onePageGrid(row);
+      openedByPush = true;
+      navOpen(openKey(item.id), false);
       return;
     }
     onNav(e);
   }
+  function closeLocal() {
+    if (openedByPush) {
+      openedByPush = false;
+      history.back();
+    } else {
+      navOpen(null, true);
+    }
+  }
+  $effect(() => {
+    if (openId === null) {
+      localGrid = null;
+      return;
+    }
+    if (untrack(() => localGrid)) return;
+    const rs = rowStates.images;
+    if (rs.status === "loading") return;
+    if (rs.items.some((i) => String(i.id) === openId)) localGrid = onePageGrid(rs.items);
+    else navOpen(null, true);
+  });
   const filterValue = $derived(random ? "random" : fav ? "favorites" : "all");
 </script>
 
@@ -242,15 +271,15 @@
     </div>
   </div>
 
-{#if localOpen}
+{#if openId !== null && localGrid}
   <WallOverlay
-    id={localOpen.id}
-    grid={localOpen.grid}
-    perPage={localOpen.grid.items.length || 1}
+    id={openId}
+    grid={localGrid}
+    perPage={localGrid.items.length || 1}
     api={api}
     toasts={toasts}
-    onstep={(id) => { if (localOpen) localOpen = { ...localOpen, id }; }}
-    onclose={() => (localOpen = null)}
+    onstep={(id) => navOpen(openKey(id), true)}
+    onclose={closeLocal}
   />
 {/if}
 

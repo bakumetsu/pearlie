@@ -81,12 +81,4 @@ describe("WallOverlay web mode", () => {
     await fireEvent.click(getByText("Save"));
     expect(web.onsave).toHaveBeenCalledTimes(1);
   });
-
-  it("opens the reject menu on a tag when onreject is set", async () => {
-    const onreject = vi.fn();
-    const { getByText } = setup({ onreject });
-    await fireEvent.click(getByText("cat"));
-    await fireEvent.click(getByText("Reject this tag"));
-    expect(onreject).toHaveBeenCalledWith("cat");
-  });
 });

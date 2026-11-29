@@ -19,6 +19,7 @@
     intercept,
     trailing,
     pending = $bindable(""),
+    bright = false,
   }: {
     chips: Chip[];
     onchange: (chips: Chip[]) => void;
@@ -28,6 +29,8 @@
     intercept?: () => boolean;
     trailing?: Snippet;
     pending?: string;
+    /** Chips in the primary colour (See all bar) instead of the accent. */
+    bright?: boolean;
   } = $props();
 
   const labelId = "chipfield-label";
@@ -71,7 +74,7 @@
   <span class="flex flex-none items-center text-muted-foreground" aria-hidden="true"><Icon name="search" size={18} /></span>
 
   {#each chips as chip (chip.raw)}
-    <span class={"relative inline-flex items-center rounded-pill bg-accent py-0.5 pl-2.5 pr-5 text-[13px] leading-snug " + (chip.exclude ? "text-destructive" : "text-accent-foreground")}>
+    <span class={"relative inline-flex items-center rounded-pill " + (bright ? "bg-primary" : "bg-accent") + " py-0.5 pl-2.5 pr-5 text-[13px] leading-snug " + (chip.exclude ? "text-destructive" : "text-accent-foreground")}>
       {chipLabel(chip)}
       <button
         class="absolute left-full top-1/2 z-[1] grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-0 bg-transparent p-0 text-inherit! hover:bg-border focus-visible:outline-2 focus-visible:outline-ring"
@@ -132,7 +135,7 @@
     gap: 2px;
     padding: 2px 18px 2px 4px;
     border-radius: var(--tk-r-sm, 6px);
-    background: var(--tk-accent-bg, var(--lc-accent-bg));
+    background: var(--accent);
     color: var(--tk-accent, var(--primary));
     font-size: 13px;
     line-height: 1.4;

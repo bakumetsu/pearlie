@@ -15,7 +15,7 @@
 <svelte:window onkeydown={onKey} />
 
 {#if selection.active}
-  <div class="selact lib-compat" role="group" aria-label="Selection">
+  <div class="selact" role="group" aria-label="Selection">
     <span class="n" role="status" aria-live="polite">{selection.count}<span class="sr-only"> selected</span></span>
     <button
       class="icon-btn"
@@ -56,7 +56,7 @@
     cursor: pointer;
   }
   .icon-btn:hover:not(:disabled) {
-    background: var(--lc-accent-bg);
+    background: var(--accent);
   }
   .icon-btn:disabled {
     opacity: 0.4;

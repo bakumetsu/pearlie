@@ -9,6 +9,7 @@
   import { canStep, stepInList, nearestInList, pageEdge, arrivalIdx, stepTarget, type ListGrid } from "../item/listNav";
   import ImageStage from "../item/ImageStage.svelte";
   import { createZoom, zoomKey } from "../item/zoomModel.svelte";
+  import SfwEye from "../shell/SfwEye.svelte";
   import Icon from "../components/Icon.svelte";
   import { rangeText, queueText } from "./pager";
   import { swipeDir } from "./swipe";
@@ -48,13 +49,11 @@
       saveState?: "idle" | "queued" | "in_library" | "blocked";
       savedHref?: string;
       onsave: () => void;
-      onreject?: (tag: string) => void;
       onprev?: () => void;
       onnext?: () => void;
     };
   } = $props();
 
-  let openTagIdx = $state(-1);
 
   let layerEl: HTMLDivElement | undefined = $state();
   let closeEl: HTMLButtonElement | undefined = $state();
@@ -425,6 +424,7 @@
     <button type="button" class="absolute left-4 grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70" aria-label="Close" onclick={close} bind:this={closeEl}>
       <Icon name="x" size={24} />
     </button>
+    <div class="absolute right-4 text-white"><SfwEye /></div>
     {#if !web}
       <div class="flex items-center gap-2 text-sm tabular-nums">
         {#if queue}<span>{queue}</span>{:else if grid.pages !== null}<span>{grid.page} / {grid.pages}</span>{:else}<span>Page {grid.page}</span>{/if}
@@ -487,16 +487,7 @@
             <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
               {#each web.item.tags as tag, i (i)}
                 <li class="relative">
-                  {#if web.onreject}
-                    <button type="button" class="relative min-h-9! cursor-pointer rounded-full border border-border bg-transparent px-3 text-[13px] text-foreground! after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] hover:border-border-strong" onclick={() => (openTagIdx = openTagIdx === i ? -1 : i)}>{tag.name}</button>
-                    {#if openTagIdx === i}
-                      <div class="mt-1 rounded-lg border border-input bg-popover p-1.5 shadow-[var(--shadow-float)]">
-                        <button type="button" class="flex h-11 w-full cursor-pointer items-center rounded-md border-0 bg-destructive/15 px-2.5 text-left text-destructive!" onclick={() => { web.onreject?.(tag.name); openTagIdx = -1; }}>Reject this tag</button>
-                      </div>
-                    {/if}
-                  {:else}
-                    <span class="inline-block rounded-full border border-border px-3 py-1.5 text-[13px]">{tag.name}</span>
-                  {/if}
+                  <span class="inline-block rounded-full border border-border px-3 py-1.5 text-[13px]">{tag.name}</span>
                 </li>
               {/each}
             </ul>
@@ -519,10 +510,10 @@
   </div>
 
   {#if !web}
-    <div class="relative z-[1] grid grid-cols-[1fr_auto_1fr] items-center p-4 max-[719.98px]:grid-cols-[1fr_auto] max-[719.98px]:gap-y-2">
-      <div class="flex items-center justify-self-start max-[719.98px]:order-2"><RatingStars value={canRate ? (view.detail?.rating ?? null) : null} onrate={rate} /></div>
-      <div class="max-w-[460px] truncate text-center text-sm font-semibold max-[719.98px]:order-1 max-[719.98px]:col-span-2 max-[719.98px]:max-w-full">{name}</div>
-      <div class="flex items-center justify-end gap-2 max-[719.98px]:order-3">
+    <div class="relative z-[1] grid grid-cols-[1fr_auto_1fr] items-center p-4 max-[719.98px]:grid-cols-1 max-[719.98px]:gap-y-2">
+      <div class="flex items-center justify-self-start max-[719.98px]:order-2 max-[719.98px]:justify-self-center"><RatingStars value={canRate ? (view.detail?.rating ?? null) : null} onrate={rate} /></div>
+      <div class="max-w-[460px] truncate text-center text-sm font-semibold max-[719.98px]:order-1 max-[719.98px]:max-w-full">{name}</div>
+      <div class="flex items-center justify-end gap-2 max-[719.98px]:order-3 max-[719.98px]:justify-center">
         <button type="button" class="grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70 aria-pressed:bg-white/20 disabled:opacity-40" aria-label="Zoom" aria-pressed={zoom.active} disabled={zoomLocked} onclick={toggleZoom}><Icon name={zoom.active ? "zoom-out" : "zoom-in"} size={22} /></button>
         {#if canFullscreen}<button type="button" class="grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70 aria-pressed:bg-white/20" aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-pressed={fullscreen} onclick={toggleFullscreen}><Icon name={fullscreen ? "minimize" : "maximize"} size={22} /></button>{/if}
         <a class="grid size-11 place-items-center rounded-full bg-black/50 text-white! no-underline hover:bg-black/70 {canRate ? '' : 'pointer-events-none opacity-40'}" href={detailsHref} aria-label="Details" aria-disabled={!canRate} tabindex={canRate ? undefined : -1} onclick={(e) => { if (!canRate) e.preventDefault(); }}><Icon name="info" size={22} /></a>

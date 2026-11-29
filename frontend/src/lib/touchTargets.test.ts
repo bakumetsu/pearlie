@@ -129,7 +129,7 @@ describe('class-string targets', () => {
   const src = (file: string) => sources[file] ?? '';
 
   it('Item bar buttons are IconButtons (44 px primitive)', () => {
-    expect(src('/src/routes/Item.svelte')).toMatch(/<IconButton[^>]*label="Back"/);
+    expect(src('/src/lib/shell/TopTabBar.svelte')).toMatch(/<IconButton[^>]*label="Back"/);
     expect(src('/src/routes/Item.svelte')).toMatch(/<IconButton[^>]*label="Delete"/);
   });
 

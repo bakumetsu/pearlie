@@ -630,7 +630,7 @@
     {/if}
 
     {#if grid.status === "loading" || grid.status === "idle"}
-      <div class="lib-compat contents" aria-busy="true">
+      <div class="contents" aria-busy="true">
         <ResultsGrid items={[]} mode={vs.mode as Mode} zoom={vs.zoom} loading={true} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} />
       </div>
     {:else if grid.status === "error"}
@@ -655,7 +655,7 @@
         </div>
       </div>
     {:else}
-      <div class="lib-compat contents">
+      <div class="contents">
         <ResultsGrid bind:this={gridEl} onready={onGridReady} items={grid.items} mode={vs.mode as Mode} zoom={vs.zoom} loading={false} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} onopenitem={wallMode ? openItem : undefined} onopenweb={(w) => { const h = webItemHref(w.source, w.post_id); if (h) router.navigate(h); else openWeb(w); }} webHref={(w) => webTileHref(match.path, match.query, w)} badge={merged ? siteLetter : undefined} landscape={source === "stash_videos"} selectable={isLibrary} />
       </div>
     {/if}

@@ -32,7 +32,7 @@
 
 <!-- One Enter runs the search, also with a word still typed: capture it before the chip field turns it into a chip. -->
 <div
-  class="lib-compat w-full"
+  class="w-full"
   role="search"
   onkeydowncapture={(e) => {
     if (web && e.key === "Enter" && pending.trim() && e.target instanceof HTMLInputElement) {
@@ -43,7 +43,7 @@
   }}
 >
   {#if web}
-    <ChipField bind:pending chips={draftChips} onchange={(c) => (draftChips = c)} onsubmit={submit} label="Search this site">
+    <ChipField bright bind:pending chips={draftChips} onchange={(c) => (draftChips = c)} onsubmit={submit} label="Search this site">
       {#snippet trailing()}
         <span class="ml-auto inline-flex items-center">
           {#if filled}
