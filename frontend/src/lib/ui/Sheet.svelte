@@ -14,10 +14,10 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Overlay class="fixed inset-0 z-40 bg-scrim" />
+  <Dialog.Overlay class="fixed inset-0 z-[1000] bg-scrim" />
   <Dialog.Content
     class={cn(
-      "fixed z-50 bg-popover p-4 text-popover-foreground shadow-[var(--shadow-float)]",
+      "fixed z-[1010] bg-popover p-4 text-popover-foreground shadow-[var(--shadow-float)]",
       side === "bottom"
         ? "inset-x-0 bottom-0 max-h-[85vh] overflow-auto rounded-t-lg border-t border-input"
         : "inset-y-0 right-0 w-[min(420px,100vw)] overflow-auto border-l border-input",

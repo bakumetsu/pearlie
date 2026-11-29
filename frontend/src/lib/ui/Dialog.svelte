@@ -14,10 +14,10 @@
 
 <!-- Escape closes; focus is trapped and returns to the opener. -->
 <Dialog.Root bind:open>
-  <Dialog.Overlay class="fixed inset-0 z-40 bg-scrim backdrop-blur-[6px]" />
+  <Dialog.Overlay class="fixed inset-0 z-[1000] bg-scrim backdrop-blur-[6px]" />
   <Dialog.Content
     class={cn(
-      "fixed left-1/2 top-1/2 z-50 w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-input bg-popover p-5 text-popover-foreground shadow-[var(--shadow-float)]",
+      "fixed left-1/2 top-1/2 z-[1010] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-input bg-popover p-5 text-popover-foreground shadow-[var(--shadow-float)]",
       className,
     )}
   >

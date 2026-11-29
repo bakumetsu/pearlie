@@ -33,11 +33,11 @@
 
 <!-- Focus is trapped, Escape cancels (unless escapeCloses is false), an outside tap does not close it (an alert needs an answer). -->
 <AlertDialog.Root bind:open>
-  <AlertDialog.Overlay class="fixed inset-0 z-40 bg-scrim backdrop-blur-[6px]" />
+  <AlertDialog.Overlay class="fixed inset-0 z-[1000] bg-scrim backdrop-blur-[6px]" />
   <AlertDialog.Content
     interactOutsideBehavior="ignore"
     escapeKeydownBehavior={escapeCloses ? "close" : "ignore"}
-    class="fixed left-1/2 top-1/2 z-50 w-[min(420px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-input bg-popover p-5 text-popover-foreground shadow-[var(--shadow-float)]"
+    class="fixed left-1/2 top-1/2 z-[1010] w-[min(420px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-input bg-popover p-5 text-popover-foreground shadow-[var(--shadow-float)]"
   >
     <AlertDialog.Title class="flex items-center gap-2 text-base font-semibold">
       {@render icon?.()}{title}
