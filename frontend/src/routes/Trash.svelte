@@ -129,7 +129,7 @@
 								<li class="flex flex-wrap items-center gap-2 rounded-[10px] border border-destructive bg-card px-3 py-2.5 text-sm" role="alert">
 									<span class="min-w-[200px] flex-1">Delete <b>{t.item.title}</b> for good? The file is removed and cannot come back.</span>
 									<Button variant="outline" onclick={trash.cancelDelete}>Cancel</Button>
-									<Button variant="destructive" onclick={trash.confirmDelete}>Delete for good</Button>
+									<Button variant="destructive" onclick={trash.confirmDelete}>Delete</Button>
 								</li>
 							{/if}
 						{/each}

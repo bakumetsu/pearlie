@@ -37,6 +37,7 @@ describe("Trash", () => {
     expect(document.body.textContent).toContain("2 days left");
     await fireEvent.click(document.querySelector('button[aria-label="Delete Item a for good"]')!);
     await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toContain("Delete Item a for good?"));
+    expect([...document.querySelectorAll("[role=\"alert\"] button")].map((b) => b.textContent?.trim())).toContain("Delete");
   });
 
   it("opens the empty-trash dialog with today's text", async () => {
