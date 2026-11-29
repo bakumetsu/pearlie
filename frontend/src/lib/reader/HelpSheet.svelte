@@ -209,14 +209,16 @@
     font-size: 13px;
   }
 
-  .d54-key {
+  .d54-table td.d54-key {
     font-family: ui-monospace, Consolas, monospace;
     color: var(--primary);
     white-space: nowrap;
     padding-right: 16px;
   }
 
-  .d54-desc {
+  .d54-table td.d54-desc {
     color: var(--foreground);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 </style>
