@@ -2,17 +2,13 @@
   import Icon from "$lib/components/Icon.svelte";
   import Badge from "$lib/ui/Badge.svelte";
   import SfwEye from "./SfwEye.svelte";
-  import IconButton from "$lib/ui/IconButton.svelte";
   import { TABS, isActive } from "./nav";
 
-  let { current, queueBadge, onnavigate, onback }: { current: string; queueBadge?: number; onnavigate: (e: MouseEvent) => void; onback: () => void } = $props();
+  let { current, queueBadge, onnavigate }: { current: string; queueBadge?: number; onnavigate: (e: MouseEvent) => void } = $props();
 </script>
 
-<!-- Desktop only: 48 px bar, Back on item and book pages, 6 tabs (icon + word), accent tab has a 2 px underline, SFW eye at the right. -->
+<!-- Desktop only: 48 px bar, 6 tabs (icon + word), accent tab has a 2 px underline, SFW eye at the right. -->
 <header class="fixed inset-x-0 top-0 z-[900] hidden h-12 items-center border-b border-border bg-background px-2 lg:flex">
-  {#if current === "item" || current === "web-book"}
-    <IconButton icon="arrow-left" label="Back" onclick={onback} />
-  {/if}
   <nav aria-label="Main" class="flex h-full flex-1 items-stretch gap-1">
     {#each TABS as tab (tab.name)}
       {@const active = isActive(tab.name, current)}

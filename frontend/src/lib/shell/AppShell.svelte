@@ -20,7 +20,7 @@
 
 <div class="min-h-dvh" data-shell>
   {#if bars}
-    <TopTabBar {current} {queueBadge} {onnavigate} {onback} />
+    <TopTabBar {current} {queueBadge} {onnavigate} />
     <PhoneTopBar {current} {onback} />
     <PhoneBottomBar {current} {queueBadge} {onnavigate} />
   {/if}
