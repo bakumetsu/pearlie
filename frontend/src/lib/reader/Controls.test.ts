@@ -76,3 +76,19 @@ describe("Controls book pill", () => {
     expect(queryByTestId("book-pill")).not.toBeNull();
   });
 });
+
+describe("Controls fade", () => {
+  it("hides with the is-hidden class, not the global .hidden (display: none)", () => {
+    const { container } = render(Controls, { ...props({ total: 1, hasSeries: false }), hidden: true });
+    const el = container.querySelector(".controls")!;
+    expect(el.classList.contains("is-hidden")).toBe(true);
+    expect(el.classList.contains("hidden")).toBe(false);
+  });
+
+  it("bottom card fades while away, live otherwise", async () => {
+    const { queryByTestId, rerender } = render(Controls, { ...props({ total: 1, hasSeries: false }), bottomAway: true });
+    expect(queryByTestId("bottom-card")!.classList.contains("away")).toBe(true);
+    await rerender({ bottomAway: false });
+    expect(queryByTestId("bottom-card")!.classList.contains("away")).toBe(false);
+  });
+});

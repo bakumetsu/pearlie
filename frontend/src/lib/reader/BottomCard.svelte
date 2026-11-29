@@ -8,6 +8,7 @@
     shown,
     dir,
     thumbsOpen,
+    away = false,
     onjump,
     onthumbs,
   }: {
@@ -15,6 +16,7 @@
     shown: number[];
     dir: Dir;
     thumbsOpen: boolean;
+    away?: boolean;
     onjump: (n: number) => void;
     onthumbs: () => void;
   } = $props();
@@ -26,7 +28,7 @@
   );
 </script>
 
-<div class="d54-card" data-testid="bottom-card">
+<div class="d54-card" class:away inert={away} data-testid="bottom-card">
   <PageBar {count} {shown} {dir} onjump={onjump} />
   <span class="d54-pos">{label}</span>
   <button
@@ -60,6 +62,17 @@
     border-radius: 10px;
     box-shadow: var(--shadow-float);
     padding: 2px 8px;
+    transition: opacity 180ms ease-out;
+  }
+
+  .d54-card.away {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .d54-card {
+      transition: none;
+    }
   }
 
   .d54-pos {

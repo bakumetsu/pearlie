@@ -94,6 +94,10 @@
 	let popover = $state<null | "settings" | "books" | "help">(null);
 	let thumbsOpen = $state(false);
 	let hidden = $state(false);
+	// Bottom bar: with a mouse it shows only near the page bottom; touch shows it with the other bars.
+	const BOTTOM_ZONE = 110;
+	let mouseMode = $state(false);
+	let nearBottom = $state(false);
 	let fullscreen = $state(false);
 	let toast = $state("");
 	let settings = $state<Settings>({ mode: null, fit: "both", dir: "ltr", zoom: 100, turn: "slide" });
@@ -318,7 +322,15 @@
 	const realMove = createMoveGuard();
 
 	function onPointer(e: PointerEvent) {
-		if (realMove(e)) hide.poke();
+		if (realMove(e)) {
+			mouseMode = true;
+			nearBottom = e.clientY >= window.innerHeight - BOTTOM_ZONE;
+			hide.poke();
+		}
+	}
+
+	function onPointerDown(e: PointerEvent) {
+		if (e.pointerType === "touch") mouseMode = false;
 	}
 
 	function onFsChange() {
@@ -335,6 +347,7 @@
 		hide.poke();
 		window.addEventListener("keydown", onKey);
 		window.addEventListener("pointermove", onPointer);
+		window.addEventListener("pointerdown", onPointerDown);
 		window.addEventListener("pagehide", onPageHide);
 		document.addEventListener("fullscreenchange", onFsChange);
 	});
@@ -344,6 +357,7 @@
 		hide.destroy();
 		window.removeEventListener("keydown", onKey);
 		window.removeEventListener("pointermove", onPointer);
+		window.removeEventListener("pointerdown", onPointerDown);
 		window.removeEventListener("pagehide", onPageHide);
 		document.removeEventListener("fullscreenchange", onFsChange);
 	});
@@ -417,6 +431,7 @@
 
 		<Controls
 			hidden={hidden}
+			bottomAway={mouseMode && !nearBottom && !thumbsOpen}
 			popover={popover}
 			thumbsOpen={thumbsOpen}
 			fullscreen={fullscreen}
