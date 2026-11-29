@@ -68,7 +68,7 @@
   });
 </script>
 
-<section class="lib-compat @container flex min-w-0 flex-col gap-2" aria-label={title}>
+<section class="@container flex min-w-0 flex-col gap-2" aria-label={title}>
   <header class="flex min-h-11 items-center justify-between">
     <div class="flex items-baseline gap-2">
       <h2 class="m-0 text-xl font-semibold">{title}</h2>

@@ -132,7 +132,7 @@
     gap: 2px;
     padding: 2px 18px 2px 4px;
     border-radius: var(--tk-r-sm, 6px);
-    background: var(--tk-accent-bg, var(--lc-accent-bg));
+    background: var(--accent);
     color: var(--tk-accent, var(--primary));
     font-size: 13px;
     line-height: 1.4;

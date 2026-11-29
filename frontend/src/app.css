@@ -19,7 +19,6 @@
 :root {
   --legacy-bg: #121214;
   --legacy-surface: #1E1E23;
-  --legacy-rail: #17171A;
   --legacy-line: #26262B;
   --legacy-line-strong: #34343B;
   --legacy-text: #ECECEF;
@@ -27,46 +26,6 @@
   --legacy-accent: #7FB0FF;
   --legacy-accent-bg: #22324F;
   --legacy-on-accent: #0D1420;
-}
-
-/*
- * Tile, VideoCard, FavBadge and ChipField read --tk-* with a fallback (the Library / See-all values).
- * Search keeps its old look: its root carries `.tk-legacy`, which sets the old values for those parts only.
- * Follow-up (T-455 or later): decide if Search moves to the fallback values and drop this scope.
- */
-.tk-legacy {
-  --tk-surface: var(--legacy-surface);
-  --tk-line: var(--legacy-line);
-  --tk-line-strong: var(--legacy-line-strong);
-  --tk-text: var(--legacy-text);
-  --tk-on-accent: var(--legacy-on-accent);
-  --tk-accent-bg: var(--legacy-accent-bg);
-  --tk-accent: var(--accent);
-  --tk-muted: var(--muted);
-  --tk-r-sm: 6px;
-  --tk-r-md: 10px;
-  --tk-r-lg: 12px;
-}
-/* Inside .lib-compat (SectionRow, SeeAll) the Library values apply, also under Search. */
-/*
- * .lib-compat (SectionRow, SelectBar, SeeAll grid, SeeAllSearch) keeps the T-445 meaning of --accent and --muted
- * (Tailwind bg-accent / text-muted inside it paint primary / muted-foreground, as on dev f755cf7).
- */
-.lib-compat {
-  --accent: var(--primary);
-  --muted: var(--muted-foreground);
-  --lc-accent-bg: oklch(0.283 0.068 282.3);
-  --tk-surface: initial;
-  --tk-line: initial;
-  --tk-line-strong: initial;
-  --tk-text: initial;
-  --tk-on-accent: initial;
-  --tk-accent-bg: initial;
-  --tk-accent: initial;
-  --tk-muted: initial;
-  --tk-r-sm: initial;
-  --tk-r-md: initial;
-  --tk-r-lg: initial;
 }
 
 /* Dark: the Ink Top default. */
@@ -96,10 +55,6 @@
 
   --dur-fast: 120ms;
   --dur-sheet: 200ms;
-}
-
-:root[data-theme="light"] .lib-compat {
-  --lc-accent-bg: oklch(0.939 0.031 287.8);
 }
 
 /* Light: same direction. One more theme = one more block like this one. */
