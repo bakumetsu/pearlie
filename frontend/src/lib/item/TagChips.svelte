@@ -5,10 +5,7 @@
 <script lang="ts">
   import Icon from "../components/Icon.svelte";
   import { tick } from "svelte";
-  import { shellEnabled } from "../shell/nav";
 
-  // Flag on (D-52): neutral round chips on tokens. Flag off: today's classes and CSS.
-  const shell = shellEnabled();
   // Chips are 36 px high; x and Add keep a 44 px hit area through an after-element.
   const HIT = "relative after:absolute after:-inset-1.5 after:content-['']";
   const K = {
@@ -105,13 +102,13 @@
   }
 </script>
 
-<ul class={shell ? K.ul : "chips"} bind:this={root}>
+<ul class={K.ul} bind:this={root}>
   {#each shown as entry, i (entry.tag.name)}
     {@const rejected = entry.tag.state === "rejected"}
-    <li class={shell ? K.chip : "chip"} class:rejected={!shell && rejected} class:locked={!shell && entry.locked}>
+    <li class={K.chip}>
       <button
         type="button"
-        class={shell ? K.body + (rejected ? " cursor-default! line-through" : "") + (shell && !entry.locked && !readonly ? " pr-0!" : "") : "body"}
+        class={K.body + (rejected ? " cursor-default! line-through" : "") + (!entry.locked && !readonly ? " pr-0!" : "")}
         data-chip
         title={entry.locked ? "From a book in this series. Change it on the book." : undefined}
         aria-label={entry.locked ? `${entry.tag.name}. From a book in this series. Change it on the book.` : undefined}
@@ -124,25 +121,25 @@
             <path d="M8 11V7a4 4 0 0 1 8 0v4" />
           </svg>
         {/if}
-        <span class={shell && rejected ? "text-muted-foreground" : "name"}>{entry.tag.name}</span>
+        <span class={rejected ? "text-muted-foreground" : "name"}>{entry.tag.name}</span>
       </button>
       {#if !entry.locked && !readonly}
-        <button type="button" class={shell ? K.x : "x"} aria-label={xLabel(entry)} onclick={() => handleX(entry, i)}>
+        <button type="button" class={K.x} aria-label={xLabel(entry)} onclick={() => handleX(entry, i)}>
           <Icon name={rejected ? "undo" : "x"} size={16} />
         </button>
       {/if}
     </li>
   {/each}
   {#if hidden > 0}
-    <li class={shell ? "inline-flex items-center" : "item"}><button type="button" class={shell ? K.more : "more"} onclick={() => (expanded = true)}>{hidden} more</button></li>
+    <li class="inline-flex items-center"><button type="button" class={K.more} onclick={() => (expanded = true)}>{hidden} more</button></li>
   {:else if expanded && entries.length > FOLD_AFTER}
-    <li class={shell ? "inline-flex items-center" : "item"}><button type="button" class={shell ? K.more : "more"} onclick={() => (expanded = false)}>Show less</button></li>
+    <li class="inline-flex items-center"><button type="button" class={K.more} onclick={() => (expanded = false)}>Show less</button></li>
   {/if}
   {#if !readonly && onadd}
-    <li class={shell ? "inline-flex items-center" : "item"}>
+    <li class="inline-flex items-center">
       {#if adding}
         <input
-          class={shell ? K.input : "add-input"}
+          class={K.input}
           type="text"
           aria-label="Add tag"
           placeholder="Add tag"
@@ -152,7 +149,7 @@
           onblur={handleBlur}
         />
       {:else}
-        <button type="button" class={shell ? K.add : "add"} data-add aria-label="Add tag" onclick={openAdd}>
+        <button type="button" class={K.add} data-add aria-label="Add tag" onclick={openAdd}>
           <Icon name="plus" size={20} />
         </button>
       {/if}

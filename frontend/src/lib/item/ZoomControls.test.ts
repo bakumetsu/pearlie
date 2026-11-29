@@ -40,8 +40,7 @@ describe('ZoomControls', () => {
   });
 
   it('44px min targets in source', () => {
-    expect(src).toMatch(/min-width:\s*44px/);
-    expect(src).toMatch(/min-height:\s*44px/);
+    expect(src).toMatch(/size-11/);
   });
 
   it('Zoom in disabled at max; Zoom out disabled at min', async () => {

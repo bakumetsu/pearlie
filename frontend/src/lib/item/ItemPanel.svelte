@@ -3,11 +3,7 @@
   import { formatTime } from "../player/geometry";
   import RatingStars from "./RatingStars.svelte";
   import TagEditor from "./TagEditor.svelte";
-  import { shellEnabled } from "../shell/nav";
   import type { Snippet } from "svelte";
-
-  // Flag on (D-52): token look. Flag off: today's markup and CSS.
-  const shell = shellEnabled();
 
   let { detail, tags, onrate, onaddtag, onremovetag, onrejecttag, action }: {
     detail: LibraryItemDetail;
@@ -47,7 +43,6 @@
   })());
 </script>
 
-{#if shell}
   <div class="flex flex-col gap-4">
     <div class="flex items-start justify-between gap-2">
       <h1 class="m-0 text-xl font-semibold">{detail.title}</h1>
@@ -68,56 +63,3 @@
       {/each}
     </dl>
   </div>
-{:else}
-<div class="panel">
-  <h1 class="title">{detail.title}</h1>
-
-  <p class="label">Rating</p>
-  <RatingStars value={detail.rating ?? null} onrate={onrate} />
-
-  <p class="label">Tags</p>
-  <TagEditor tags={tags} onadd={onaddtag} onremove={onremovetag} onreject={onrejecttag} />
-
-  <dl class="details">
-    {#each rows as row (row.dt)}
-      <dt>{row.dt}</dt>
-      <dd>{row.dd}</dd>
-    {/each}
-  </dl>
-</div>
-{/if}
-
-<style>
-  .panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-  }
-  .title {
-    font-size: var(--t-20);
-    color: var(--text);
-    margin: 0;
-  }
-  .label {
-    font-size: var(--t-12);
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin: 0;
-  }
-  .details {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--s-2) var(--s-3);
-    margin: 0;
-  }
-  .details dt {
-    color: var(--muted);
-    font-size: var(--t-14);
-  }
-  .details dd {
-    color: var(--text);
-    font-size: var(--t-14);
-    margin: 0;
-  }
-</style>
