@@ -83,7 +83,7 @@ const libThumb = (color, label, w, h) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${color}" opacity="0.35"/><text x="${w / 2}" y="${h / 2}" font-size="40" text-anchor="middle" fill="#888">${label}</text></svg>`,
   );
 function libItem(kind, color, n) {
-  const sq = kind === "video" ? [640, 360] : kind === "image" ? (n % 3 === 0 ? [300, 450] : [450, 300]) : [300, 450];
+  const sq = kind === "video" ? [640, 360] : [300, 450];
   return {
     kind,
     id: `${kind}-${n}`,
@@ -154,6 +154,16 @@ export function createStub() {
         for (let i = (page - 1) * size; i < Math.min(all, page * size); i++) items.push(libItem(kind, color, fav ? (i + 1) * 7 : i + 1));
         const pages = Math.max(1, Math.ceil(all / size));
         return send(200, { items, page, page_size: size, total: all, pages, next_page: page < pages ? page + 1 : null, seed: null });
+      }
+      if (url.pathname === "/api/search/filters") {
+        const web = { search: true, order: ["newest", "rating"], rating: ["safe", "questionable", "explicit"], per_page_options: [20, 40, 60] };
+        return send(200, { sources: { danbooru: web, gelbooru: web, rule34: web } });
+      }
+      if (url.pathname === "/api/search") {
+        const id = (url.searchParams.get("sources") ?? "danbooru").split(",")[0];
+        const color = (RAIL.find(([r]) => r === id) ?? RAIL[0])[2];
+        const items = Array.from({ length: 24 }, (_, i) => webItem(id, color, i + 1));
+        return send(200, { query: url.searchParams.get("q") ?? "", sections: [{ id, title: id, total: 240, pages: 10, page_size: 24, items }] });
       }
       if (url.pathname === "/api/discover/merged") {
         if (mergedMode === "loading") return; // never answers: the loading frame
