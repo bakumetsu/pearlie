@@ -2,6 +2,7 @@
 // rules-shots.mjs: Playwright shots for Home and Options > Rules (T-450)
 // usage: node scripts/rules-shots.mjs <out dir> <base url>
 import { chromium } from '@playwright/test';
+import { Buffer } from 'node:buffer';
 import { mkdirSync } from 'node:fs';
 import process from 'node:process';
 
