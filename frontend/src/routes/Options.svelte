@@ -314,7 +314,7 @@
                     aria-current={s.id === activeSectionId ? "page" : undefined}
                     onclick={() => goTo(s.id)}
                     class={[
-                      "flex h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring",
+                      "flex h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-[14px] focus-visible:outline-2 focus-visible:outline-ring",
                       s.id === activeSectionId
                         ? "bg-accent font-semibold! text-primary!"
                         : "text-foreground! hover:bg-border",

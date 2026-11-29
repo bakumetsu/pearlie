@@ -229,11 +229,7 @@
   }
 }
 
-/*
- * Unlayered rules from the old tokens.css. They beat the layered utilities on purpose: they keep
- * every button at 44 px and keep button colour and font inherited. T-455 removes the `!` utilities
- * that work around them; then these can move into the base layer.
- */
+/* Rules that were unlayered in the old tokens.css; now in the base layer, so utilities override them. */
 :root {
   --danger-bg: #4A2A2A;
   --danger-fg: #FFD2D2;
@@ -249,21 +245,23 @@
   --sfw-clear: 60px;
 }
 
-a {
-  color: inherit;
-}
+@layer base {
+  a {
+    color: inherit;
+  }
 
-button {
-  font: inherit;
-  color: inherit;
-  min-height: 44px;
-  min-width: 44px;
-  cursor: pointer;
-}
+  button {
+    font: inherit;
+    color: inherit;
+    min-height: 44px;
+    min-width: 44px;
+    cursor: pointer;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 .sr-only {

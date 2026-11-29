@@ -33,7 +33,7 @@
 
 <!-- Focus is trapped, Escape cancels (unless escapeCloses is false), an outside tap does not close it (an alert needs an answer). -->
 <AlertDialog.Root bind:open>
-  <AlertDialog.Overlay class="fixed inset-0 z-40 bg-black/55 backdrop-blur-[6px]" />
+  <AlertDialog.Overlay class="fixed inset-0 z-40 bg-scrim backdrop-blur-[6px]" />
   <AlertDialog.Content
     interactOutsideBehavior="ignore"
     escapeKeydownBehavior={escapeCloses ? "close" : "ignore"}

@@ -28,7 +28,7 @@
   } = $props();
 
   const PILL =
-    "inline-flex h-11 flex-none items-center gap-2 rounded-pill border border-border bg-card pl-2.5 pr-4 text-[13px] whitespace-nowrap select-none " +
+    "inline-flex h-11 flex-none items-center gap-2 rounded-pill border border-border bg-card pl-2.5 pr-4 text-[14px] whitespace-nowrap select-none " +
     "text-muted-foreground! hover:text-foreground! aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary! " +
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [-webkit-touch-callout:none]";
   const ICON_BOX = "inline-grid size-6 flex-none place-items-center overflow-hidden rounded-md bg-muted text-[11px] font-bold";
