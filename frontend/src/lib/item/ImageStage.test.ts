@@ -375,3 +375,16 @@ describe('ImageStage', () => {
     expect(zoom.scale).toBeCloseTo(0.5);
   });
 });
+
+describe('ImageStage backdrop', () => {
+  it('is transparent when a backdrop is on and black rule stays otherwise', () => {
+    const zoom = createZoom();
+    const on = render(ImageStage, { props: { src: '/f/1', alt: 'x', zoom, backdrop: true } });
+    expect(on.container.querySelector('.stage')!.classList.contains('backdrop')).toBe(true);
+    cleanup();
+    const off = render(ImageStage, { props: { src: '/f/1', alt: 'x', zoom } });
+    expect(off.container.querySelector('.stage')!.classList.contains('backdrop')).toBe(false);
+    expect(stageSrc).toMatch(/\.stage \{[^}]*background: #000/);
+    expect(stageSrc).toMatch(/\.stage\.backdrop \{\s*background: transparent/);
+  });
+});
