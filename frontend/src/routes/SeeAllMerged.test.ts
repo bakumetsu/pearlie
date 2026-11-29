@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 
-// source=merged: the mixed list from /api/discover/merged/list, always infinite, tiles with the site letter. Mocked, no real site.
+// source=merged: the mixed list from /api/discover/merged/list, always infinite, tiles without site badges. Mocked, no real site.
 function post(source: string, i: number) {
   return {
     source,
@@ -76,14 +76,14 @@ describe("SeeAll merged", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reads the merged list, is infinite even when the option is off, and shows the site letters", async () => {
+  it("reads the merged list, is infinite even when the option is off, and shows no site badges", async () => {
     tl = await import("@testing-library/svelte");
     const { default: App } = await import("../App.svelte");
     const { container } = tl.render(App);
     await vi.waitFor(() => expect(container.querySelectorAll(".tile").length).toBe(2));
     expect(tl.screen.getAllByText("Latest from your sites").length).toBeGreaterThan(0);
     expect(tl.screen.queryByRole("combobox", { name: "Page" })).toBeNull();
-    expect([...container.querySelectorAll(".site-badge")].map((b) => b.textContent)).toEqual(["D", "G"]);
+    expect(container.querySelectorAll(".site-badge").length).toBe(0);
 
     for (const o of observers.filter((x) => x.live)) o.cb([{ isIntersecting: true }]);
     await vi.waitFor(() => expect(container.querySelectorAll(".tile").length).toBe(4));
