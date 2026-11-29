@@ -123,7 +123,7 @@
   .ratio i { display: block; height: 100%; background: var(--progress); }
   .acts { position: relative; align-self: stretch; margin-top: auto; display: flex; align-items: center; gap: 8px; }
   .acts :global(.ib) { background: transparent; border-color: transparent; }
-  .tl { display: flex; gap: 8px; }
+  .tl { margin-left: auto; display: flex; gap: 8px; }
   .menu { position: absolute; left: 0; bottom: 52px; z-index: 5; min-width: 220px; background: var(--legacy-surface); border: 1px solid var(--legacy-line-strong); border-radius: 10px; padding: 4px; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgb(0 0 0 / .5); }
   .menu :global(.mi) { min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--legacy-text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
   .menu :global(.mi:hover) { background: var(--legacy-bg); }
