@@ -511,7 +511,7 @@
 		padding: 16px;
 	}
 
-	/* Flag on (D-54): D-07 tokens. Colour and weight classes sit on the element itself so tokens.css button rules lose. */
+	/* Flag on (D-54): D-07 tokens. Colour and weight classes sit on the element itself so the app.css button rules lose. */
 	.d54 {
 		color: var(--foreground);
 	}

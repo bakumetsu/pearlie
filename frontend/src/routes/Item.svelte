@@ -367,7 +367,7 @@
 {/if}
 
 <style>
-  /* Flag-on (D-52): the page sits under the shell bars, tokens come from .ui-root. */
+  /* Flag-on (D-52): the page sits under the shell bars, tokens come from :root. */
   .d52-body { transition: grid-template-columns 250ms ease; }
   .d52-stage {
     position: relative;

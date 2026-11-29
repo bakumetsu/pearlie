@@ -156,7 +156,7 @@
   .ban { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
   .chip { min-height: 44px; padding: 0 12px; border: 1px solid var(--legacy-line-strong); border-radius: 999px; background: transparent; color: var(--legacy-text); font: inherit; cursor: pointer; }
   .note { text-align: center; color: var(--muted); padding: 24px 0; }
-  /* Flag on (D-52): BookPage adds .d52 under .ui-root; flag off never matches. */
+  /* BookPage adds .d52. */
   :global(.d52) .chip { border-color: var(--border-strong); background: var(--card); color: var(--foreground); font-size: 13px; }
   :global(.d52) .chip:hover { background: var(--muted); }
   :global(.d52) .note { color: var(--muted-foreground); }

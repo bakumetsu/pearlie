@@ -438,7 +438,7 @@
     margin-top: 4px;
     color: var(--tk-text, var(--foreground));
   }
-  /* Flag on (D-50): the screen sits under .ui-root. A pick shows the filled check badge only; the site
+  /* A pick shows the filled check badge only; the site
      badge ring is drawn above the icon (inset shadow on the badge itself is hidden by its content). */
   .tile.picked .media {
     outline: none;

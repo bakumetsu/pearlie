@@ -248,7 +248,7 @@
   overflow-wrap: anywhere;
 }
 
-/* D-07 look (flag on, D-49). Wrapper: `ui-root opts-shell`. Flag off never sees these rules. */
+/* D-07 look (D-49). Wrapper: `opts-shell`. */
 /* Screen-card alias step: the old tokens the cards use, mapped to the D-07 tokens, only inside the wrapper. */
 .opts-shell {
   --o-primary: var(--primary);

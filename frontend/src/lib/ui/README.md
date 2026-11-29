@@ -1,8 +1,8 @@
 # src/lib/ui: primitives (T-441)
 
-Every primitive renders under `.ui-root` (rendered in place, no Portal). Source of "today's control": `kit/reports/D-07-design-web-ui-redesign/CONTROL-TABLE.md` and the files it names. Screen cards (T-442+) move each screen to these.
+Every primitive renders in place (no Portal). Source of "today's control": `kit/reports/D-07-design-web-ui-redesign/CONTROL-TABLE.md` and the files it names. Screen cards (T-442+) move each screen to these.
 
-**`!` utilities.** Old unlayered `button { color: inherit; font: inherit }` in `lib/tokens.css` beats Tailwind layered utilities, so every `<button>` primitive marks its text color and weight with `!` (`text-*!`, `font-semibold!`). Drop them when `tokens.css` goes (T-451).
+**`!` utilities.** Old unlayered `button { color: inherit; font: inherit }` in `app.css` beats Tailwind layered utilities, so every `<button>` primitive marks its text color and weight with `!` (`text-*!`, `font-semibold!`). Drop them when `tokens.css` goes (T-451).
 
 | Primitive | Today's control (file:line) | Built with | `!` utilities |
 |---|---|---|---|
