@@ -519,10 +519,10 @@
   </div>
 
   {#if !web}
-    <div class="relative z-[1] grid grid-cols-[1fr_auto_1fr] items-center p-4 max-[719.98px]:grid-cols-[1fr_auto] max-[719.98px]:gap-y-2">
-      <div class="flex items-center justify-self-start max-[719.98px]:order-2"><RatingStars value={canRate ? (view.detail?.rating ?? null) : null} onrate={rate} /></div>
-      <div class="max-w-[460px] truncate text-center text-sm font-semibold max-[719.98px]:order-1 max-[719.98px]:col-span-2 max-[719.98px]:max-w-full">{name}</div>
-      <div class="flex items-center justify-end gap-2 max-[719.98px]:order-3">
+    <div class="relative z-[1] grid grid-cols-[1fr_auto_1fr] items-center p-4 max-[719.98px]:grid-cols-1 max-[719.98px]:gap-y-2">
+      <div class="flex items-center justify-self-start max-[719.98px]:order-2 max-[719.98px]:justify-self-center"><RatingStars value={canRate ? (view.detail?.rating ?? null) : null} onrate={rate} /></div>
+      <div class="max-w-[460px] truncate text-center text-sm font-semibold max-[719.98px]:order-1 max-[719.98px]:max-w-full">{name}</div>
+      <div class="flex items-center justify-end gap-2 max-[719.98px]:order-3 max-[719.98px]:justify-center">
         <button type="button" class="grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70 aria-pressed:bg-white/20 disabled:opacity-40" aria-label="Zoom" aria-pressed={zoom.active} disabled={zoomLocked} onclick={toggleZoom}><Icon name={zoom.active ? "zoom-out" : "zoom-in"} size={22} /></button>
         {#if canFullscreen}<button type="button" class="grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70 aria-pressed:bg-white/20" aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-pressed={fullscreen} onclick={toggleFullscreen}><Icon name={fullscreen ? "minimize" : "maximize"} size={22} /></button>{/if}
         <a class="grid size-11 place-items-center rounded-full bg-black/50 text-white! no-underline hover:bg-black/70 {canRate ? '' : 'pointer-events-none opacity-40'}" href={detailsHref} aria-label="Details" aria-disabled={!canRate} tabindex={canRate ? undefined : -1} onclick={(e) => { if (!canRate) e.preventDefault(); }}><Icon name="info" size={22} /></a>
