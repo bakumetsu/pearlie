@@ -133,7 +133,7 @@
 
 <style>
   section { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  h3 { margin: 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; }
+  h3 { margin: 0; font-size: 12px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; }
   .hrow { display: flex; align-items: center; justify-content: space-between; }
   .ib { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--legacy-line-strong); border-radius: 10px; background: transparent; color: var(--legacy-text); font: inherit; cursor: pointer; }
   .hrow .ib { border-color: transparent; }
