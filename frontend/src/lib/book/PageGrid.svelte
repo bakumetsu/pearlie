@@ -4,6 +4,10 @@
   import { pageSrc } from "../reader/pages";
   import { gatedSrc } from "../webImageQueue";
   import { pageColumns } from "../browse/columns";
+  import { shellEnabled } from "../shell/nav";
+
+  // Flag on (D-53): D-07 tile look on tokens (.d53 modifier under .ui-root). Flag off: today's CSS.
+  const shell = shellEnabled();
 
   let {
     thumbTpl,
@@ -37,7 +41,7 @@
   const src = (n: number) => ({ src: pageSrc(thumbTpl, n), prio: n <= 6 ? ("focus" as const) : ("prefetch" as const) });
 </script>
 
-<ul class="grid" use:track style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}>
+<ul class={shell ? "grid ui-root d53" : "grid"} use:track style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}>
   {#each pages as n (n)}
     <li>
       {#if hrefFor}
@@ -59,4 +63,8 @@
   .thumb.last { border-color: var(--progress); }
   .thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .d53.grid { background: transparent; }
+  .d53 .thumb { background: var(--card); border-radius: 8px; }
+  .d53 .thumb.last { border-color: var(--primary); }
+  .d53 .thumb:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 </style>
