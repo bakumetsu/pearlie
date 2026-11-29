@@ -50,7 +50,7 @@
   --ok: oklch(0.912 0.067 156.2);
   --warn: oklch(0.77 0.135 63.3);
   --progress: oklch(0.77 0.135 63.3);
-  --scrim: oklch(0 0 0 / 0.6);
+  --scrim: oklch(0 0 0 / 0.55);
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.5);
 
   --dur-fast: 120ms;

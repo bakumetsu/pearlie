@@ -43,7 +43,7 @@
   }}
 >
   {#if web}
-    <ChipField bind:pending chips={draftChips} onchange={(c) => (draftChips = c)} onsubmit={submit} label="Search this site">
+    <ChipField bright bind:pending chips={draftChips} onchange={(c) => (draftChips = c)} onsubmit={submit} label="Search this site">
       {#snippet trailing()}
         <span class="ml-auto inline-flex items-center">
           {#if filled}
