@@ -1,4 +1,4 @@
-/* global console */
+/* global console, fetch */
 // cleanup-shots.mjs: every screen at 1440 and 390, dark, ~2.5 s after load (T-451 visual gate).
 // usage: node scripts/cleanup-shots.mjs <out dir> [base url]
 import { chromium } from "@playwright/test";
