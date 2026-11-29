@@ -33,8 +33,8 @@
 	.tile{position:relative;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#1b1b1f}
 	.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
 
-	.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text);opacity:.55;font-variant-numeric:tabular-nums}
-	.retry{min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:6px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+	.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--legacy-text);opacity:.55;font-variant-numeric:tabular-nums}
+	.retry{min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--legacy-line-strong);border-radius:6px;background:transparent;color:var(--legacy-text);font:inherit;cursor:pointer}
 	:focus-visible{outline:2px solid var(--accent)}
 	.d54-tile{background:var(--card)}
 	.d54-ph{color:var(--muted-foreground);opacity:1}
