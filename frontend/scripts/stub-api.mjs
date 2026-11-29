@@ -118,6 +118,20 @@ export function createStub() {
   let mergedMode = "ok";
   let mergedCalls = 0;
   let libMode = "ok";
+  let rulesState = null;
+  const rulesBody = () =>
+    rulesState ??
+    (rulesState =
+      process.env.STUB_RULES === "empty"
+        ? { version: 1, base_list: { read_only: true, tags: [] }, reject: [], warn: [], require: [], mapping: [] }
+        : {
+            version: 1,
+            base_list: { read_only: true, tags: ["lolicon", "shotacon", "guro"] },
+            reject: ["gore", "scat", "netorare"],
+            warn: ["ntr", "futanari"],
+            require: [],
+            mapping: [{ pattern: "original", to: "stash_tag" }, { pattern: "artist:*", to: "comicinfo:Writer" }],
+          });
   return http.createServer((req, res) => {
     const url = new URL(req.url, "http://stub");
     let body = "";
@@ -275,6 +289,23 @@ export function createStub() {
           };
           return send(200, { key: "pdk_stub_not_a_secret", id: key.id, expires_at: key.expires_at });
         }
+      }
+      // Rules (T-450): filled by default, STUB_RULES=empty for empty lists.
+      if (url.pathname === "/api/rules" && req.method === "GET") return send(200, rulesBody());
+      if (url.pathname === "/api/rules" && req.method === "PUT") {
+        try {
+          rulesState = { ...JSON.parse(body || "{}") };
+        } catch {
+          return send(400, { detail: "bad json" });
+        }
+        rulesState.version = (rulesState.version ?? 1) + 1;
+        return send(200, rulesBody());
+      }
+      if (url.pathname === "/api/rules/test" && req.method === "POST") {
+        const tags = JSON.parse(body || "{}").tags ?? [];
+        if (tags.some((t) => rulesBody().reject.includes(t))) return send(200, { decision: "reject", layer: "user", rule: tags[0] });
+        if (tags.some((t) => rulesBody().warn.includes(t))) return send(200, { decision: "warn", layer: "user", rule: tags[0] });
+        return send(200, { decision: "allow", layer: null, rule: null });
       }
       if (failing) return send(500, { detail: "stub error" });
       send(200, {});

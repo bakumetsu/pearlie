@@ -224,7 +224,7 @@
                   <button
                     type="button"
                     aria-label="Remove {tag}"
-                    class="relative inline-grid size-7! min-h-7! place-items-center rounded-full p-0 text-inherit! after:absolute after:-inset-2 after:content-[''] hover:bg-border focus-visible:outline-2 focus-visible:outline-ring"
+                    class="relative inline-grid size-7! min-h-7! min-w-7! place-items-center rounded-full p-0 text-inherit! after:absolute after:-inset-2 after:content-[''] hover:bg-border focus-visible:outline-2 focus-visible:outline-ring"
                     onclick={() => rules.removeFrom(sec.key, tag)}
                   >
                     <Icon name="x" size={14} />
