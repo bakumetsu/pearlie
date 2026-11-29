@@ -3,10 +3,6 @@
   import { player, RATES } from "./player.svelte";
   import { playerSettings } from "./playerSettings.svelte";
   import { onDestroy, tick } from "svelte";
-  import { shellEnabled } from "../shell/nav";
-
-  // Flag on (D-53): D-07 menu look on tokens (CSS only, markup and logic unchanged).
-  const shell = shellEnabled();
 
   let open = $state(false);
   let page = $state<"main" | "speed" | "quality">("main");
@@ -207,7 +203,7 @@
   });
 </script>
 
-<div class={shell ? "gear d53" : "gear"} bind:this={root}>
+<div class="gear d53" bind:this={root}>
   <button
     class="btn"
     bind:this={trigger}

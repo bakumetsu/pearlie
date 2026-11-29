@@ -1,6 +1,5 @@
 <script lang="ts">
   import Icon from "../components/Icon.svelte";
-  import { shellEnabled } from "../shell/nav";
   import IconButton from "../ui/IconButton.svelte";
   import { selectPillClass, fieldClass } from "../ui/variants";
   import { cn } from "$lib/utils";
@@ -39,7 +38,6 @@
     selectEl?: HTMLSelectElement | HTMLInputElement | null;
   } = $props();
 
-  const shell = shellEnabled();
   let fieldText = $derived(String(page));
 
   const ps = $derived(pagerState({ page, pages, hasNext }));
@@ -59,7 +57,6 @@
   }
 </script>
 
-{#if shell}
   <div class={cn("flex flex-col items-center gap-2", spaced && "my-6")}>
     <nav class="flex flex-wrap items-center justify-center gap-1.5" aria-label="Pages">
       <IconButton variant="outline" icon="chevrons-left" label="First page" disabled={!ps.first} onclick={() => onpage(1)} />
@@ -96,78 +93,6 @@
       <div class="text-sm text-muted-foreground">{range}</div>
     {/if}
   </div>
-{:else}
-<div class="pager-wrap" class:spaced>
-<nav class="pager" aria-label="Pages">
-  <button
-    type="button"
-    aria-label="First page"
-    disabled={!ps.first}
-    onclick={() => onpage(1)}
-  >
-    <Icon name="chevrons-left" />
-  </button>
-  <button
-    type="button"
-    aria-label="Previous page"
-    disabled={!ps.prev}
-    onclick={() => onpage(page - 1)}
-  >
-    <Icon name="chevron-left" />
-  </button>
-
-  {#if form === "full" && pages !== null}
-    {#if options !== null && options.kind === "select"}
-      <select
-        aria-label="Page"
-        value={page}
-        bind:this={selectEl}
-        onchange={(e) => onpage(Number(e.currentTarget.value))}
-      >
-        {#each options.values as n (n)}
-          <option value={n}>{n} of {pages}</option>
-        {/each}
-      </select>
-    {:else if options !== null && options.kind === "field"}
-      <input
-        aria-label="Page"
-        inputmode="numeric"
-        bind:value={fieldText}
-        bind:this={selectEl}
-        onkeydown={(e) => {
-          if (e.key === "Enter") commitField();
-        }}
-        onblur={commitField}
-      />
-    {/if}
-  {:else}
-    <span class="cur">Page {page}</span>
-  {/if}
-
-  <button
-    type="button"
-    aria-label="Next page"
-    disabled={!ps.next}
-    onclick={() => onpage(page + 1)}
-  >
-    <Icon name="chevron-right" />
-  </button>
-  {#if ps.showLast && pages !== null}
-    <button
-      type="button"
-      aria-label="Last page"
-      disabled={!ps.last}
-      onclick={() => onpage(pages)}
-    >
-      <Icon name="chevrons-right" />
-    </button>
-  {/if}
-</nav>
-  {#if showStats && range}
-    <div class="range">{range}</div>
-  {/if}
-</div>
-{/if}
 
 <style>
   .pager {
@@ -218,19 +143,7 @@
     padding: 0 28px 0 8px;
   }
 
-  .cur,
   .range {
     color: var(--text);
-  }
-
-  .pager-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .pager-wrap.spaced {
-    margin: 24px 0;
   }
 </style>

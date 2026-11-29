@@ -2,7 +2,6 @@
   import { trapFocus } from "./focus";
   import Icon from "../components/Icon.svelte";
   import Dialog from "../ui/Dialog.svelte";
-  import { shellEnabled } from "../shell/nav";
 
   interface Props {
     onclose: () => void;
@@ -32,7 +31,6 @@
 
   // Flag on (D-54): the ui/Dialog primitive (scrim, focus trap, aria-modal). The capture-phase
   // Escape handler below is the only one that fires: it keeps the Dialog and the reader key handler out.
-  const shell = shellEnabled();
   let open = $state(true);
   $effect(() => {
     if (!open) onclose();
@@ -41,18 +39,17 @@
   function onKeydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
-      if (shell) e.stopPropagation();
+      e.stopPropagation();
       onclose();
     }
   }
 
   $effect(() => {
-    window.addEventListener("keydown", onKeydown, shell);
-    return () => window.removeEventListener("keydown", onKeydown, shell);
+    window.addEventListener("keydown", onKeydown, true);
+    return () => window.removeEventListener("keydown", onKeydown, true);
   });
 </script>
 
-{#if shell}
   <Dialog bind:open title="Keyboard shortcuts" class="d54-help z-[1100]! w-[min(460px,92vw)]! max-h-[calc(100dvh-32px)] overflow-y-auto">
     <button class="d54-close" aria-label="Close" onclick={() => onclose()}>
       <Icon name="x" size={20} />
@@ -68,65 +65,8 @@
       </tbody>
     </table>
   </Dialog>
-{:else}
-<div class="backdrop" role="presentation" onclick={() => onclose()}>
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="sheet" role="dialog" tabindex="-1" aria-label="Keyboard shortcuts" aria-modal="true" use:trapFocus onclick={(e) => e.stopPropagation()}>
-    <div class="header">
-      <h3>Keyboard shortcuts</h3>
-      <button aria-label="Close" onclick={() => onclose()}>
-        <Icon name="x" size={20} />
-      </button>
-    </div>
-    <table>
-      <tbody>
-        {#each keys as [key, desc] (key)}
-          <tr>
-            <td class="key">{key}</td>
-            <td class="desc">{desc}</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
-</div>
-{/if}
 
 <style>
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 70;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.5);
-  }
-
-  .sheet {
-    background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
-    backdrop-filter: blur(8px);
-    border-radius: var(--r-lg, 12px);
-    padding: 20px 24px;
-    width: min(460px, 92vw);
-    color: var(--t-13, var(--muted));
-  }
-
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-
-  .header h3 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text, #ECECEF);
-  }
-
   button {
     min-width: 44px;
     min-height: 44px;

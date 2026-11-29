@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Icon from "../components/Icon.svelte";
-  import { shellEnabled } from "../shell/nav";
 
   let {
     ready = true,
@@ -39,8 +38,6 @@
     side?: Snippet;
   } = $props();
 
-  // Flag on (VITE_UI_SHELL): D-52 look via .d52 overrides under .ui-root. Flag off: today's CSS.
-  const shell = shellEnabled();
   let menuOpen = $state(false);
   let actsEl = $state<HTMLElement>();
   const bg = $derived(backdrop ? `url(${JSON.stringify(backdrop)})` : "");
@@ -52,7 +49,7 @@
   onkeydown={(e) => { if (e.key === "Escape" && menuOpen) menuOpen = false; }}
 />
 
-<div class={shell ? "bp ui-root d52" : "bp"}>
+<div class="bp ui-root d52">
   {#if bg && backdropStrength > 0}
     <div class="backdrop" style:background-image={bg} style:opacity={0.35 * backdropStrength} aria-hidden="true"></div>
   {/if}
@@ -148,7 +145,9 @@
   .bp.d52 .menu :global(.mi:hover) { background: var(--muted); }
   .bp.d52 .menu :global(.mi:focus-visible) { outline-color: var(--ring); }
   /* Flag on: the phone top bar has Back, so hide the in-page one. */
+
   @media (max-width: 719.98px) { .bp.d52 :global(.back) { display: none; } }
+
   @media (min-width: 900px) {
     .cols { grid-template-columns: 1fr 260px; align-items: start; }
     .lc { width: 200px; }
@@ -156,6 +155,7 @@
     .sub { font-size: 16px; }
     .side { position: sticky; top: var(--s-4); max-height: calc(100vh - 2 * var(--s-4)); overflow-y: auto; }
   }
+
   @media (min-width: 1600px) {
     .cols { grid-template-columns: 1fr 320px; }
     .info { max-inline-size: var(--measure); }

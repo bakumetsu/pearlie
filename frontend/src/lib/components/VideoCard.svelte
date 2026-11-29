@@ -3,10 +3,7 @@
   import { onDestroy } from "svelte";
   import { videoPreview } from "../stores/videoPreview.svelte";
   import type { LibraryItem } from "../api/client";
-  import { shellEnabled } from "../shell/nav";
 
-  // Flag on (D-53): D-07 card look on tokens (.d53 modifiers under .ui-root). Flag off: today's CSS.
-  const shell = shellEnabled();
   import { formatDuration } from "../format";
   import FavBadge from "./FavBadge.svelte";
 
@@ -186,7 +183,7 @@
 </script>
 
 <div
-  class={shell ? "media ui-root d53" : "media"}
+  class="media ui-root d53"
   class:landscape
   class:list={variant === "list"}
 
@@ -221,11 +218,11 @@
   {/if}
 
   {#if variant !== "list" && item.height != null}
-    <span class={shell ? "res d53" : "res"}>{item.height >= 2160 ? "4K" : `${item.height}p`}</span>
+    <span class="res d53">{item.height >= 2160 ? "4K" : `${item.height}p`}</span>
   {/if}
 
   {#if variant !== "list" && item.duration_s != null}
-    <span class={shell ? "duration d53" : "duration"}>{formatDuration(item.duration_s)}</span>
+    <span class="duration d53">{formatDuration(item.duration_s)}</span>
   {/if}
 
   {#if variant !== "list" && item.favorite}
@@ -239,12 +236,12 @@
 
   {#if variant === "list"}
     <div class="info">
-      <div class={shell ? "title ui-root d53" : "title"}>{item.title}</div>
-      {#if meta}<div class={shell ? "meta ui-root d53" : "meta"}>{meta}</div>{/if}
+      <div class="title ui-root d53">{item.title}</div>
+      {#if meta}<div class="meta ui-root d53">{meta}</div>{/if}
     </div>
   {:else}
-    <div class={shell ? "title ui-root d53" : "title"}>{item.title}</div>
-    {#if sub}<div class={shell ? "sub ui-root d53" : "sub"}>{sub}</div>{/if}
+    <div class="title ui-root d53">{item.title}</div>
+    {#if sub}<div class="sub ui-root d53">{sub}</div>{/if}
   {/if}
 
 <style>

@@ -18,7 +18,6 @@
   import { HUBS, loadHub, saveHub, hubKinds } from "../lib/library/hub";
   import type { Hub } from "../lib/library/hub";
   import { seedVideoQueue } from "../lib/item/rowQueue";
-  import { shellEnabled } from "../lib/shell/nav";
   import Button from "../lib/ui/Button.svelte";
   import DropdownMenu from "../lib/ui/DropdownMenu.svelte";
   import Skeleton from "../lib/ui/Skeleton.svelte";
@@ -26,9 +25,6 @@
   import Icon from "../lib/components/Icon.svelte";
   import { buttonVariants } from "../lib/ui/variants";
   import "../lib/libCompat.css";
-
-  // Flag on (VITE_UI_SHELL): D-07 look in a .ui-root wrapper. Flag off: today's markup, untouched.
-  const shell = shellEnabled();
 
   const ROW_PAGE_SIZE = 28;
 
@@ -172,17 +168,16 @@
   // D-29 (flag on): a local image opens in the layer over a one-page list of its row; other kinds keep their pages.
   let localOpen: { id: string; grid: ReturnType<typeof onePageGrid> } | null = $state(null);
   function openLocal(e: MouseEvent, item: LibraryItem, row: LibraryItem[]) {
-    if (shellEnabled() && item.kind === "image" && inPageClick(e)) {
+    if (item.kind === "image" && inPageClick(e)) {
       e.preventDefault();
       localOpen = { id: String(item.id), grid: onePageGrid(row) };
       return;
     }
     onNav(e);
   }
+  const filterValue = $derived(random ? "random" : fav ? "favorites" : "all");
 </script>
 
-{#if shell}
-  {@const filterValue = random ? "random" : fav ? "favorites" : "all"}
   <div class="ui-root @container min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
     <div class="flex min-w-0 flex-col gap-4 px-[var(--gutter)] py-6">
       <h1 class="sr-only" tabindex="-1" bind:this={h1}>Library</h1>
@@ -224,7 +219,6 @@
         {#each visibleRows as row (row.kind)}
           {@const rs = rowStates[row.kind]}
           <SectionRow
-            shell
             wide={false}
             thumbRatio={row.kind === "series" ? 2 / 3 : row.kind === "videos" ? 16 / 9 : 4 / 3}
             title={row.title}
@@ -248,80 +242,6 @@
       {/if}
     </div>
   </div>
-{:else}
-<div class="content">
-  <h1 class="sr-only" tabindex="-1" bind:this={h1}>Library</h1>
-  <h2 class="page-title">Library</h2>
-
-  <div class="chips hubs" role="group" aria-label="Source">
-    {#each HUBS as h (h.id)}
-      <button
-        class="chip"
-        aria-pressed={hub === h.id}
-        onclick={() => setHub(h.id)}
-      >
-        {h.label}
-      </button>
-    {/each}
-  </div>
-
-  <div class="chips" role="group" aria-label="Filter">
-    <button
-      class="chip"
-      aria-pressed={!fav && !random}
-      onclick={() => toggleFav(false)}
-    >
-      All
-    </button>
-    <button
-      class="chip"
-      aria-pressed={random}
-      onclick={shuffle}
-    >
-      Random
-    </button>
-    <button
-      class="chip"
-      aria-pressed={fav}
-      onclick={() => toggleFav(true)}
-    >
-      Favorites
-    </button>
-    <SelectBar onchanged={reloadRows} />
-  </div>
-
-  {#if notice}<p class="notice" role="status">{notice}</p>{/if}
-
-  {#if allEmpty}
-    <div class="empty-card">
-      <p>Nothing here yet. Save something from Discover</p>
-      <a class="btn" href="/" onclick={onNav}>Go to Discover</a>
-    </div>
-  {:else}
-    {#each visibleRows as row (row.kind)}
-      {@const rs = rowStates[row.kind]}
-      <SectionRow
-        title={row.title}
-        count={rs.total}
-        seeAllHref={seeAllHref(row.seeAll)}
-        onnavigate={onNav}
-        error={rs.status === "error" ? `Could not load ${row.title}` : null}
-        onretry={() => loadRow(row.kind)}
-      >
-        {#if rs.status === "loading"}
-          {#each Array.from({ length: 7 }, (_, i) => i) as i (i)}
-            <div class="skeleton"></div>
-          {/each}
-        {:else}
-          {#each rs.items as item (item.id)}
-            <Tile item={item} href={itemHref(item)} onnavigate={(e) => { if (row.kind === "videos" && inPageClick(e)) queueVideos(rs); openLocal(e, item, rs.items); }} landscape selectable />
-          {/each}
-        {/if}
-      </SectionRow>
-    {/each}
-  {/if}
-</div>
-{/if}
 
 {#if localOpen}
   <WallOverlay
@@ -336,21 +256,6 @@
 {/if}
 
 <style>
-  .content {
-    padding: var(--s-5) var(--gutter);
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-  }
-
-  .page-title {
-    font-size: var(--t-20);
-    font-weight: 700;
-    color: var(--text);
-    margin: 0;
-  }
-
   .sr-only {
     position: absolute;
     width: 1px;
@@ -361,73 +266,6 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-  }
-
-  .chips {
-    display: flex;
-    gap: var(--s-2);
-  }
-
-  .chip {
-    min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 var(--s-3);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    background: var(--surface);
-    color: var(--text);
-    font-size: var(--t-14);
-    cursor: pointer;
-  }
-
-  .chip[aria-pressed="true"] {
-    background: var(--accent-bg);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .skeleton {
-    flex: 0 0 160px;
-    height: 160px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-  }
-
-  .empty-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s-3);
-    padding: var(--s-6) var(--s-4);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    color: var(--muted);
-    font-size: var(--t-14);
-  }
-
-  .empty-card p {
-    margin: 0;
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 var(--s-4);
-    background: var(--accent-bg);
-    color: var(--accent);
-    border: 1px solid var(--accent);
-    border-radius: var(--r-md);
-    font-size: var(--t-14);
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
   }
 
   .notice {

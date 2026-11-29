@@ -11,7 +11,7 @@
   import { gridFor } from "../lib/stores/shared.svelte";
   import { sfw } from "../lib/stores/sfw.svelte";
   import Icon from "../lib/components/Icon.svelte";
-  import { shellEnabled, setSeeAllTitle } from "../lib/shell/nav";
+  import { setSeeAllTitle } from "../lib/shell/nav";
   import Button from "../lib/ui/Button.svelte";
   import IconButton from "../lib/ui/IconButton.svelte";
   import { toasts } from "../lib/stores/toasts.svelte";
@@ -107,8 +107,7 @@
   });
 
   $effect(() => {
-    if (!shellEnabled()) return;
-    setSeeAllTitle(title);
+        setSeeAllTitle(title);
     return () => setSeeAllTitle("");
   });
 
@@ -576,7 +575,6 @@
   }
 
   // Hide the sticky header on scroll down, show on scroll up. Never while a menu or sheet is open.
-  const shell = shellEnabled();
   let barHidden = $state(false);
   let headerEl: HTMLElement | undefined = $state();
   let lastY = 0;
@@ -598,10 +596,10 @@
 
 <svelte:window onkeydown={onKey} onscroll={onScrollBar} />
 
-<div class={shell ? "ui-root min-w-0 bg-background px-[var(--gutter)] text-foreground" : "content"} inert={openId !== null}>
+<div class="ui-root min-w-0 bg-background px-[var(--gutter)] text-foreground" inert={openId !== null}>
   <h1 class="sr-only" tabindex="-1" bind:this={h1}>{title}</h1>
 
-  {#if shell}
+  
     <header class={"sticky top-12 z-10 bg-background py-3 transition-transform duration-200 motion-reduce:transition-none " + (barHidden ? "-translate-y-full" : "")} bind:this={headerEl} onfocusin={() => (barHidden = false)}>
       <div class="flex items-center gap-3">
         <IconButton class="hidden lg:inline-flex" variant="outline" icon="arrow-left" label="Back" onclick={() => history.back()} />
@@ -624,31 +622,9 @@
         </div>
       </div>
     </header>
-  {:else}
-  <header class="sticky-header" class:hidden={barHidden} bind:this={headerEl} onfocusin={() => (barHidden = false)}>
-    <div class="header-row">
-      <button class="back-btn" aria-label="Back" onclick={() => history.back()}>
-        <Icon name="arrow-left" size={20} />
-      </button>
-      <h2 class="header-title">{title}{grid.total != null ? ` (${grid.total})` : ""}</h2>
-      {#if !isLibrary && grid.total == null && grid.status === "done" && grid.items.length > 0}<span class="shown" data-testid="shown">{grid.items.length} shown</span>{/if}
-    </div>
+  
 
-    {#if caps?.search !== false && !merged}
-      <SeeAllSearch value={q} web={!isLibrary} onsubmit={setQuery} />
-    {/if}
-
-    <div class="controls">
-      {#if !merged}<Toolbar sort={sortValue} {rating} sorts={sortOptions} ratings={isLibrary ? [] : ratingOptions} {orderBlocked} favorites={favoritesAvail} {favorite} {canReset} onapply={onToolbar} onfavorite={onFavToggle} onreset={onReset} />{/if}
-    {#if viewSettings.ready}
-      <ViewBar zoomOnly={merged} modes={vs.modes as Mode[]} mode={vs.mode as Mode} perPage={vs.per_page} zoom={vs.zoom} options={vs.per_page_options} max={vs.per_page_max} onmode={onMode} onperpage={onPerPage} onzoom={onZoom} onzoompreview={onZoomPreview} />
-    {/if}
-    {#if isLibrary}<SelectBar onchanged={() => void grid.goTo(grid.page)} />{/if}
-    </div>
-  </header>
-  {/if}
-
-  {#if notice}<p class={shell ? "m-0 text-sm text-muted-foreground" : "notice"} role="status">{notice}</p>{/if}
+  {#if notice}<p class="m-0 text-sm text-muted-foreground" role="status">{notice}</p>{/if}
 
   {#if viewSettings.ready}
     {#if !infinite && grid.status !== "error" && grid.status !== "idle"}
@@ -656,22 +632,16 @@
     {/if}
 
     {#if grid.status === "loading" || grid.status === "idle"}
-      <div class={shell ? "lib-compat contents" : "contents"} aria-busy="true">
+      <div class="lib-compat contents" aria-busy="true">
         <ResultsGrid items={[]} mode={vs.mode as Mode} zoom={vs.zoom} loading={true} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} />
       </div>
-    {:else if grid.status === "error" && shell}
+    {:else if grid.status === "error"}
       <div class="my-4 rounded-lg bg-destructive/15 p-4 text-center text-foreground" role="alert">
         <p class="m-0">Could not load this list.</p>
         {#if !isLibrary && grid.error?.message}<p class="m-0 mt-1 text-muted-foreground">{grid.error.message}</p>{/if}
         <Button class="mt-3" onclick={() => grid.retry()}>Retry</Button>
       </div>
-    {:else if grid.status === "error"}
-      <div class="error-box">
-        <p>Could not load this list.</p>
-        {#if !isLibrary && grid.error?.message}<p class="muted">{grid.error.message}</p>{/if}
-        <button class="retry-btn" onclick={() => grid.retry()}>Retry</button>
-      </div>
-    {:else if grid.items.length === 0 && shell}
+    {:else if grid.items.length === 0}
       <div class="px-4 py-10 text-center text-foreground" data-testid="empty">
         {#if q.trim()}
           <p class="m-0 mb-2">No results for “{q.trim()}”</p>
@@ -686,44 +656,24 @@
           {#if filtersSet}<Button onclick={clearFilters}>Clear filters</Button>{/if}
         </div>
       </div>
-    {:else if grid.items.length === 0}
-      <div class="empty" data-testid="empty">
-        {#if q.trim()}
-          <p>No results for “{q.trim()}”</p>
-        {:else if filtersSet}
-          <p>Nothing matches these filters</p>
-        {:else}
-          <p>Nothing here.</p>
-        {/if}
-        {#if grid.hidden > 0}<p class="muted" data-testid="hidden-note">{grid.hidden} hidden by rules or Safe mode</p>{/if}
-        <div class="empty-actions">
-          {#if q.trim()}<button class="clear-btn" type="button" onclick={() => setQuery("")}>Clear search</button>{/if}
-          {#if filtersSet}<button class="clear-btn" type="button" onclick={clearFilters}>Clear filters</button>{/if}
-        </div>
-      </div>
     {:else}
-      <div class={shell ? "lib-compat contents" : "contents"}>
+      <div class="lib-compat contents">
         <ResultsGrid bind:this={gridEl} onready={onGridReady} items={grid.items} mode={vs.mode as Mode} zoom={vs.zoom} loading={false} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} onopenitem={wallMode ? openItem : undefined} onopenweb={(w) => { const h = webItemHref(w.source, w.post_id); if (h) router.navigate(h); else openWeb(w); }} webHref={(w) => webTileHref(match.path, match.query, w)} badge={merged ? siteLetter : undefined} landscape={source === "stash_videos"} selectable={isLibrary} />
       </div>
     {/if}
 
     {#if infinite && grid.status === "done"}
-      {#if grid.more === "error" && shell}
+      {#if grid.more === "error"}
         <div class="min-h-11 p-4 text-center text-foreground" role="alert">
           <p class="m-0">Could not load more.</p>
           <Button class="mt-3" onclick={() => grid.loadMore(true)}>Retry</Button>
         </div>
-      {:else if grid.more === "error"}
-        <div class="more-box">
-          <p>Could not load more.</p>
-          <button class="retry-btn" onclick={() => grid.loadMore(true)}>Retry</button>
-        </div>
       {:else if grid.hasNext}
-        <div class={shell ? "min-h-11 p-4 text-center" : "more-box"} data-testid="more-sentinel" bind:this={sentinelEl}>
+        <div class="min-h-11 p-4 text-center" data-testid="more-sentinel" bind:this={sentinelEl}>
           <span class="sr-only" role="status">{grid.more === "loading" ? "Loading more" : ""}</span>
         </div>
       {:else if grid.items.length > 0}
-        <p class={shell ? "m-0 p-4 text-center text-sm text-muted-foreground" : "end-note"} data-testid="end-note">{notice?.includes("page limit") ? "Site page limit reached" : "End of results"}</p>
+        <p class="m-0 p-4 text-center text-sm text-muted-foreground" data-testid="end-note">{notice?.includes("page limit") ? "Site page limit reached" : "End of results"}</p>
       {/if}
     {:else if !infinite && grid.status !== "error" && grid.status !== "idle"}
       <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} stats={grid.stats ? { megapixels: grid.stats.megapixels ?? null, size_bytes: grid.stats.size_bytes ?? null } : null} onpage={setPage} showStats={false} spaced />
@@ -735,7 +685,7 @@
   <WallOverlay id={openId} grid={grid} perPage={vs.per_page} api={api} toasts={toasts} onstep={onStep} onclose={closeOverlay} />
 {/if}
 
-{#if lightboxItem && shellEnabled()}
+{#if lightboxItem}
   <WallOverlay
     id=""
     grid={grid}
@@ -752,40 +702,16 @@
       onnext: lightboxIdx >= 0 && lightboxIdx < webItems.length - 1 ? () => stepLightbox(1) : undefined,
     }}
   />
-{:else if lightboxItem}
-  <Lightbox
-    item={lightboxItem}
-    saveState={saveStates[webKey(lightboxItem)] ?? (lightboxItem.saved ? "in_library" : "idle")}
-    onsave={() => { if (lightboxItem) handleSave(lightboxItem); }}
-    onprev={lightboxIdx > 0 ? () => stepLightbox(-1) : undefined}
-    onnext={lightboxIdx >= 0 && lightboxIdx < webItems.length - 1 ? () => stepLightbox(1) : undefined}
-    onclose={closeWeb}
-  />
 {/if}
 
 <style>
-  .content { padding: 0 var(--gutter); min-width: 0; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-  /* --bar-scale shrinks the bar's spacing only (80 / 85 / 95 %); every control keeps its 44 px hit area. */
-  .sticky-header { --bar-scale: 0.85; position: sticky; top: 0; background: var(--surface); z-index: 10; padding: calc(var(--s-4) * var(--bar-scale)) 0; }
-  .header-row { display: flex; align-items: center; gap: var(--s-4); padding-right: var(--sfw-inset); }
-  .back-btn { min-width: 44px; min-height: 44px; display: grid; place-items: center; border: none; background: none; cursor: pointer; color: var(--text); }
-  .header-title { font-size: 1.25rem; font-weight: 700; margin: 0; color: var(--text); }
-  .sticky-header { transition: transform 0.2s ease; }
-  .sticky-header.hidden { transform: translateY(-100%); }
-  @media (prefers-reduced-motion: reduce) { .sticky-header { transition: none; } }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: calc(var(--s-4) * var(--bar-scale)); }
+
   @media (min-width: 640px) { .controls { flex-wrap: nowrap; } }
   .shown { font-size: 0.875rem; color: var(--muted); }
-  .muted { color: var(--muted); }
-  .error-box { padding: var(--s-4); text-align: center; color: var(--text); }
-  .more-box { min-height: 44px; padding: var(--s-4); text-align: center; color: var(--text); }
-  .more-box p { margin: 0; }
   .end-note { margin: 0; padding: var(--s-4); text-align: center; color: var(--muted); font-size: 0.875rem; }
-  .retry-btn { min-height: 44px; margin-top: var(--s-4); padding: var(--s-2) var(--s-4); border: none; border-radius: var(--s-2); background: var(--text); color: var(--surface); cursor: pointer; }
   .empty { text-align: center; padding: var(--s-8); color: var(--text); }
   .empty p { margin: 0 0 var(--s-2); }
-  .empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--s-2); }
-  .clear-btn { min-height: 44px; padding: var(--s-2) var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--s-2); background: none; color: var(--text); cursor: pointer; }
   .notice { margin: 0; font-size: 0.875rem; color: var(--muted); }
 </style>

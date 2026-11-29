@@ -1,12 +1,10 @@
 <script lang="ts">
   import { hostBlock } from "../stores/hostBlock.svelte";
-  import { shellEnabled } from "../shell/nav";
   import Icon from "./Icon.svelte";
 
-  const shell = shellEnabled();
 </script>
 
-{#if hostBlock.message && shell}
+{#if hostBlock.message}
   <div class="ui-root fixed inset-0 z-[1000] flex flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground" role="alert">
     <span class="text-muted-foreground" aria-hidden="true"><Icon name="shield" size={32} /></span>
     <h1 class="m-0 text-xl font-semibold">Pearlie cannot be used from this address</h1>

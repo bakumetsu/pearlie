@@ -1,9 +1,5 @@
 <script lang="ts">
   import { pageSrc } from "./pages";
-  import { shellEnabled } from "../shell/nav";
-
-  // Flag on (D-54): D-07 chrome surface, accent outline on the current thumb.
-  const shell = shellEnabled();
 
   let { count, shown, template, wide = new Set<number>(), onjump }: {
     count: number;
@@ -70,17 +66,17 @@
   });
 </script>
 
-<div class={shell ? "d54-strip" : "strip"} data-testid="thumb-strip" bind:this={stripEl}>
+<div class="d54-strip" data-testid="thumb-strip" bind:this={stripEl}>
   {#each Array.from({ length: count }, (_, i) => i) as i (i)}
     <button
-      class={shell ? "d54-thumb" : "thumb"} class:on={shown.includes(i + 1)} class:wide={wide.has(i + 1)}
+      class="d54-thumb" class:on={shown.includes(i + 1)} class:wide={wide.has(i + 1)}
       aria-label="Page {i + 1}" data-page={i + 1}
       onclick={() => onjump(i + 1)}
     >
-      <span class={shell ? "d54-num" : "num"}>{i + 1}</span>
+      <span class="d54-num">{i + 1}</span>
       {#if template && i >= lo && i <= hi && !broken[i + 1]}
         <img
-          class={shell ? "d54-img" : undefined}
+          class="d54-img"
           src={pageSrc(template, i + 1)}
           alt="" loading="lazy"
           data-page={i + 1} onerror={onErr}
@@ -109,37 +105,6 @@
     border: 1px solid var(--line-strong);
     backdrop-filter: blur(8px);
     font-size: var(--t-13, 13px);
-  }
-  .thumb {
-    position: relative;
-    flex: none;
-    width: 70px;
-    height: 104px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: 2px solid transparent;
-    border-radius: var(--r-sm, 6px);
-    background: #4a4a52;
-    cursor: pointer;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .thumb.wide { width: 156px; }
-  .thumb.on {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
-  .thumb:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .num {
-    color: var(--text, #ececef);
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
   }
   img {
     position: absolute;

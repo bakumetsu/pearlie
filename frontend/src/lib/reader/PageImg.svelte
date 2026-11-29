@@ -1,8 +1,5 @@
 <script lang="ts">
 	import { fitScale, type Fit } from "./pages";
-	import { shellEnabled } from "../shell/nav";
-	// Flag on (D-54): --card placeholder, --mut number, outline retry button.
-	const shell = shellEnabled();
 	type Props = {
 		n: number; src: string; fit: Fit; zoom: number;
 		view: { w: number; h: number }; across: 1 | 2;
@@ -21,15 +18,15 @@
 	const imgSrc = $derived(bust ? src + (src.includes("?") ? "&" : "?") + "r=" + bust : src);
 </script>
 
-<div class={shell ? "tile d54-tile" : "tile"} style:width={size.width + "px"} style:height={size.height + "px"}>
+<div class="tile d54-tile" style:width={size.width + "px"} style:height={size.height + "px"}>
 	{#if failed}
-		<button class={shell ? "retry d54-retry" : "retry"} onclick={(e) => { e.stopPropagation(); failed = false; bust += 1; }}>Retry page {n}</button>
+		<button class="retry d54-retry" onclick={(e) => { e.stopPropagation(); failed = false; bust += 1; }}>Retry page {n}</button>
 	{:else}
 		<img src={imgSrc} alt={"Page " + n} draggable="false"
 			onload={(e) => { const i = e.currentTarget as HTMLImageElement; nat = { w: i.naturalWidth, h: i.naturalHeight }; onsize(n, i.naturalWidth, i.naturalHeight); }}
 			onerror={() => { failed = true; onfail?.(n); }} />
 	{/if}
-	{#if !failed && !nat}<span class={shell ? "ph d54-ph" : "ph"}>{n}</span>{/if}
+	{#if !failed && !nat}<span class="ph d54-ph">{n}</span>{/if}
 </div>
 
 <style>

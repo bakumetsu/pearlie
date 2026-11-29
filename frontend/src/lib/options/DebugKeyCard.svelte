@@ -4,7 +4,6 @@
 	import type { CreatedDebugKey as Created, DebugKeyStatus as Status, DebugKeyTtl as Ttl } from "../api/client";
 	import Icon from "../components/Icon.svelte";
 	import { toasts } from "../stores/toasts.svelte";
-	import { shellEnabled } from "../shell/nav";
 	import UiAlertDialog from "../ui/AlertDialog.svelte";
 	import { buttonVariants } from "../ui/variants";
 
@@ -240,118 +239,53 @@
 	{/if}
 </section>
 
-{#if shellEnabled()}
-	<UiAlertDialog
-		bind:open={() => dialog !== null, (v) => { if (!v && dialog === "pick") closeDialog(); }}
-		title={dialog === "shown" && created ? "Key created" : status?.state === "off" ? "Create key" : "Replace the current key?"}
-		escapeCloses={dialog === "pick"}
-	>
-		{#snippet icon()}{#if dialog === "shown" && created}<Icon name="shield" size={18} />{/if}{/snippet}
-					{#if dialog === "shown" && created}
-				<p class="text-muted-foreground" aria-live="polite">{created.expires_at ? `Expires ${rel(created.expires_at, true)}.` : "It never expires."}</p>
-				<div class="mt-3 flex items-center gap-2">
-					<div
-						class="min-h-11 min-w-0 flex-1 select-all break-all rounded-md border border-input bg-card px-3 py-2.5 font-mono text-xs"
-						bind:this={keyBox}
-						role="textbox"
-						tabindex="0"
-						aria-readonly="true"
-						aria-label="Debug key, shown once"
-						onclick={selectKey}
-						onkeydown={(e) => (e.key === "Enter" ? selectKey() : null)}
-					>{created.key}</div>
-					<button class={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Copy key" title="Copy key" onclick={copy}>
-						<Icon name={copied ? "check" : "copy"} size={18} />
-					</button>
-				</div>
-				<p class="mt-3 flex items-center gap-2 text-sm text-destructive"><Icon name="triangle-alert" size={16} />Shown once. Store it now; Pearlie keeps only a hash.</p>
-			{:else}
-				<div class="flex" role="group" aria-label="Key lifetime">
-					{#each TTLS as t (t.id)}
-						<button
-							class="-ml-px h-11 flex-1 border border-input px-2 text-sm text-foreground! first:ml-0 first:rounded-l-md last:rounded-r-md aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary! focus-visible:outline-2 focus-visible:outline-ring"
-							aria-pressed={ttl === t.id}
-							onclick={() => (ttl = t.id)}>{t.label}</button
-						>
-					{/each}
-				</div>
-			{/if}
-		
-		{#snippet actions()}
-			{#if dialog === "shown" && created}
-				<button class={buttonVariants()} onclick={closeDialog}>Done</button>
-			{:else}
-				<button class={buttonVariants({ variant: "outline" })} onclick={closeDialog}>Cancel</button>
-				<button class={buttonVariants()} disabled={busy} onclick={create}>
-					{status?.state === "off" ? "Create key" : "Replace"}
+<UiAlertDialog
+	bind:open={() => dialog !== null, (v) => { if (!v && dialog === "pick") closeDialog(); }}
+	title={dialog === "shown" && created ? "Key created" : status?.state === "off" ? "Create key" : "Replace the current key?"}
+	escapeCloses={dialog === "pick"}
+>
+	{#snippet icon()}{#if dialog === "shown" && created}<Icon name="shield" size={18} />{/if}{/snippet}
+				{#if dialog === "shown" && created}
+			<p class="text-muted-foreground" aria-live="polite">{created.expires_at ? `Expires ${rel(created.expires_at, true)}.` : "It never expires."}</p>
+			<div class="mt-3 flex items-center gap-2">
+				<div
+					class="min-h-11 min-w-0 flex-1 select-all break-all rounded-md border border-input bg-card px-3 py-2.5 font-mono text-xs"
+					bind:this={keyBox}
+					role="textbox"
+					tabindex="0"
+					aria-readonly="true"
+					aria-label="Debug key, shown once"
+					onclick={selectKey}
+					onkeydown={(e) => (e.key === "Enter" ? selectKey() : null)}
+				>{created.key}</div>
+				<button class={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Copy key" title="Copy key" onclick={copy}>
+					<Icon name={copied ? "check" : "copy"} size={18} />
 				</button>
-			{/if}
-		{/snippet}
-	</UiAlertDialog>
-{:else if dialog}
-	<div
-		class="overlay"
-		role="presentation"
-		onclick={(e) => {
-			if (e.target === e.currentTarget && dialog === "pick") closeDialog();
-		}}
-	>
-		<div
-			class="dlg"
-			role="dialog"
-			tabindex="-1"
-			aria-modal="true"
-			aria-labelledby="debugkey-dlg-title"
-			bind:this={dialogEl}
-			onkeydown={onDialogKeydown}
-		>
-			{#if dialog === "shown" && created}
-				<h2 class="dtitle" id="debugkey-dlg-title">
-					<Icon name="shield" size={18} />Key created
-				</h2>
-				<p class="line" aria-live="polite">{created.expires_at ? `Expires ${rel(created.expires_at, true)}.` : "It never expires."}</p>
-				<div class="body">
-					<div class="keywrap">
-						<div
-							class="key"
-							bind:this={keyBox}
-							role="textbox"
-							tabindex="0"
-							aria-readonly="true"
-							aria-label="Debug key, shown once"
-							onclick={selectKey}
-							onkeydown={(e) => (e.key === "Enter" ? selectKey() : null)}
-						>{created.key}</div>
-						<button class="icb" aria-label="Copy key" title="Copy key" onclick={copy}>
-							<Icon name={copied ? "check" : "copy"} size={18} />
-						</button>
-					</div>
-					<p class="warn"><Icon name="triangle-alert" size={16} />Shown once. Store it now; Pearlie keeps only a hash.</p>
-					<div class="btns">
-						<button class="btn pri" onclick={closeDialog}>Done</button>
-					</div>
-				</div>
-			{:else}
-				<h2 class="dtitle" id="debugkey-dlg-title">
-					{status?.state === "off" ? "Create key" : "Replace the current key?"}
-				</h2>
-				<div class="body">
-					<div class="seg-group" role="group" aria-label="Key lifetime">
-						{#each TTLS as t (t.id)}
-							<button class="seg" aria-pressed={ttl === t.id} onclick={() => (ttl = t.id)}>{t.label}</button>
-						{/each}
-					</div>
-					<div class="btns">
-						<button class="btn pri" disabled={busy} onclick={create}>
-							{status?.state === "off" ? "Create key" : "Replace"}
-						</button>
-						<button class="btn" onclick={closeDialog}>Cancel</button>
-					</div>
-				</div>
-			{/if}
-		</div>
-	</div>
-{/if}
+			</div>
+			<p class="mt-3 flex items-center gap-2 text-sm text-destructive"><Icon name="triangle-alert" size={16} />Shown once. Store it now; Pearlie keeps only a hash.</p>
+		{:else}
+			<div class="flex" role="group" aria-label="Key lifetime">
+				{#each TTLS as t (t.id)}
+					<button
+						class="-ml-px h-11 flex-1 border border-input px-2 text-sm text-foreground! first:ml-0 first:rounded-l-md last:rounded-r-md aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary! focus-visible:outline-2 focus-visible:outline-ring"
+						aria-pressed={ttl === t.id}
+						onclick={() => (ttl = t.id)}>{t.label}</button
+					>
+				{/each}
+			</div>
+		{/if}
+	
+	{#snippet actions()}
+		{#if dialog === "shown" && created}
+			<button class={buttonVariants()} onclick={closeDialog}>Done</button>
+		{:else}
+			<button class={buttonVariants({ variant: "outline" })} onclick={closeDialog}>Cancel</button>
+			<button class={buttonVariants()} disabled={busy} onclick={create}>
+				{status?.state === "off" ? "Create key" : "Replace"}
+			</button>
+		{/if}
+	{/snippet}
+</UiAlertDialog>
 
 <style>
 	.card-title {
@@ -365,43 +299,6 @@
 		justify-content: space-between;
 		gap: var(--s-3);
 		padding-right: 16px;
-	}
-	.overlay {
-		position: fixed;
-		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: rgba(0, 0, 0, 0.4);
-		z-index: 1000;
-	}
-	.dlg {
-		background: var(--surface);
-		border-radius: var(--r-sm);
-		padding: var(--s-4);
-		max-width: 420px;
-		width: calc(100% - 32px);
-		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-	}
-	.dtitle {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		margin: 0 0 var(--s-1);
-		font-size: var(--t-15);
-		font-weight: 600;
-	}
-	.dlg .line {
-		padding: 0 0 var(--s-3);
-	}
-	.dlg .body {
-		padding: 0;
-	}
-	.dlg .btns {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: 1fr;
-		gap: var(--s-2);
 	}
 	.foot {
 		display: flex;
@@ -440,33 +337,6 @@
 		margin-top: 6px;
 		margin-bottom: 8px;
 	}
-	.seg-group {
-		display: flex;
-	}
-	.seg {
-		flex: 1;
-		min-height: 44px;
-		background: transparent;
-		border: 1px solid var(--line-strong);
-		color: var(--muted);
-		font-size: var(--t-13);
-		cursor: pointer;
-		border-radius: 0;
-	}
-	.seg:first-child {
-		border-radius: var(--r-sm) 0 0 var(--r-sm);
-	}
-	.seg:last-child {
-		border-radius: 0 var(--r-sm) var(--r-sm) 0;
-	}
-	.seg + .seg {
-		border-left: 0;
-	}
-	.seg[aria-pressed="true"] {
-		background: var(--accent-bg);
-		color: var(--accent);
-		box-shadow: inset 0 0 0 1px var(--accent);
-	}
 	.btns {
 		display: flex;
 		flex-wrap: wrap;
@@ -502,11 +372,6 @@
 		opacity: 0.5;
 		cursor: not-allowed;
 	}
-	.keywrap {
-		display: flex;
-		gap: var(--s-2);
-		align-items: stretch;
-	}
 	.key {
 		flex: 1;
 		min-width: 0;
@@ -521,18 +386,6 @@
 		font-size: var(--t-12);
 		overflow-wrap: anywhere;
 		user-select: all;
-	}
-	.icb {
-		min-width: 44px;
-		min-height: 44px;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		border: 1px solid var(--line-strong);
-		border-radius: var(--r-sm);
-		background: var(--surface);
-		color: var(--text);
-		cursor: pointer;
 	}
 	.warn {
 		display: flex;

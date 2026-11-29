@@ -2,10 +2,6 @@
   import { trapFocus } from "./focus";
   import type { Mode, Fit, Dir, Turn } from "./pages";
   import Icon, { type IconName } from "../components/Icon.svelte";
-  import { shellEnabled } from "../shell/nav";
-
-  // Flag on (D-54): v13 menu surface and chip groups; pressed state comes from aria-pressed.
-  const shell = shellEnabled();
 
   let {
     mode,
@@ -58,12 +54,12 @@
   ];
 </script>
 
-<div role="dialog" aria-label="View" tabindex="-1" class={shell ? "d54-popover" : "popover"} use:trapFocus onkeydown={handleKey}>
-  <h4 class={shell ? "d54-title" : undefined}>View</h4>
+<div role="dialog" aria-label="View" tabindex="-1" class="d54-popover" use:trapFocus onkeydown={handleKey}>
+  <h4 class="d54-title">View</h4>
 
-  <div class={shell ? "d54-row" : "row"}>
-    <span class={shell ? "d54-lbl" : undefined}>Mode</span>
-    <div class={shell ? "d54-grp" : "grp"}>
+  <div class="d54-row">
+    <span class="d54-lbl">Mode</span>
+    <div class="d54-grp">
       {#each modeOptions as opt (opt.value)}
         <button
           class:on={mode === opt.value}
@@ -78,9 +74,9 @@
     </div>
   </div>
 
-  <div class={shell ? "d54-row" : "row"}>
-    <span class={shell ? "d54-lbl" : undefined}>Fit</span>
-    <div class={shell ? "d54-grp" : "grp"}>
+  <div class="d54-row">
+    <span class="d54-lbl">Fit</span>
+    <div class="d54-grp">
       {#each fitOptions as opt (opt.value)}
         <button
           class:on={fit === opt.value}
@@ -95,9 +91,9 @@
     </div>
   </div>
 
-  <div class={shell ? "d54-row" : "row"}>
-    <span class={shell ? "d54-lbl" : undefined}>Direction</span>
-    <div class={shell ? "d54-grp" : "grp"}>
+  <div class="d54-row">
+    <span class="d54-lbl">Direction</span>
+    <div class="d54-grp">
       {#each dirOptions as opt (opt.value)}
         <button
           class:on={dir === opt.value}
@@ -110,7 +106,7 @@
     </div>
   </div>
 
-  {#if shell}
+  
   <div class="d54-row">
     <span class="d54-lbl">Page turn</span>
     <div class="d54-grp">
@@ -125,29 +121,10 @@
       {/each}
     </div>
   </div>
-  {/if}
+  
 </div>
 
 <style>
-  .popover {
-    position: absolute;
-    right: 72px;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 30;
-    background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
-    backdrop-filter: blur(8px);
-    border-radius: 12px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 280px;
-    color: var(--t-13);
-    font-size: 13px;
-  }
-
   h4 {
     margin: 0;
     font-size: 12px;
@@ -155,53 +132,6 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .row > span {
-    color: var(--muted);
-    font-size: 13px;
-  }
-
-  .grp {
-    display: inline-flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 12px;
-    background: var(--rail, #17171a);
-    border: 1px solid var(--line, #26262b);
-  }
-
-  .grp button {
-    font: inherit;
-    color: inherit;
-    min-height: 44px;
-    min-width: 44px;
-    cursor: pointer;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 0 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-
-  .grp button.on {
-    background: var(--accent-bg, #22324f);
-    color: var(--accent, #7fb0ff);
-    border-color: var(--accent, #7fb0ff);
-  }
-
-  .grp button:hover:not(.on) {
-    background: var(--line, #26262b);
   }
 
   :focus-visible {

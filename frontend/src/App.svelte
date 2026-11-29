@@ -32,9 +32,6 @@
   import { toasts } from "./lib/stores/toasts.svelte";
   import { createPlayerNav } from "./lib/player/playerNav.svelte";
   import AppShell from "./lib/shell/AppShell.svelte";
-  import { shellEnabled } from "./lib/shell/nav";
-
-  const shell = shellEnabled();
 
   const router = createRouter();
   setRouter(router);
@@ -129,18 +126,10 @@
 <MiniDock />
 {/snippet}
 
-{#if shell}
   <AppShell current={match.name} queueBadge={jobs.badge} onnavigate={(e) => linkClick(e, router)}>
     {@render screens()}
     {@render overlays()}
   </AppShell>
-{:else}
-  <Nav current={match.name} queueBadge={jobs.badge} onnavigate={(e) => linkClick(e, router)} />
-  {@render screens()}
-  <SfwToggle />
-  <Toast />
-  {@render overlays()}
-{/if}
 
 <style>
   .main {

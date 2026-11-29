@@ -4,10 +4,6 @@
   import { pageSrc } from "../reader/pages";
   import { gatedSrc } from "../webImageQueue";
   import { pageColumns } from "../browse/columns";
-  import { shellEnabled } from "../shell/nav";
-
-  // Flag on (D-53): D-07 tile look on tokens (.d53 modifier under .ui-root). Flag off: today's CSS.
-  const shell = shellEnabled();
 
   let {
     thumbTpl,
@@ -41,7 +37,7 @@
   const src = (n: number) => ({ src: pageSrc(thumbTpl, n), prio: n <= 6 ? ("focus" as const) : ("prefetch" as const) });
 </script>
 
-<ul class={shell ? "grid ui-root d53" : "grid"} use:track style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}>
+<ul class="grid ui-root d53" use:track style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}>
   {#each pages as n (n)}
     <li>
       {#if hrefFor}

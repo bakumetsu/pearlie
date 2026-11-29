@@ -4,7 +4,6 @@
 	import type { OptionsStore } from "../stores/options.svelte";
 	import { getApi } from "../api/client";
 	import type { Api, TrashRoot } from "../api/client";
-	import { shellEnabled } from "../shell/nav";
 	import UiAlertDialog from "../ui/AlertDialog.svelte";
 
 	let {
@@ -153,39 +152,14 @@
 	{/each}
 </section>
 
-{#if shellEnabled()}
-	<UiAlertDialog
-		bind:open={() => dialogOpen, (v) => { if (!v && dialogOpen) closeDialog(); }}
-		title={`Delete ${dialogCount} item${dialogCount === 1 ? "" : "s"} now?`}
-		description={`Retention drops to ${dialogDays} days. Items in the Trash older than that are deleted now.`}
-		confirmLabel="Delete"
-		destructive
-		onconfirm={confirmDelete}
-	/>
-{:else if dialogOpen}
-	<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) closeDialog(); }}>
-		<div
-			role="dialog"
-			tabindex="-1"
-			aria-modal="true"
-			aria-labelledby="trash-dialog-title"
-			aria-describedby="trash-dialog-desc"
-			onkeydown={onDialogKeydown}
-		>
-			<h2 class="card-title" id="trash-dialog-title">
-				Delete {dialogCount} item{dialogCount === 1 ? "" : "s"} now?
-			</h2>
-			<p id="trash-dialog-desc">
-				Retention drops to {dialogDays} days. Items in the Trash older than that
-				are deleted now.
-			</p>
-			<div class="row">
-				<button class="btn" bind:this={cancelBtn} onclick={closeDialog}>Cancel</button>
-				<button class="btn primary" bind:this={deleteBtn} onclick={confirmDelete}>Delete</button>
-			</div>
-		</div>
-	</div>
-{/if}
+<UiAlertDialog
+	bind:open={() => dialogOpen, (v) => { if (!v && dialogOpen) closeDialog(); }}
+	title={`Delete ${dialogCount} item${dialogCount === 1 ? "" : "s"} now?`}
+	description={`Retention drops to ${dialogDays} days. Items in the Trash older than that are deleted now.`}
+	confirmLabel="Delete"
+	destructive
+	onconfirm={confirmDelete}
+/>
 
 <style>
 	#trash-retention-days {
@@ -197,41 +171,5 @@
 	#trash-retention-days::-webkit-outer-spin-button {
 		-webkit-appearance: none;
 		margin: 0;
-	}
-
-	.overlay {
-		position: fixed;
-		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: rgba(0, 0, 0, 0.4);
-		z-index: 1000;
-	}
-
-	.overlay > div[role="dialog"] {
-		background: var(--surface);
-		border-radius: 8px;
-		padding: var(--s-4);
-		max-width: 420px;
-		width: calc(100% - 32px);
-		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-	}
-
-	.overlay .btn {
-		min-height: 44px;
-		padding: 0 16px;
-		border: 1px solid var(--line-strong);
-		border-radius: 4px;
-		cursor: pointer;
-		background: transparent;
-		color: inherit;
-		font-size: 0.9rem;
-	}
-
-	.overlay .btn.primary {
-		background: var(--accent-bg);
-		color: var(--accent);
-		border-color: var(--accent-bg);
 	}
 </style>

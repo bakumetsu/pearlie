@@ -3,7 +3,6 @@
   import { ZOOM_MIN, ZOOM_MAX } from "./layout";
   import { clampInput } from "./pager";
   import Icon from "../components/Icon.svelte";
-  import { shellEnabled } from "../shell/nav";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Select from "../ui/Select.svelte";
@@ -49,7 +48,6 @@
   let customVal = $state("");
   let customBad = $state(false);
 
-  const shell = shellEnabled();
   const phone = $derived(vw < 720);
 
   const MODE_LABELS: Record<Mode, string> = {
@@ -226,7 +224,6 @@
   />
 {/snippet}
 
-{#if shell}
   {#if !phone}
     <div class="flex min-w-0 flex-1 items-center gap-2">{@render shellControls()}</div>
   {:else}
@@ -236,42 +233,8 @@
       <Button variant="default" class="mt-4 w-full" onclick={() => (sheet = false)}>Done</Button>
     </Sheet>
   {/if}
-{:else}
-{#if !phone}
-  <div class="viewbar">{@render controls(false)}</div>
-{:else}
-  <button
-    type="button"
-    class="viewbtn"
-    aria-label="View"
-    aria-haspopup="dialog"
-    onclick={() => (sheet = true)}
-  >
-    <Icon name={mode} />
-  </button>
-  {#if sheet}
-    <div class="backdrop" role="presentation" onclick={() => (sheet = false)}></div>
-    <div class="sheet" role="dialog" aria-label="View settings">
-      {@render controls(true)}
-      <button type="button" class="done" onclick={() => (sheet = false)}>Done</button>
-    </div>
-  {/if}
-{/if}
-{/if}
 
 <style>
-  .viewbar {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    align-items: center;
-    gap: var(--s-2);
-  }
-
-  .viewbar .view-wrap {
-    margin-left: auto;
-  }
-
   .view-wrap {
     position: relative;
   }
@@ -294,12 +257,6 @@
     justify-content: flex-start;
     gap: var(--s-2);
     padding: 0 var(--s-2);
-  }
-
-  .viewbar .zoom-wrap {
-    flex: none;
-    width: 120px;
-    min-width: 0;
   }
 
   .pp {
@@ -388,13 +345,6 @@
     padding: 0;
   }
 
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-    z-index: 1000;
-  }
-
   .sheet {
     position: fixed;
     bottom: 0;
@@ -407,16 +357,5 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-  }
-
-  .done {
-    height: 44px;
-    border: 1px solid var(--text);
-    border-radius: var(--s-2);
-    background: var(--surface, #1e1e1e);
-    color: inherit;
-    font-size: 1rem;
-    cursor: pointer;
-    margin-top: 4px;
   }
 </style>

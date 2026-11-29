@@ -2,10 +2,6 @@
   import Icon from "../components/Icon.svelte";
   import PageBar from "./PageBar.svelte";
   import type { Dir } from "./pages";
-  import { shellEnabled } from "../shell/nav";
-
-  // Flag on (D-54): D-07 chrome surface, accent chevron, --mut position label.
-  const shell = shellEnabled();
 
   let {
     count,
@@ -30,11 +26,11 @@
   );
 </script>
 
-<div class={shell ? "d54-card" : "card"} data-testid="bottom-card">
+<div class="d54-card" data-testid="bottom-card">
   <PageBar {count} {shown} {dir} onjump={onjump} />
-  <span class={shell ? "d54-pos" : "pos"}>{label}</span>
+  <span class="d54-pos">{label}</span>
   <button
-    class={shell ? "d54-chevron" : "chevron"}
+    class="d54-chevron"
     aria-label="Thumbnails"
     aria-expanded={thumbsOpen}
     onclick={onthumbs}
@@ -44,49 +40,6 @@
 </div>
 
 <style>
-  .card {
-    position: absolute;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(720px, calc(100% - 32px));
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: rgb(20 20 24 / 0.82);
-    border: 1px solid var(--line-strong);
-    backdrop-filter: blur(8px);
-    border-radius: 12px;
-    padding: 2px 8px;
-  }
-
-  .pos {
-    flex: none;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    font-size: var(--t-13);
-    color: var(--t-13);
-  }
-
-  .chevron {
-    flex: none;
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: none;
-    border: 0;
-    border-radius: 10px;
-    cursor: pointer;
-    color: inherit;
-    padding: 0;
-  }
-
-  .chevron:hover {
-    background: var(--line);
-  }
-
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

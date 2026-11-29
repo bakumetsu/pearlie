@@ -2,7 +2,6 @@
   import Icon, { type IconName } from "../components/Icon.svelte";
   import type { Mode, Fit } from "./pages";
   import type { SaveSlot } from "./saveSlot";
-  import { shellEnabled } from "../shell/nav";
 
   let {
     fit,
@@ -40,9 +39,7 @@
     save?: SaveSlot;
   } = $props();
 
-  // Flag on (D-54): D-07 chrome surface and 44 px icon buttons; same controls and labels.
-  const shell = shellEnabled();
-  const bcls = shell ? "d54-ibtn" : "btn";
+  const bcls = "d54-ibtn";
 
   let zoomOpen = $state(false);
   $effect(() => {
@@ -50,7 +47,7 @@
   });
 </script>
 
-<nav class={shell ? "d54-rail" : "rail"} data-testid="rail">
+<nav class="d54-rail" data-testid="rail">
   <button class={bcls} aria-label="Back" title="Back" onclick={onback}>
     <Icon name="arrow-left" size={20} />
   </button>
@@ -73,10 +70,10 @@
   </button>
   <button class={bcls} aria-label="Zoom" title="Zoom" aria-expanded={zoomOpen} aria-controls="rail-zoom" onclick={() => (zoomOpen = !zoomOpen)}><Icon name="search" size={20} /></button>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div id="rail-zoom" class={shell ? "d54-zoom" : "zoom"} class:open={zoomOpen} inert={!zoomOpen} data-testid="rail-zoom" onkeydown={(e) => { if (e.key === "Escape" && zoomOpen) { e.stopPropagation(); zoomOpen = false; } }}>
-    <div class={shell ? "d54-zoom-inner" : "zoom-inner"}>
+  <div id="rail-zoom" class="d54-zoom" class:open={zoomOpen} inert={!zoomOpen} data-testid="rail-zoom" onkeydown={(e) => { if (e.key === "Escape" && zoomOpen) { e.stopPropagation(); zoomOpen = false; } }}>
+    <div class="d54-zoom-inner">
       <button class={bcls} aria-label="Zoom in" disabled={zoom >= 300} onclick={onzoomin}><Icon name="plus" size={20} /></button>
-      <button class={shell ? "d54-ibtn d54-label" : "btn label"} aria-label="Reset zoom" onclick={onzoomreset}>{zoom}&thinsp;%</button>
+      <button class="d54-ibtn d54-label" aria-label="Reset zoom" onclick={onzoomreset}>{zoom}&thinsp;%</button>
       <button class={bcls} aria-label="Zoom out" disabled={zoom <= 50} onclick={onzoomout}><Icon name="minus" size={20} /></button>
     </div>
   </div>
@@ -134,40 +131,6 @@
     font-size: var(--t-13, 13px);
   }
 
-  .btn {
-    font: inherit;
-    color: inherit;
-    min-height: 44px;
-    min-width: 44px;
-    cursor: pointer;
-    background: none;
-    border: 0;
-    border-radius: var(--r-md, 10px);
-    padding: 0 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-
-  .btn:hover {
-    background: var(--line, #26262b);
-  }
-
-  .btn:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .btn:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
-  .btn:disabled:hover {
-    background: none;
-  }
-
   .zoom {
     display: grid;
     grid-template-rows: 0fr;
@@ -179,21 +142,6 @@
     grid-template-rows: 1fr;
     opacity: 1;
   }
-
-  .zoom-inner {
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-height: 0;
-  }
-
-  .label {
-    font-size: var(--t-13, 13px);
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
-  }
-
 
   .d54-rail {
     position: absolute;

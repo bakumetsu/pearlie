@@ -1,10 +1,5 @@
 <script lang="ts">
 	import Icon from "../components/Icon.svelte";
-	import { shellEnabled } from "../shell/nav";
-
-	// Flag on (D-54): D-07 card surface and buttons; same text and layouts.
-	const shell = shellEnabled();
-
 
 	let {
 		title,
@@ -26,24 +21,24 @@
 	);
 </script>
 
-<div class={shell ? "d54-card" : "card"} data-testid="end-card">
-	<p class={shell ? "d54-heading" : "heading"}>{heading}</p>
+<div class="d54-card" data-testid="end-card">
+	<p class="d54-heading">{heading}</p>
 
 	{#if next}
 		{#if next.thumb_url}
-			<img class={shell ? "d54-thumb" : "thumb"} src={next.thumb_url} alt={next.title} height={160} />
+			<img class="d54-thumb" src={next.thumb_url} alt={next.title} height={160} />
 		{/if}
-		<p class={shell ? "d54-next" : "next-label"}>Next: {next.title}</p>
-		<div class={shell ? "d54-actions" : "actions"}>
-			<button class={shell ? "d54-btn primary" : "btn primary"} onclick={onnext}>
+		<p class="d54-next">Next: {next.title}</p>
+		<div class="d54-actions">
+			<button class="d54-btn primary" onclick={onnext}>
 				<Icon name="chevron-right" size={20} />
 				Next book
 			</button>
-			<button class={shell ? "d54-btn" : "btn secondary"} onclick={onback}>Back to series</button>
+			<button class="d54-btn" onclick={onback}>Back to series</button>
 		</div>
 	{:else}
-		<div class={shell ? "d54-actions" : "actions"}>
-			<button class={shell ? "d54-btn" : "btn secondary"} onclick={onback}>
+		<div class="d54-actions">
+			<button class="d54-btn" onclick={onback}>
 				<Icon name="arrow-left" size={20} />
 				Back
 			</button>
@@ -52,80 +47,10 @@
 </div>
 
 <style>
-	.card {
-		margin: auto;
-		padding: 32px 32px;
-		min-width: 280px;
-		text-align: center;
-		background: rgb(20 20 24 / 0.82);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--r-lg);
-		backdrop-filter: blur(8px);
-		color: var(--t-13);
-		font-size: var(--t-13);
-	}
-
 	.heading {
 		margin: 0 0 var(--s-4);
 		font-size: 15px;
 		font-weight: 600;
-	}
-
-	.thumb {
-		height: 160px;
-		width: auto;
-		display: block;
-		margin: 0 auto var(--s-4);
-		border-radius: var(--r-sm);
-		object-fit: cover;
-	}
-
-	.next-label {
-		margin: 0 0 var(--s-4);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: center;
-		gap: var(--s-3);
-	}
-
-	.btn {
-		min-height: 44px;
-		min-width: 44px;
-		padding: 0 var(--s-4);
-		border-radius: var(--r-md);
-		cursor: pointer;
-		font: inherit;
-		font-size: 14px;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: var(--s-2);
-		border: 1px solid var(--line-strong);
-		background: rgb(30 30 35 / 0.88);
-		color: var(--t-13);
-		transition: background 0.15s;
-	}
-
-	.btn:hover {
-		background: var(--line);
-	}
-
-	.btn.primary {
-		background: var(--accent);
-		color: #0b1220;
-		border-color: var(--accent);
-		font-weight: 600;
-	}
-
-	.btn.primary:hover {
-		background: #9cc4ff;
-	}
-
-	.btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.d54-card {
