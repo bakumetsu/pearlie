@@ -42,14 +42,9 @@ async function openItemFromGrid(id: string) {
 
 // ── tests ─────────────────────────────────────────────────────────────────
 
-// The page has two Back buttons: the phone top bar (plain history.back) and the item's own
-// (lg only, falls back to /library). T-54 covers the item's own button.
+// The shell has the Back (desktop tab bar first, phone top bar second); both fall back to /library (T-447).
 function itemBackButton(): HTMLElement {
-  const btn = screen
-    .getAllByRole("button", { name: "Back" })
-    .find((b) => b.className.includes("lg:inline-flex"));
-  if (!btn) throw new Error("item Back button not found");
-  return btn;
+  return screen.getAllByRole("button", { name: "Back" })[0];
 }
 
 describe("T-54 viewer back", () => {

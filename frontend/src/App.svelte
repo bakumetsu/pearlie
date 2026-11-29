@@ -120,7 +120,7 @@
 <MiniDock />
 {/snippet}
 
-  <AppShell current={match.name} queueBadge={jobs.badge} onnavigate={(e) => linkClick(e, router)}>
+  <AppShell current={match.name} queueBadge={jobs.badge} onnavigate={(e) => linkClick(e, router)} onback={() => (router.canGoBack() ? history.back() : router.navigate("/library", { replace: true }))}>
     {@render screens()}
     {@render overlays()}
   </AppShell>

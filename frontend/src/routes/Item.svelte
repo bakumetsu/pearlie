@@ -275,7 +275,6 @@
 {:else}
 <div class="grid h-[calc(100dvh-6.5rem)] grid-rows-[auto_1fr] bg-background text-foreground lg:h-[calc(100dvh-3rem)]">
   <header class="flex items-center gap-1 border-b border-border bg-background px-2">
-    <IconButton class="hidden lg:inline-flex" icon="arrow-left" label="Back" onclick={back} />
     <span class="flex-1"></span>
     {#if hasList && view.detail?.kind !== "video"}
       <IconButton icon="chevron-left" label="Previous item" disabled={!canPrev} onclick={goPrev} />

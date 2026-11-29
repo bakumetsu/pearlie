@@ -62,7 +62,7 @@ describe("AppShell", () => {
   it("shows a back arrow on deep pages and calls history.back", async () => {
     const back = vi.spyOn(history, "back").mockImplementation(() => {});
     mount("item");
-    await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await fireEvent.click(screen.getAllByRole("button", { name: "Back" })[0]);
     expect(back).toHaveBeenCalledOnce();
     back.mockRestore();
     cleanup();
