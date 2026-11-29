@@ -152,7 +152,8 @@
     .lc { width: 200px; }
     .title { font-size: 30px; }
     .sub { font-size: 16px; }
-    .side { position: sticky; top: 16px; max-height: calc(100vh - 2 * 16px); overflow-y: auto; }
+    .side { position: sticky; top: 16px; max-height: calc(100vh - 2 * 16px); overflow-y: auto; scrollbar-width: none; }
+    .side::-webkit-scrollbar { display: none; }
   }
 
   @media (min-width: 1600px) {

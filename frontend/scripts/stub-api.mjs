@@ -227,6 +227,12 @@ export function createStub() {
         };
         return send(200, detail);
       }
+      // Web book (T-475): a nhentai-style book with many tags so the side panel overflows.
+      const wb = url.pathname.match(/^\/api\/media\/web\/(\w+)\/([\w-]+)\/book$/);
+      if (wb) {
+        const tags = { artist: ["artist one"], parody: ["original"], character: ["alice", "bob"], tag: Array.from({ length: 60 }, (_, i) => `tag number ${i + 1}`) };
+        return send(200, { title: "Web book stub", title_main: "Web book stub", title_sub: null, name_lines: [], tags, page_count: 24, page_url: "/api/stub/page/{n}.svg", page_thumb_url: "/api/stub/page/{n}.svg", item: webItem(wb[1], "#4f8cff", 1) });
+      }
       // Recommendation panel (T-447): flat placeholder rows, a few saved.
       if ((url.pathname === "/api/recommend" || url.pathname === "/api/recommend/random") && req.method === "GET") {
         const lim = Number(url.searchParams.get("limit") ?? "5");

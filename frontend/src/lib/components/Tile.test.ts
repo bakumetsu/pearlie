@@ -146,6 +146,11 @@ describe("Tile web caption", () => {
   it("tile focus alone does not reveal Save (focus returns to the tile after the detail view closes)", () => {
     expect(tileSrc).not.toContain(".tile:focus-within .save-btn");
   });
+  it("save button fades and slides in and out (0.18s ease-out) and skips motion when reduced", () => {
+    expect(tileSrc).toContain("opacity 0.18s ease-out");
+    expect(tileSrc).toContain("transform 0.18s ease-out");
+    expect(tileSrc).toMatch(/prefers-reduced-motion: reduce\)[^]*\.save-btn \{\s*transition: none;/);
+  });
 });
 describe("Tile warn-list", () => {
   it("a warn-list post renders blurred (hiding happens at list level)", () => {
