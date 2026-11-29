@@ -2,7 +2,6 @@
   import type { Mode } from "./layout";
   import { ZOOM_MIN, ZOOM_MAX } from "./layout";
   import { clampInput } from "./pager";
-  import Icon from "../components/Icon.svelte";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Select from "../ui/Select.svelte";
@@ -99,86 +98,6 @@
   onpointerdown={(e) => { if (viewOpen && viewWrap && !viewWrap.contains(e.target as Node)) viewOpen = false; }}
   onkeydown={(e) => { if (viewOpen && e.key === "Escape") { viewOpen = false; viewBtn?.focus(); } }}
 />
-
-{#snippet controls(inline: boolean)}
-  {#if !zoomOnly}
-  <div class="pp">
-    <select aria-label="Per page" value={String(perPage)} onchange={onPerPageChange}>
-      {#each selectOptions as n (n)}
-        <option value={String(n)}>{n}</option>
-      {/each}
-      <option value="custom">Custom...</option>
-    </select>
-    {#if custom}
-      <input
-        aria-label="Custom per page"
-        inputmode="numeric"
-        class="custom-input"
-        placeholder={String(max)}
-        bind:value={customVal}
-        aria-invalid={customBad}
-        oninput={() => (customBad = false)}
-        onkeydown={(e) => e.key === "Enter" && commitCustom()}
-        onblur={() => commitCustom(true)}
-      />
-      {#if customBad}
-        <span class="custom-err" role="alert">Use 1 to {max}</span>
-      {/if}
-    {/if}
-  </div>
-  {#if inline}
-    <div class="modes">
-      {#each modes as m (m)}
-        <button type="button" aria-label={MODE_LABELS[m]} aria-pressed={mode === m} class:active={mode === m} onclick={() => onmode(m)}>
-          <Icon name={m} />
-        </button>
-      {/each}
-    </div>
-  {:else}
-  <div class="view-wrap" bind:this={viewWrap}>
-    <button
-      type="button"
-      class="viewbtn"
-      bind:this={viewBtn}
-      aria-label="View"
-      aria-haspopup="dialog"
-      aria-expanded={viewOpen}
-      onclick={() => (viewOpen = !viewOpen)}
-    >
-      <Icon name={mode} />
-    </button>
-    {#if viewOpen}
-      <div class="modes menu" role="group" aria-label="View mode">
-        {#each modes as m (m)}
-          <button
-            type="button"
-            aria-label={MODE_LABELS[m]}
-            aria-pressed={mode === m}
-            class:active={mode === m}
-            onclick={() => { viewOpen = false; onmode(m); }}
-          >
-            <Icon name={m} />
-            <span>{MODE_LABELS[m]}</span>
-          </button>
-        {/each}
-      </div>
-    {/if}
-  </div>
-  {/if}
-  {/if}
-  <div class="zoom-wrap">
-    <input
-      type="range"
-      aria-label="Zoom"
-      min={ZOOM_MIN}
-      max={ZOOM_MAX}
-      step="1"
-      value={zoom}
-      oninput={(e) => onzoompreview(Number((e.currentTarget as HTMLInputElement).value))}
-      onchange={(e) => onzoom(Number((e.currentTarget as HTMLInputElement).value))}
-    />
-  </div>
-{/snippet}
 
 {#snippet shellControls()}
   {#if !zoomOnly}

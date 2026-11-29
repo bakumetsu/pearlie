@@ -44,10 +44,6 @@
   const hasRating = $derived(ratings.length > 0);
   const count = $derived((sort ? 1 : 0) + (rating.length ? 1 : 0));
 
-  function pickRating(r: string, on: boolean) {
-    const next = on ? [...rating, r] : rating.filter((x) => x !== r);
-    onapply({ sort, rating: ratings.filter((x) => next.includes(x)) });
-  }
 </script>
 
 <svelte:window

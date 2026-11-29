@@ -18,7 +18,6 @@
   import StumpBook from "../lib/item/StumpBook.svelte";
   import { rejectTag } from "../lib/item/reject";
   import { PHONE_MAX, initialOpen, savePanel } from "../lib/item/panelState";
-  import Icon from "../lib/components/Icon.svelte";
   import Backdrop from "../lib/components/Backdrop.svelte";
   import { options } from "../lib/stores/options.svelte";
   import { sfw } from "../lib/stores/sfw.svelte";
@@ -47,8 +46,6 @@
   const phone = $derived(vw < PHONE_MAX);
   let panelOpen = $state(initialOpen(window.innerWidth));
   let panelEl = $state<HTMLElement | null>(null);
-  let handleEl = $state<HTMLButtonElement | null>(null);
-  let closeEl = $state<HTMLButtonElement | null>(null);
 
   const kind = $derived(toPlural(match.params.kinds ?? ""));
   const id = $derived(match.params.id ?? "");

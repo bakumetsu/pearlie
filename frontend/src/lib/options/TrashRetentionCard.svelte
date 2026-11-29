@@ -43,7 +43,6 @@
 
 	let inputEl: HTMLInputElement | undefined = $state();
 	let cancelBtn: HTMLButtonElement | undefined = $state();
-	let deleteBtn: HTMLButtonElement | undefined = $state();
 	let previouslyFocused: HTMLElement | null = $state(null);
 
 	$effect(() => {
@@ -103,28 +102,6 @@
 		if (previouslyFocused) previouslyFocused.focus();
 	}
 
-	function onDialogKeydown(e: KeyboardEvent) {
-		if (e.key === "Escape") {
-			e.preventDefault();
-			closeDialog();
-			return;
-		}
-		if (e.key === "Tab") {
-			e.preventDefault();
-			const focusable: HTMLElement[] = [];
-			if (cancelBtn) focusable.push(cancelBtn);
-			if (deleteBtn) focusable.push(deleteBtn);
-			if (focusable.length === 0) return;
-			const idx = focusable.indexOf(document.activeElement as HTMLElement);
-			let next: number;
-			if (e.shiftKey) {
-				next = idx <= 0 ? focusable.length - 1 : idx - 1;
-			} else {
-				next = (idx + 1) % focusable.length;
-			}
-			focusable[next]?.focus();
-		}
-	}
 </script>
 
 <section class="card">

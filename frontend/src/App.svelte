@@ -13,8 +13,6 @@
   import Reader from "./routes/Reader.svelte";
   import WebBook from "./routes/WebBook.svelte";
   import { setApi, createApi } from "./lib/api/client";
-  import Nav from "./lib/components/Nav.svelte";
-  import Toast from "./lib/components/Toast.svelte";
   import PlacementSheet from "./lib/components/PlacementSheet.svelte";
   import HostBlockBanner from "./lib/components/HostBlockBanner.svelte";
   import Search from "./routes/Search.svelte";
@@ -23,7 +21,6 @@
   import Item from "./routes/Item.svelte";
   import PlayerHost from "./lib/player/PlayerHost.svelte";
   import MiniDock from "./lib/player/MiniDock.svelte";
-  import SfwToggle from "./lib/components/SfwToggle.svelte";
   import { installReveal } from "./lib/stores/sfw-reveal";
   import { player } from "./lib/player/player.svelte";
   import { options } from "./lib/stores/options.svelte";

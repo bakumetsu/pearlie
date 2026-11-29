@@ -11,12 +11,6 @@
     <p class="m-0 max-w-xl [overflow-wrap:anywhere]">{hostBlock.message}</p>
     <p class="m-0 max-w-xl text-muted-foreground">Set it in <code>.env</code> next to the Pearlie backend, then restart Pearlie.</p>
   </div>
-{:else if hostBlock.message}
-  <div class="host-block" role="alert">
-    <h1>Pearlie cannot be used from this address</h1>
-    <p>{hostBlock.message}</p>
-    <p class="hint">Set it in <code>.env</code> next to the Pearlie backend, then restart Pearlie.</p>
-  </div>
 {/if}
 
 <style>

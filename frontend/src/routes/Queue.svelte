@@ -163,65 +163,6 @@
   </ListRow>
 {/snippet}
 
-{#snippet row(job: Job)}
-  {@const route = routeFor(job)}
-  {@const info = stateInfo(job.state)}
-  {@const eta = etaLabel(job)}
-  {@const src = sourceText(job)}
-  <li class="row">
-    <img src={job.thumb_url} alt="" decoding="async" />
-    <div class="text">
-      <span class="title">
-        {#if route !== null && job.state === "done"}
-          <a href={route} onclick={(e) => linkClick(e, router)}>{job.title}</a>
-        {:else}
-          <span>{job.title}</span>
-        {/if}
-      </span>
-      <span class="muted dest"><span class="src-word">{job.source ?? ""}</span> → {job.target === "stash" ? "Stash" : "Stump"}</span>
-      <span class="chip {job.state}">
-        <Icon name={info.icon} size={14} /> {info.label}
-      </span>
-      {#if job.state === "done" && job.dest_path}
-        <span class="muted path">{job.dest_path}</span>
-      {/if}
-      {#if eta}
-        <span class="eta">{eta}</span>
-      {/if}
-      {#if job.state === "running"}
-        <div
-          class="bar"
-          role="progressbar"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow={Math.round(job.progress * 100)}
-        >
-          <div class="fill" style:width="{Math.round(job.progress * 100)}%"></div>
-        </div>
-      {/if}
-      {#if job.state === "failed" || job.state === "needs_click"}
-        <p class="attn">{attentionText(job)}</p>
-        {#if needsFolderFix(job)}
-          <a class="fix" href="/options/save-folders" onclick={(e) => linkClick(e, router)}>Set the save folder</a>
-        {/if}
-      {/if}
-    </div>
-    <span class="source" title={src}>{src}</span>
-    <div class="actions">
-      {#if canRetry(job)}
-        <button aria-label="Retry" onclick={() => jobs.retry(job.id)}>
-          <Icon name="refresh" size={16} />
-        </button>
-      {/if}
-      {#if canRemove(job)}
-        <button aria-label={removeLabel(job)} onclick={() => jobs.remove(job.id)}>
-          <Icon name="x" size={16} />
-        </button>
-      {/if}
-    </div>
-  </li>
-{/snippet}
-
 <style>
   h1 {
     font-size: var(--t-20);

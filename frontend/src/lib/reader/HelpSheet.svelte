@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { trapFocus } from "./focus";
   import Icon from "../components/Icon.svelte";
   import Dialog from "../ui/Dialog.svelte";
 

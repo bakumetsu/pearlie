@@ -1,8 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { player } from "./player.svelte";
-  import { RAIL_W, rectFor, toTransform } from "./geometry";
-  import { rail } from "../stores/rail.svelte";
+  import { rectFor, toTransform } from "./geometry";
   import { setMediaSession, enterPip, watchPip, type PipVideo } from "./pip";
   import PlayerBar from "./PlayerBar.svelte";
 

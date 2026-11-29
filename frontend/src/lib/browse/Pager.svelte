@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Icon from "../components/Icon.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import { selectPillClass, fieldClass } from "../ui/variants";
   import { cn } from "$lib/utils";

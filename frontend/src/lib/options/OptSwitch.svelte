@@ -1,5 +1,4 @@
 <script lang="ts">
-	import OldSwitch from "../components/Switch.svelte";
 	import UiSwitch from "../ui/Switch.svelte";
 
 	// Flag on (VITE_UI_SHELL): the D-07 Switch primitive. Flag off: today's Switch, unchanged.

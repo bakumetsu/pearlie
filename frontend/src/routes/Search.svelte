@@ -30,7 +30,6 @@
   import EmptyState from "../lib/ui/EmptyState.svelte";
   import { saveWebItem } from "../lib/web/saveFlow";
   import { restoreSaved } from "../lib/web/restoreSaved";
-  import Lightbox from "../lib/components/Lightbox.svelte";
   import WallOverlay from "../lib/browse/WallOverlay.svelte";
   import { onePageGrid } from "../lib/browse/onePageGrid";
   import { parseWeb, withWeb, webTileHref, fetchWebPost } from "../lib/browse/webOpen";
@@ -477,14 +476,6 @@
       savedHref: lightboxSavedHref,
       onsave: () => { if (lightbox) doSave(lightbox); },
     }}
-  />
-{:else if lightbox}
-  <Lightbox
-    item={lightbox}
-    saveState={lightboxSaveState}
-    savedHref={lightboxSavedHref}
-    onsave={() => { if (lightbox) doSave(lightbox); }}
-    onclose={closeWeb}
   />
 {/if}
 

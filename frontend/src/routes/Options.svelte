@@ -3,7 +3,6 @@
   import { type Match } from "../lib/router";
   import { getRouter } from "../lib/ctx";
   import {
-    SECTIONS,
     SHELL_SECTIONS,
     searchSections,
     type SearchHit,
@@ -181,10 +180,6 @@
   // ── Navigation helpers ──────────────────────────────────────
   function goTo(id: SectionId) {
     guardedNavigate(router, `/options/${id}`);
-  }
-
-  function backToOptions() {
-    guardedNavigate(router, "/options");
   }
 
   // ── Grouped sections for list ───────────────────────────────

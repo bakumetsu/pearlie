@@ -10,7 +10,6 @@
   import { ApiError as ApiErrorClass } from "../lib/api/client";
   import { gridFor } from "../lib/stores/shared.svelte";
   import { sfw } from "../lib/stores/sfw.svelte";
-  import Icon from "../lib/components/Icon.svelte";
   import { setSeeAllTitle } from "../lib/shell/nav";
   import Button from "../lib/ui/Button.svelte";
   import IconButton from "../lib/ui/IconButton.svelte";
@@ -29,7 +28,6 @@
   import Pager from "../lib/browse/Pager.svelte";
   import ViewBar from "../lib/browse/ViewBar.svelte";
   import WallOverlay from "../lib/browse/WallOverlay.svelte";
-  import Lightbox from "../lib/components/Lightbox.svelte";
   import Toolbar from "../lib/browse/Toolbar.svelte";
   import SeeAllSearch from "../lib/browse/SeeAllSearch.svelte";
   import { cachedSearch, clearSearchAnswers } from "../lib/stores/search.svelte";
