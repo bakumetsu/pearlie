@@ -41,6 +41,15 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.locator("main a, main [role=button]").first().click({ trial: false }).catch(() => {});
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/wall-overlay-${w}.png` });
+  // reader states (T-449): stub modes set before the load, reset after
+  const API = "http://127.0.0.1:8010";
+  for (const [name, hook] of [["loading", "library"], ["error", "library"], ["empty", "reader"], ["pagefail", "reader"]]) {
+    await fetch(`${API}/__${hook}?mode=${name}`);
+    await page.goto(BASE + "/read/0");
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${out}/reader-${name}-${w}.png` });
+    await fetch(`${API}/__${hook}?mode=ok`);
+  }
   await ctx.close();
 }
 console.log(JSON.stringify({ errors }));

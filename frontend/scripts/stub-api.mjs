@@ -118,6 +118,7 @@ export function createStub() {
   let mergedMode = "ok";
   let mergedCalls = 0;
   let libMode = "ok";
+  let readerMode = "ok"; // reader only: ok, empty (0 pages), pagefail (every page image 404)
   let rulesState = null;
   const rulesBody = () =>
     rulesState ??
@@ -160,6 +161,10 @@ export function createStub() {
         mergedCalls = 0;
         return send(200, { mode: mergedMode });
       }
+      if (url.pathname === "/__reader") {
+        readerMode = url.searchParams.get("mode") ?? "ok";
+        return send(200, { mode: readerMode });
+      }
       if (url.pathname === "/__library") {
         libMode = url.searchParams.get("mode") ?? "ok";
         return send(200, { mode: libMode });
@@ -186,6 +191,7 @@ export function createStub() {
         return fs.createReadStream(process.env.STUB_VIDEO, { start: a, end: b }).pipe(res);
       }
       const pg = url.pathname.match(/^\/api\/stub\/page\/(\d+)\.svg$/);
+      if (pg && readerMode === "pagefail") return send(404, { detail: "stub page fail" });
       if (pg) {
         res.writeHead(200, { "content-type": "image/svg+xml" });
         return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#2a5a45"/><text x="100" y="160" font-size="40" text-anchor="middle" fill="#fff" opacity=".6">${pg[1]}</text></svg>`);
@@ -199,6 +205,7 @@ export function createStub() {
         const [kind, color] = Object.values(LIB).find(([k]) => k + (k === "series" ? "" : "s") === path);
         const n = Number(id.split("-").pop()) || 1;
         const item = libItem(kind, color, n);
+        if (kind === "book" && readerMode === "empty") item.page_count = 0;
         const names = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu"];
         const detail = {
           ...item,
