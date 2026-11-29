@@ -17,7 +17,7 @@
   import { seedVideoQueue } from "../lib/item/rowQueue";
   import type { Section } from "../lib/api/client";
   import type { Match } from "../lib/router";
-  import type { WebItem } from "../lib/api/client";
+  import type { LibraryItem, WebItem } from "../lib/api/client";
   import Icon from "../lib/components/Icon.svelte";
   import ChipField from "../lib/components/ChipField.svelte";
   import SiteMarks from "../lib/components/SiteMarks.svelte";
@@ -32,6 +32,8 @@
   import { saveWebItem } from "../lib/web/saveFlow";
   import { restoreSaved } from "../lib/web/restoreSaved";
   import Lightbox from "../lib/components/Lightbox.svelte";
+  import WallOverlay from "../lib/browse/WallOverlay.svelte";
+  import { onePageGrid } from "../lib/browse/onePageGrid";
   import { parseWeb, withWeb, webTileHref, fetchWebPost } from "../lib/browse/webOpen";
 
   let { match }: { match: Match } = $props();
@@ -238,6 +240,16 @@
     lightbox = item;
     setWebParam(item.source + ":" + item.post_id);
   }
+  // D-29 (flag on): a local image opens in the layer over a one-page list of its row; other kinds keep their pages.
+  let localOpen: { id: string; grid: ReturnType<typeof onePageGrid> } | null = $state(null);
+  function openLocal(e: MouseEvent, item: LibraryItem | WebItem, row: (LibraryItem | WebItem)[]) {
+    if (shellEnabled() && "kind" in item && item.kind === "image" && inPageClick(e)) {
+      e.preventDefault();
+      localOpen = { id: String(item.id), grid: onePageGrid(row) };
+      return;
+    }
+    linkClick(e, router);
+  }
   function closeWeb() {
     lightbox = null;
     setWebParam(null);
@@ -419,7 +431,7 @@
           onretry={() => search.retrySection(id)}
           onnavigate={(e) => linkClick(e, router)}
         >
-          {#each (entry.section?.items ?? []) as item (("post_id" in item) ? item.source + ":" + item.post_id : item.kind + ":" + item.id)}{#if "post_id" in item}<Tile item={item} href={webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)} saveState={tileSaveState(item)} savedHref={tileSavedHref(item)} onsave={() => doSave(item)} onopen={() => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }} />{:else}<Tile item={item} href={itemHref(item)} landscape={id === "stash_videos"} rowRatio={rowRatio(id)} onnavigate={(e) => { if (id === "stash_videos" && inPageClick(e)) queueVideos(entry.section); linkClick(e, router); }} />{/if}{/each}
+          {#each (entry.section?.items ?? []) as item (("post_id" in item) ? item.source + ":" + item.post_id : item.kind + ":" + item.id)}{#if "post_id" in item}<Tile item={item} href={webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)} saveState={tileSaveState(item)} savedHref={tileSavedHref(item)} onsave={() => doSave(item)} onopen={() => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }} />{:else}<Tile item={item} href={itemHref(item)} landscape={id === "stash_videos"} rowRatio={rowRatio(id)} onnavigate={(e) => { if (id === "stash_videos" && inPageClick(e)) queueVideos(entry.section); openLocal(e, item, entry.section?.items ?? []); }} />{/if}{/each}
         </SectionRow>
       {/if}
     {/each}
@@ -521,7 +533,7 @@
           onretry={() => search.retrySection(id)}
           onnavigate={(e) => linkClick(e, router)}
         >
-          {#each (entry.section?.items ?? []) as item (("post_id" in item) ? item.source + ":" + item.post_id : item.kind + ":" + item.id)}{#if "post_id" in item}<Tile item={item} href={webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)} saveState={tileSaveState(item)} savedHref={tileSavedHref(item)} onsave={() => doSave(item)} onopen={() => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }} />{:else}<Tile item={item} href={itemHref(item)} landscape={id === "stash_videos"} onnavigate={(e) => { if (id === "stash_videos" && inPageClick(e)) queueVideos(entry.section); linkClick(e, router); }} />{/if}{/each}
+          {#each (entry.section?.items ?? []) as item (("post_id" in item) ? item.source + ":" + item.post_id : item.kind + ":" + item.id)}{#if "post_id" in item}<Tile item={item} href={webItemHref(item.source, item.post_id) ?? webTileHref(match.path, match.query, item)} saveState={tileSaveState(item)} savedHref={tileSavedHref(item)} onsave={() => doSave(item)} onopen={() => { const h = webItemHref(item.source, item.post_id); if (h) router.navigate(h); else openWeb(item); }} />{:else}<Tile item={item} href={itemHref(item)} landscape={id === "stash_videos"} onnavigate={(e) => { if (id === "stash_videos" && inPageClick(e)) queueVideos(entry.section); openLocal(e, item, entry.section?.items ?? []); }} />{/if}{/each}
         </SectionRow>
       {/if}
     {/each}
@@ -549,7 +561,35 @@
   />
 {/if}
 
-{#if lightbox}
+{#if localOpen}
+  <WallOverlay
+    id={localOpen.id}
+    grid={localOpen.grid}
+    perPage={localOpen.grid.items.length || 1}
+    api={api}
+    toasts={toasts}
+    onstep={(id) => { if (localOpen) localOpen = { ...localOpen, id }; }}
+    onclose={() => (localOpen = null)}
+  />
+{/if}
+
+{#if lightbox && shell}
+  <WallOverlay
+    id=""
+    grid={onePageGrid([])}
+    perPage={1}
+    api={api}
+    toasts={toasts}
+    onstep={() => {}}
+    onclose={closeWeb}
+    web={{
+      item: lightbox,
+      saveState: lightboxSaveState,
+      savedHref: lightboxSavedHref,
+      onsave: () => { if (lightbox) doSave(lightbox); },
+    }}
+  />
+{:else if lightbox}
   <Lightbox
     item={lightbox}
     saveState={lightboxSaveState}

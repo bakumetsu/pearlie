@@ -26,9 +26,9 @@ const webItem = (source, color, n) => ({
   post_id: String(1000 + n),
   thumb_url: thumb(color, `${source[0].toUpperCase()}${n}`),
   preview_url: thumb(color, `${source[0].toUpperCase()}${n}`),
-  media_kind: "image",
+  media_kind: source === "danbooru" && n === 2 ? "video" : "image", // danbooru:1002 is the video post
   title: null,
-  tags: [],
+  tags: source === "danbooru" && n === 1 ? [{ name: "cat" }, { name: "solo" }, { name: "outdoors" }, { name: "looking_at_viewer" }] : [],
   width: 300,
   height: 400,
   page_count: null,
@@ -39,6 +39,7 @@ const webItem = (source, color, n) => ({
   blur: null,
   gif_url: null,
 });
+let viewImages = { mode: "grid", per_page: 60, zoom: 3, per_page_options: [60], per_page_max: 200, modes: ["grid", "wall", "masonry", "list"] };
 // Scenarios: ok, partial (Gelbooru failed), slow (Rule34 late: pending on the first call), failed, empty, loading (never answers).
 // Set with /__merged?mode=<name>; the default is ok.
 function mergedRow(mode, have, call) {
@@ -132,6 +133,12 @@ export function createStub() {
       if (url.pathname === "/__expire") {
         key = { ...key, state: "expired", expires_at: new Date(Date.now() - 2 * 3600e3).toISOString() };
         return send(200, { ok: true });
+      }
+      // View settings (wall overlay shots): stash_images only, kept in memory; PUT merges the body.
+      if (url.pathname === "/api/view-settings" && req.method === "GET") return send(200, { sources: { stash_images: viewImages } });
+      if (url.pathname === "/api/view-settings/stash_images" && req.method === "PUT") {
+        viewImages = { ...viewImages, ...JSON.parse(body || "{}") };
+        return send(200, viewImages);
       }
       if (url.pathname === "/__merged") {
         mergedMode = url.searchParams.get("mode") ?? "ok";

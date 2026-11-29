@@ -735,7 +735,24 @@
   <WallOverlay id={openId} grid={grid} perPage={vs.per_page} api={api} toasts={toasts} onstep={onStep} onclose={closeOverlay} />
 {/if}
 
-{#if lightboxItem}
+{#if lightboxItem && shellEnabled()}
+  <WallOverlay
+    id=""
+    grid={grid}
+    perPage={vs.per_page}
+    api={api}
+    toasts={toasts}
+    onstep={() => {}}
+    onclose={closeWeb}
+    web={{
+      item: lightboxItem,
+      saveState: saveStates[webKey(lightboxItem)] ?? (lightboxItem.saved ? "in_library" : "idle"),
+      onsave: () => { if (lightboxItem) handleSave(lightboxItem); },
+      onprev: lightboxIdx > 0 ? () => stepLightbox(-1) : undefined,
+      onnext: lightboxIdx >= 0 && lightboxIdx < webItems.length - 1 ? () => stepLightbox(1) : undefined,
+    }}
+  />
+{:else if lightboxItem}
   <Lightbox
     item={lightboxItem}
     saveState={saveStates[webKey(lightboxItem)] ?? (lightboxItem.saved ? "in_library" : "idle")}
