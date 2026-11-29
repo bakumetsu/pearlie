@@ -17,6 +17,7 @@
 	import Controls from "../lib/reader/Controls.svelte";
 	import Skeleton from "../lib/ui/Skeleton.svelte";
 	import { shellEnabled } from "../lib/shell/nav";
+	import SfwEye from "../lib/shell/SfwEye.svelte";
 	import { createAutoHide, createMoveGuard, keyShowsChrome } from "../lib/reader/autohide";
 	import { createProgress } from "../lib/reader/progress";
 	import { loadSettings, saveSettings, type Settings } from "../lib/reader/settings";
@@ -353,6 +354,9 @@
 </script>
 
 <div class={shell ? "reader ui-root d54" : "reader"} role="application" aria-label="Reader">
+	{#if shell}
+		<div class="d54-sfw"><SfwEye /></div>
+	{/if}
 	{#if status === "loading"}
 		<div class="center">
 			{#if shell}
@@ -472,6 +476,13 @@
 </div>
 
 <style>
+	.d54-sfw {
+		position: absolute;
+		top: calc(8px + env(safe-area-inset-top, 0px));
+		right: calc(8px + env(safe-area-inset-right, 0px));
+		z-index: 25;
+	}
+
 	.reader {
 		position: fixed;
 		inset: 0;

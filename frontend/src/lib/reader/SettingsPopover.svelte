@@ -110,9 +110,10 @@
     </div>
   </div>
 
-  <div class={shell ? "d54-row" : "row"}>
-    <span class={shell ? "d54-lbl" : undefined}>Page turn</span>
-    <div class={shell ? "d54-grp" : "grp"}>
+  {#if shell}
+  <div class="d54-row">
+    <span class="d54-lbl">Page turn</span>
+    <div class="d54-grp">
       {#each turnOptions as opt (opt.value)}
         <button
           class:on={turn === opt.value}
@@ -124,6 +125,7 @@
       {/each}
     </div>
   </div>
+  {/if}
 </div>
 
 <style>
