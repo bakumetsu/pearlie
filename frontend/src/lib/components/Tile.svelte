@@ -345,25 +345,25 @@
     .pick .chk { opacity: 0.55; }
   }
   .pick:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tk-accent, var(--primary));
     outline-offset: -2px;
-    border-radius: var(--r-md);
+    border-radius: var(--tk-r-md, 8px);
   }
   .tile.picked .pick .chk {
     opacity: 1;
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+    background: var(--tk-accent, var(--primary));
+    border-color: var(--tk-accent, var(--primary));
+    color: var(--tk-on-accent, var(--primary-foreground));
   }
   .tile.picked .media {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tk-accent, var(--primary));
     outline-offset: -2px;
   }
   .media {
     position: relative;
     overflow: hidden;
-    border-radius: var(--r-md);
-    background: var(--surface);
+    border-radius: var(--tk-r-md, 8px);
+    background: var(--tk-surface, var(--card));
   }
   .media img {
     position: absolute;
@@ -380,19 +380,19 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--s-1);
-    color: var(--muted);
+    gap: 4px;
+    color: var(--tk-muted, var(--muted-foreground));
   }
   .retry {
     position: relative;
     z-index: 1;
     min-height: 44px;
-    padding: 0 var(--s-3);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    color: var(--text);
-    font-size: var(--t-13);
+    padding: 0 12px;
+    background: var(--tk-surface, var(--card));
+    border: 1px solid var(--tk-line, var(--border));
+    border-radius: var(--tk-r-sm, 6px);
+    color: var(--tk-text, var(--foreground));
+    font-size: 13px;
     cursor: pointer;
   }
   .blur-img {
@@ -406,21 +406,21 @@
     justify-content: center;
     pointer-events: none;
     background: rgba(0, 0, 0, 0.45);
-    color: var(--text);
-    font-size: var(--t-13);
+    color: var(--tk-text, var(--foreground));
+    font-size: 13px;
     font-weight: 600;
-    border-radius: var(--r-md);
+    border-radius: var(--tk-r-md, 8px);
   }
   .duration {
     position: absolute;
-    bottom: var(--s-1);
-    right: var(--s-1);
+    bottom: 4px;
+    right: 4px;
     z-index: 1;
     background: rgba(0, 0, 0, 0.7);
-    color: var(--text);
-    font-size: var(--t-12);
-    padding: 2px var(--s-1);
-    border-radius: var(--r-sm);
+    color: var(--tk-text, var(--foreground));
+    font-size: 12px;
+    padding: 2px 4px;
+    border-radius: var(--tk-r-sm, 6px);
   }
   .progress {
     position: absolute;
@@ -431,12 +431,12 @@
     z-index: 1;
   }
   .title {
-    font-size: var(--t-13);
+    font-size: 13px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    margin-top: var(--s-1);
-    color: var(--text);
+    margin-top: 4px;
+    color: var(--tk-text, var(--foreground));
   }
   /* Flag on (D-50): the screen sits under .ui-root. A pick shows the filled check badge only; the site
      badge ring is drawn above the icon (inset shadow on the badge itself is hidden by its content). */
@@ -449,7 +449,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 1px var(--tk-accent, var(--primary));
     pointer-events: none;
   }
   /* Web tile */
@@ -468,21 +468,21 @@
   }
   .badge {
     position: absolute;
-    top: var(--s-1);
-    left: var(--s-1);
+    top: 4px;
+    left: 4px;
     z-index: 2;
     display: inline-flex;
     align-items: center;
     gap: 4px;
     background: var(--ok-bg);
     color: var(--ok-fg);
-    font-size: var(--t-12);
-    padding: 2px var(--s-1);
-    border-radius: var(--r-sm);
+    font-size: 12px;
+    padding: 2px 4px;
+    border-radius: var(--tk-r-sm, 6px);
     text-decoration: none;
   }
   .badge.with-site {
-    left: calc(var(--s-1) + 22px + var(--s-1));
+    left: calc(4px + 22px + 4px);
   }
   .site-badge-img {
     width: 22px;
@@ -504,13 +504,13 @@
     color: #fff;
     font-size: 11px;
     font-weight: 700;
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 1px var(--tk-accent, var(--primary));
     pointer-events: none;
   }
   .save-btn {
     position: absolute;
-    bottom: var(--s-1);
-    right: var(--s-1);
+    bottom: 4px;
+    right: 4px;
     z-index: 2;
     width: 44px;
     height: 44px;
@@ -519,8 +519,8 @@
     justify-content: center;
     background: rgba(0, 0, 0, 0.55);
     border: none;
-    border-radius: var(--r-md);
-    color: var(--text);
+    border-radius: var(--tk-r-md, 8px);
+    color: var(--tk-text, var(--foreground));
     cursor: pointer;
   }
   .save-btn {
@@ -567,9 +567,9 @@
   .tile.list {
     display: flex;
     align-items: center;
-    gap: var(--s-4);
+    gap: 16px;
     min-height: 56px;
-    padding: var(--s-2) 0;
+    padding: 8px 0;
   }
   .tile.list .media {
     width: var(--list-thumb, 64px);
@@ -583,8 +583,8 @@
     margin-top: 0;
   }
   .meta {
-    font-size: var(--t-12);
-    color: var(--muted);
+    font-size: 12px;
+    color: var(--tk-muted, var(--muted-foreground));
     overflow-wrap: break-word;
   }
 </style>

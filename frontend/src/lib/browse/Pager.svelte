@@ -106,10 +106,10 @@
   .pager input {
     height: 44px;
     min-height: 44px;
-    background: var(--surface);
-    color: var(--text);
+    background: var(--legacy-surface);
+    color: var(--legacy-text);
     border: 1px solid var(--border, rgba(127, 127, 127, 0.25));
-    border-radius: var(--r-md);
+    border-radius: 10px;
   }
 
   .pager input {
@@ -122,6 +122,6 @@
   }
 
   .range {
-    color: var(--text);
+    color: var(--legacy-text);
   }
 </style>

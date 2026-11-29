@@ -165,7 +165,7 @@
 
 <style>
   h1 {
-    font-size: var(--t-20);
+    font-size: 20px;
     margin: 0;
   }
 
@@ -174,11 +174,11 @@
   }
 
   h2 {
-    font-size: var(--t-14);
+    font-size: 14px;
     margin: 0;
     display: flex;
     align-items: center;
-    gap: var(--s-2);
+    gap: 8px;
   }
 
   @container (min-width: 1000px) {

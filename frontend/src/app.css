@@ -51,6 +51,21 @@
   --tk-r-lg: 12px;
 }
 
+/* Inside .lib-compat (SectionRow, SeeAll) the Library values apply, also under Search. */
+.lib-compat {
+  --tk-surface: initial;
+  --tk-line: initial;
+  --tk-line-strong: initial;
+  --tk-text: initial;
+  --tk-on-accent: initial;
+  --tk-accent-bg: initial;
+  --tk-accent: initial;
+  --tk-muted: initial;
+  --tk-r-sm: initial;
+  --tk-r-md: initial;
+  --tk-r-lg: initial;
+}
+
 /* Dark: the Ink Top default. */
 .ui-root {
   --background: oklch(0.151 0.004 285.9);

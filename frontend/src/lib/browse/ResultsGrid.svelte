@@ -547,8 +547,8 @@
   }
 
   .skeleton {
-    background: var(--surface);
-    border-radius: var(--r-md);
+    background: var(--card);
+    border-radius: 8px;
   }
 
   .sk-thumb {

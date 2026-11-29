@@ -8,8 +8,8 @@
 <style>
   .fav {
     position: absolute;
-    top: var(--s-1);
-    right: var(--s-1);
+    top: 4px;
+    right: 4px;
     z-index: 1;
     color: var(--danger-fg);
   }

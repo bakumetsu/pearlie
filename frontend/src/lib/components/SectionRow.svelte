@@ -124,7 +124,7 @@
   .row {
     display: flex;
     flex-direction: column;
-    gap: var(--s-2);
+    gap: 8px;
     min-width: 0;
   }
   .header {
@@ -133,40 +133,40 @@
     justify-content: space-between;
   }
   h2 {
-    font-size: var(--t-20);
+    font-size: 20px;
     font-weight: 600;
-    color: var(--text);
+    color: var(--foreground);
     margin: 0;
   }
   .count {
-    font-size: var(--t-14);
-    color: var(--muted);
+    font-size: 14px;
+    color: var(--muted-foreground);
   }
   .strip {
     display: flex;
-    gap: var(--s-2);
+    gap: 8px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
-    padding: var(--s-1) 0;
+    padding: 4px 0;
     min-width: 0;
     align-items: flex-start;
   }
   .strip.wide > :global(*) {
-    flex-basis: max(200px, calc((100% - 4 * var(--s-2)) / 5));
+    flex-basis: max(200px, calc((100% - 4 * 8px) / 5));
   }
   .strip::-webkit-scrollbar {
     display: none;
   }
   .strip > :global(*) {
     scroll-snap-align: start;
-    flex: 0 0 max(120px, calc((100% - 6 * var(--s-2)) / 7));
+    flex: 0 0 max(120px, calc((100% - 6 * 8px) / 7));
   }
   .arrow :global(svg) {
     stroke-width: 1.5;
   }
   .arrow-right {
-    right: var(--s-1);
+    right: 4px;
   }
   .hidden {
     display: none;
