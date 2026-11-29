@@ -155,6 +155,12 @@ export function createStub() {
         const pages = Math.max(1, Math.ceil(all / size));
         return send(200, { items, page, page_size: size, total: all, pages, next_page: page < pages ? page + 1 : null, seed: null });
       }
+      const icon = url.pathname.match(/^\/api\/site-icons\/(\w+)$/);
+      if (icon) {
+        const c = (RAIL.find((r) => r[0] === icon[1]) ?? [0, 0, "#888"])[2];
+        res.writeHead(200, { "content-type": "image/svg+xml" });
+        return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><rect width="22" height="22" fill="${c}"/><circle cx="11" cy="11" r="5" fill="#fff"/></svg>`);
+      }
       if (url.pathname === "/api/search/filters") {
         const web = { search: true, order: ["newest", "rating"], rating: ["safe", "questionable", "explicit"], per_page_options: [20, 40, 60] };
         return send(200, { sources: { danbooru: web, gelbooru: web, rule34: web } });
