@@ -14,6 +14,43 @@
 
 @custom-variant dark (&:where([data-mode="dark"] *, [data-mode="dark"]));
 
+/*
+ * T-454: the old token layer is gone. Where a screen still shows an old value that differs from the
+ * shadcn token (and the screen must not change), the value sits here under a --legacy-* name.
+ * Light theme keeps the dark value, as the old tokens did.
+ */
+:root {
+  --legacy-bg: #121214;
+  --legacy-surface: #1E1E23;
+  --legacy-rail: #17171A;
+  --legacy-line: #26262B;
+  --legacy-line-strong: #34343B;
+  --legacy-text: #ECECEF;
+  --legacy-muted: #A3A3AD;
+  --legacy-accent: #7FB0FF;
+  --legacy-accent-bg: #22324F;
+  --legacy-on-accent: #0D1420;
+}
+
+/*
+ * Tile, VideoCard, FavBadge and ChipField read --tk-* with a fallback (the Library / See-all values).
+ * Search keeps its old look: its root carries `.tk-legacy`, which sets the old values for those parts only.
+ * Follow-up (T-455 or later): decide if Search moves to the fallback values and drop this scope.
+ */
+.tk-legacy {
+  --tk-surface: var(--legacy-surface);
+  --tk-line: var(--legacy-line);
+  --tk-line-strong: var(--legacy-line-strong);
+  --tk-text: var(--legacy-text);
+  --tk-on-accent: var(--legacy-on-accent);
+  --tk-accent-bg: var(--legacy-accent-bg);
+  --tk-accent: var(--accent);
+  --tk-muted: var(--muted);
+  --tk-r-sm: 6px;
+  --tk-r-md: 10px;
+  --tk-r-lg: 12px;
+}
+
 /* Dark: the Ink Top default. */
 .ui-root {
   --background: oklch(0.151 0.004 285.9);
