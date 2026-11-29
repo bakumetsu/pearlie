@@ -132,22 +132,22 @@
 </section>
 
 <style>
-  section { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
-  h3 { margin: 0; font-size: var(--t-12); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; }
+  section { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  h3 { margin: 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; }
   .hrow { display: flex; align-items: center; justify-content: space-between; }
-  .ib { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+  .ib { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--legacy-line-strong); border-radius: 10px; background: transparent; color: var(--legacy-text); font: inherit; cursor: pointer; }
   .hrow .ib { border-color: transparent; }
   .ib:disabled { opacity: .5; cursor: default; }
   .ib:focus-visible, .mrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mlt { display: flex; flex-direction: column; gap: 4px; }
-  .mrow { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: var(--s-3); align-items: center; min-height: 72px; padding: 4px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .mrow:hover { background: var(--surface); }
-  .mth { width: 48px; aspect-ratio: 2 / 3; border-radius: 4px; object-fit: cover; background: var(--surface); display: block; }
+  .mrow { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; min-height: 72px; padding: 4px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .mrow:hover { background: var(--legacy-surface); }
+  .mth { width: 48px; aspect-ratio: 2 / 3; border-radius: 4px; object-fit: cover; background: var(--legacy-surface); display: block; }
   .mtx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .mtt { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t-13); }
-  .why { font-size: var(--t-12); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtt { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
+  .why { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tick { position: absolute; top: 6px; left: 6px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--progress); color: #111; }
-  .skel { height: 72px; border-radius: 8px; background: linear-gradient(90deg, var(--surface), #26262c, var(--surface)); background-size: 200% 100%; animation: sh 1.2s linear infinite; }
+  .skel { height: 72px; border-radius: 8px; background: linear-gradient(90deg, var(--legacy-surface), #26262c, var(--legacy-surface)); background-size: 200% 100%; animation: sh 1.2s linear infinite; }
   @media (min-width: 900px) {
     .mrow { grid-template-columns: 121px 1fr; min-height: 190px; }
     .mth { width: 121px; border-radius: 6px; }
@@ -155,8 +155,8 @@
   }
   @keyframes sh { to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
-  .state { padding: var(--s-4) 0; color: var(--muted); font-size: var(--t-13); display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
-  .state .ib { padding: 0 var(--s-3); }
+  .state { padding: 16px 0; color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .state .ib { padding: 0 12px; }
   /* Flag on (D-52): token look, 44 px rows, 8 px thumb radius; under .d52 from BookPage. */
   :global(.d52) h3, :global(.d52) .why, :global(.d52) .state { color: var(--muted-foreground); }
   :global(.d52) h3 { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }

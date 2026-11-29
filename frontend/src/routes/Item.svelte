@@ -428,5 +428,5 @@
     .d52-body :global(.d52-handle) { transition: none; }
   }
 
-  .bookpage { height: 100vh; overflow-y: auto; background: var(--bg); color: var(--text); }
+  .bookpage { height: 100vh; overflow-y: auto; background: var(--legacy-bg); color: var(--legacy-text); }
 </style>
