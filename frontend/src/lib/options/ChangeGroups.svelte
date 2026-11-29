@@ -5,7 +5,7 @@
 </script>
 
 {#each b.groups as g (g.kind)}
-	<p class="cl-kind"><span class="dot {g.kind.toLowerCase()}"></span>{g.kind}</p>
+	<p class="cl-kind"><span class="dot k-{g.kind.toLowerCase()}"></span>{g.kind}</p>
 	<ul class="cl-list">
 		{#each g.items as it, i (i)}
 			<li>{it}</li>
@@ -36,13 +36,13 @@
 		border-radius: 50%;
 		background: var(--muted);
 	}
-	.dot.added {
+	.dot.k-added {
 		background: var(--ok-fg);
 	}
-	.dot.fixed {
+	.dot.k-fixed {
 		background: var(--progress);
 	}
-	.dot.reworked {
+	.dot.k-reworked {
 		background: var(--accent);
 	}
 	.cl-list {

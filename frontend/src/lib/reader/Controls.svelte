@@ -14,6 +14,7 @@
 
 	type Props = {
 		hidden: boolean;
+		bottomAway?: boolean;
 		popover: null | "settings" | "books" | "help";
 		thumbsOpen: boolean;
 		fullscreen: boolean;
@@ -60,6 +61,7 @@
 
 	let {
 		hidden,
+		bottomAway = false,
 		popover,
 		thumbsOpen,
 		fullscreen,
@@ -108,7 +110,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	class="controls"
-	class:hidden
+	class:is-hidden={hidden}
 	inert={hidden}
 	onpointerenter={() => onhover(true)}
 	onpointerleave={() => onhover(false)}
@@ -119,7 +121,7 @@
 		<BookPill {title} {index} {total} {onprev} {onnext} {onlist} />
 	{/if}
 	<Rail {fit} {mode} {fullscreen} settingsOpen={popover === "settings"} {zoom} {hidden} {onback} {onsettings} {onfit} {onmode} {onfullscreen} {onhelp} {onzoomin} {onzoomout} {onzoomreset} {save} />
-	<BottomCard {count} {shown} {dir} {thumbsOpen} {onjump} {onthumbs} />
+	<BottomCard away={bottomAway} {count} {shown} {dir} {thumbsOpen} {onjump} {onthumbs} />
 	{#if thumbsOpen}
 		<ThumbStrip {count} {shown} template={thumbTpl} {wide} {onjump} />
 	{/if}
@@ -135,8 +137,8 @@
 </div>
 
 <style>
-	.controls { position: absolute; inset: 0; pointer-events: none; transition: opacity 200ms; container-type: inline-size; }
+	.controls { position: absolute; inset: 0; pointer-events: none; transition: opacity 180ms ease-out; container-type: inline-size; }
 	.controls > :global(*) { pointer-events: auto; }
-	.hidden { opacity: 0; }
+	.is-hidden { opacity: 0; }
 	@media (prefers-reduced-motion: reduce) { .controls { transition: none; } }
 </style>

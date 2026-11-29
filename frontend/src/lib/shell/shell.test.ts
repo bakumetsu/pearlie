@@ -62,6 +62,8 @@ describe("AppShell", () => {
   it("shows a back arrow on deep pages and calls history.back", async () => {
     const back = vi.spyOn(history, "back").mockImplementation(() => {});
     mount("item");
+    // Only the phone top bar: the desktop tab bar has no Back (the item and book pages carry their own, T-459).
+    expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
     await fireEvent.click(screen.getAllByRole("button", { name: "Back" })[0]);
     expect(back).toHaveBeenCalledOnce();
     back.mockRestore();

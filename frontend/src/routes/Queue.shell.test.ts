@@ -34,4 +34,11 @@ describe("Queue", () => {
     expect(document.querySelector('button[aria-label="Cancel"], button[aria-label="Remove"]')).not.toBeNull();
     expect([...document.querySelectorAll("button")].some((b) => b.textContent?.includes("Clear finished"))).toBe(true);
   });
+
+  it("keeps header-to-row padding under the Done header that holds Clear finished (T-466)", async () => {
+    render(App);
+    await vi.waitFor(() => expect(document.querySelectorAll("main li").length).toBe(3));
+    const clear = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Clear finished"));
+    expect(clear?.closest("h2")?.className).toContain("pb-2");
+  });
 });
