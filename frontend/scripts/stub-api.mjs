@@ -26,7 +26,7 @@ const webItem = (source, color, n) => ({
   post_id: String(1000 + n),
   thumb_url: thumb(color, `${source[0].toUpperCase()}${n}`),
   preview_url: thumb(color, `${source[0].toUpperCase()}${n}`),
-  media_kind: "image",
+  media_kind: source === "danbooru" && n === 2 ? "video" : "image", // danbooru:1002 is the video post
   title: null,
   tags: [],
   width: 300,
