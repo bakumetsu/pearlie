@@ -68,7 +68,8 @@
 <svelte:window {onkeydown} />
 
 {#if shell}
-<!-- The shell bars sit at z 900 above the Sheet: the sheet stops at the 48 px top bar (side) or the 56 px bottom bar (phone). -->
+<!-- Sheet renders in place, outside the shell's .ui-root bars: this wrapper gives it the tokens. The shell bars sit at z 900 above the Sheet: the sheet stops at the 48 px top bar (side) or the 56 px bottom bar (phone). -->
+<div class="ui-root contents">
 <Sheet bind:open title="Filters" side={phone ? "bottom" : "right"} class={phone ? "bottom-14" : "top-12 bottom-0"}>
   <Button variant="ghost" size="icon" class="absolute right-2 top-2 rounded-full" aria-label="Close" onclick={onclose}><Icon name="x" size={20} /></Button>
   <h3 class="mb-2 mt-3 text-sm font-semibold text-muted-foreground!">Scope</h3>
@@ -88,6 +89,7 @@
     <Button variant="default" class="flex-1" onclick={onclose}>Done</Button>
   </div>
 </Sheet>
+</div>
 {:else}
 <div class="scrim" role="presentation" onclick={onclose}></div>
 <div class="fpanel" role="dialog" aria-modal="true" aria-label="Filters" bind:this={panel}>
