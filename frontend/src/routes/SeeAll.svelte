@@ -5,6 +5,7 @@
   import { settleQueued } from "../lib/web/saveFlow";
   import { linkClick, webItemHref } from "../lib/router";
   import type { Match } from "../lib/router";
+  import { SITE_ORDER } from "../lib/query";
   import type { Kind, WebItem, LibraryItem } from "../lib/api/client";
   import { ApiError as ApiErrorClass } from "../lib/api/client";
   import { gridFor } from "../lib/stores/shared.svelte";
@@ -583,6 +584,7 @@
     if (next.hidden !== barHidden) barHidden = next.hidden;
   }
 
+  const siteLetter = (w: WebItem) => SITE_ORDER.find((d) => d.id === w.source)?.label[0] ?? w.source[0]?.toUpperCase();
 
   function onNav(e: MouseEvent) {
     linkClick(e, router);
@@ -654,7 +656,7 @@
       </div>
     {:else}
       <div class="contents">
-        <ResultsGrid bind:this={gridEl} onready={onGridReady} items={grid.items} mode={vs.mode as Mode} zoom={vs.zoom} loading={false} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} onopenitem={wallMode ? openItem : undefined} onopenweb={(w) => { const h = webItemHref(w.source, w.post_id); if (h) router.navigate(h); else openWeb(w); }} webHref={(w) => webTileHref(match.path, match.query, w)} landscape={source === "stash_videos"} selectable={isLibrary} />
+        <ResultsGrid bind:this={gridEl} onready={onGridReady} items={grid.items} mode={vs.mode as Mode} zoom={vs.zoom} loading={false} skeletons={vs.per_page} saveStates={saveStates} onsave={handleSave} onnavigate={onNav} onopenitem={wallMode ? openItem : undefined} onopenweb={(w) => { const h = webItemHref(w.source, w.post_id); if (h) router.navigate(h); else openWeb(w); }} webHref={(w) => webTileHref(match.path, match.query, w)} badge={merged ? siteLetter : undefined} badgeIcon={merged ? (w) => w.source : undefined} landscape={source === "stash_videos"} selectable={isLibrary} />
       </div>
     {/if}
 

@@ -39,6 +39,7 @@
     selectable = false,
     onready,
     badge,
+    badgeIcon,
   }: {
     items: Item[];
     mode: Mode;
@@ -55,8 +56,10 @@
     selectable?: boolean;
     landscape?: boolean;
     onready?: () => void;
-    // Site letter on a web tile (the merged See all list).
+    // Site mark on a web tile (the merged See all list).
     badge?: (item: WebItem) => string | undefined;
+    // Site id: the badge shows the site icon (letter on load error).
+    badgeIcon?: (item: WebItem) => string | undefined;
   } = $props();
 
   // Until the width is known (first paint, jsdom) the first FLOW_COUNT items render in normal flow.
@@ -465,6 +468,7 @@
       onreveal={() => revealedKeys.add(keyOf(item))}
       onopen={onopenweb ? () => onopenweb(item as WebItem) : undefined}
       badge={badge?.(item as WebItem)}
+      badgeIcon={badgeIcon?.(item as WebItem)}
     />
   {:else}
     <Tile
