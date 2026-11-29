@@ -9,7 +9,7 @@
   import { options } from "../stores/options.svelte";
   import { selection } from "../library/selection.svelte";
 
-  let { item, href, onnavigate, saveState = "idle", savedHref, onsave, onopen, onopenitem, variant = "grid", aspect, onaspect, landscape = false, selectable = false, revealed: revealedProp = false, onreveal, badge, rowRatio }: {
+  let { item, href, onnavigate, saveState = "idle", savedHref, onsave, onopen, onopenitem, variant = "grid", aspect, onaspect, landscape = false, selectable = false, revealed: revealedProp = false, onreveal, badge, badgeIcon, rowRatio }: {
     item: LibraryItem | WebItem;
     href?: string;
     onnavigate?: (e: MouseEvent) => void;
@@ -32,12 +32,15 @@
     onreveal?: () => void;
     // Web tile: the site letter (as on the pill), top left. Decorative; the open link names the source.
     badge?: string;
+    /** Site id: the badge shows the site icon (letter on load error). */
+    badgeIcon?: string;
   } = $props();
 
   const isWeb = $derived("post_id" in item);
   // Direct web thumbs fall back thumb_url -> preview_url -> placeholder with Retry;
   // proxied ones (/api/media/web/) go straight to the placeholder with Retry.
   let stage = $state<0 | 1 | 2>(0);
+  let badgeBroken = $state(false);
   let lastThumb = "";
   $effect(() => {
     const t = isWeb ? (item as WebItem).thumb_url : "";
@@ -221,7 +224,7 @@
         <div class="warn-overlay">Warn: {w.blur!.tag}</div>
       {/if}
       {#if badge}
-        <span class="site-badge" aria-hidden="true">{badge}</span>
+        <span class="site-badge" aria-hidden="true">{#if badgeIcon && !badgeBroken}<img class="site-badge-img" src={`/api/site-icons/${badgeIcon}`} alt="" width="22" height="22" onerror={() => (badgeBroken = true)} />{:else}{badge}{/if}</span>
       {/if}
       {#if saveState === "in_library" || w.saved}
         {#if savedHref}
@@ -479,6 +482,12 @@
   }
   .badge.with-site {
     left: calc(var(--s-1) + 22px + var(--s-1));
+  }
+  .site-badge-img {
+    width: 22px;
+    height: 22px;
+    border-radius: inherit;
+    object-fit: contain;
   }
   .site-badge {
     position: absolute;

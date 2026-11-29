@@ -3,6 +3,8 @@
   import Tile from "./Tile.svelte";
   import type { WebItem } from "../api/client";
   import { SITE_ORDER } from "../query";
+  import { shellEnabled } from "../shell/nav";
+  import Skeleton from "../ui/Skeleton.svelte";
 
   let { items, status, error, hidden = 0, seeAllHref = "/see-all?source=merged", rulesHref = "/rules", onretry, onnavigate, tileHref, saveState, savedHref, onsave, onopen }: {
     items: WebItem[];
@@ -20,11 +22,33 @@
     onopen?: (item: WebItem) => void;
   } = $props();
 
+  // Flag on (D-51): D-07 strip, site icon badge (letter only on load error), Skeleton tiles.
+  const shell = shellEnabled();
   const SKELETONS = [0, 1, 2, 3, 4, 5, 6, 7];
   const letter = (source: string) => SITE_ORDER.find((s) => s.id === source)?.label[0] ?? source[0]?.toUpperCase() ?? "";
 </script>
 
-{#if status === "loading" || status === "idle"}
+{#if shell}
+  {#if status === "loading" || status === "idle"}
+    <div aria-busy="true">
+      <SectionRow shell thumbRatio={3 / 4} title="Latest from your sites" {seeAllHref}>
+        {#each SKELETONS as s (s)}
+          <Skeleton class="aspect-[3/4] bg-border" />
+        {/each}
+      </SectionRow>
+    </div>
+  {:else}
+    <SectionRow shell thumbRatio={3 / 4} title="Latest from your sites" {seeAllHref} {hidden} {rulesHref} {error} {onretry} {onnavigate}>
+      {#if items.length === 0 && status === "done"}
+        <p class="m-0 text-sm text-muted-foreground" style="flex: 1 1 100%">Nothing to show. The sites gave no posts, or rules hid them.</p>
+      {:else}
+        {#each items as item (item.source + ":" + item.post_id)}
+          <Tile {item} badge={letter(item.source)} badgeIcon={item.source} href={tileHref?.(item)} saveState={saveState?.(item)} savedHref={savedHref?.(item)} onsave={() => onsave?.(item)} onopen={() => onopen?.(item)} />
+        {/each}
+      {/if}
+    </SectionRow>
+  {/if}
+{:else if status === "loading" || status === "idle"}
   <div class="busy" aria-busy="true">
     <SectionRow title="Latest from your sites" {seeAllHref}>
       {#each SKELETONS as s (s)}

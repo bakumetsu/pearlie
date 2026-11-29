@@ -2,6 +2,8 @@
   import { tick } from "svelte";
   import type { SiteId } from "../query";
   import { SITE_ORDER, orderedSites, moveSite, toggleSiteIn } from "../query";
+  import { shellEnabled } from "../shell/nav";
+  import Icon from "./Icon.svelte";
 
   let {
     sites,
@@ -25,6 +27,14 @@
     all?: boolean;
     onall?: () => void;
   } = $props();
+
+  // Flag on (D-51): round pills, 44 px high, 24 px icon box, accent fill when picked.
+  const shell = shellEnabled();
+  const PILL =
+    "inline-flex h-11 flex-none items-center gap-2 rounded-pill border border-border bg-card pl-2.5 pr-4 text-[13px] whitespace-nowrap select-none " +
+    "text-muted-foreground! hover:text-foreground! aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary! " +
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [-webkit-touch-callout:none]";
+  const ICON_BOX = "inline-grid size-6 flex-none place-items-center overflow-hidden rounded-md bg-muted text-[11px] font-bold";
 
   const MOVE_PX = 6;
   const HOLD_MS = 400;
@@ -133,6 +143,41 @@
   }
 </script>
 
+{#if shell}
+<div class="ui-root flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Sites" bind:this={group}>
+  {#if all !== undefined}
+    <button class={PILL} type="button" data-all="1" title="All" aria-label="All" aria-pressed={all} onclick={() => onall?.()}>
+      <span class={ICON_BOX} aria-hidden="true"><Icon name="grid" size={16} /></span>
+      {#if names}<span>All</span>{/if}
+    </button>
+  {/if}
+  {#each shown as s (s.id)}
+    {@const on = sites.includes(s.id)}
+    <button
+      class={PILL + (dragId === s.id ? " scale-105 opacity-80 cursor-grabbing" : "")}
+      type="button"
+      data-site={s.id}
+      title={onreorder ? `${s.label} (drag to reorder, Alt+arrows)` : s.label}
+      aria-label={s.label}
+      aria-pressed={on}
+      aria-keyshortcuts={onreorder ? "Alt+ArrowLeft Alt+ArrowRight" : undefined}
+      onpointerdown={(e) => startDrag(e, s.id)}
+      onclick={() => onclick(s.id)}
+      onkeydown={(e) => onkeydown(e, s.id)}
+      oncontextmenu={(e) => dragId !== null && e.preventDefault()}
+    >
+      <span class={ICON_BOX} aria-hidden="true">
+        {#if broken[s.id]}
+          {s.label[0]}
+        {:else}
+          <img data-sfw-shown="1" src={`/api/site-icons/${s.id}`} alt="" width="24" height="24" class="size-6 object-contain" onerror={() => (broken[s.id] = true)} />
+        {/if}
+      </span>
+      {#if names}<span>{s.label}</span>{/if}
+    </button>
+  {/each}
+</div>
+{:else}
 <div class="marks" role="group" aria-label="Sites" bind:this={group}>
   {#if all !== undefined}
     <button class="mark-btn" type="button" data-all="1" title="All" aria-label="All" aria-pressed={all} onclick={() => onall?.()}>
@@ -179,6 +224,7 @@
     </button>
   {/each}
 </div>
+{/if}
 
 <style>
   .marks {

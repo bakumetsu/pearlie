@@ -10,6 +10,7 @@
     removeLastChip,
   } from "../query";
   import Icon from "./Icon.svelte";
+  import { shellEnabled } from "../shell/nav";
 
   let {
     chips,
@@ -31,8 +32,74 @@
   } = $props();
 
   const labelId = "chipfield-label";
+  // Flag on (D-51): round 44 px field, leading search icon, round chips; same keys and texts.
+  const shell = shellEnabled();
+
+  function onkeydown(e: KeyboardEvent): void {
+    // A comma inside an open quote is part of the title, not a separator.
+    if (e.key === "," && hasOpenQuote(pending)) return;
+    if ((e.key === "Enter" || e.key === ",") && pending.trim()) {
+      e.preventDefault();
+      if (e.key === "Enter" && intercept?.()) return;
+      onchange(commitText(chips, pending));
+      pending = "";
+    } else if (e.key === "Enter" && !pending.trim()) {
+      e.preventDefault();
+      onsubmit?.();
+    } else if (e.key === "Backspace" && pending === "") {
+      onchange(removeLastChip(chips));
+    }
+  }
+
+  function onpaste(e: ClipboardEvent & { currentTarget: HTMLInputElement }): void {
+    e.preventDefault();
+    // A paste stays plain text in the field; Enter parses it into chips.
+    const pasted = (e.clipboardData?.getData("text/plain") ?? "").replace(/\s*[\r\n]+\s*/g, " ");
+    if (!pasted) return;
+    const input = e.currentTarget;
+    const start = input.selectionStart ?? pending.length;
+    const end = input.selectionEnd ?? start;
+    pending = pending.slice(0, start) + pasted + pending.slice(end);
+    const caret = start + pasted.length;
+    queueMicrotask(() => input.setSelectionRange(caret, caret));
+  }
 </script>
 
+{#if shell}
+<div
+  class="relative flex min-h-11 min-w-0 flex-wrap items-center gap-1 rounded-pill border border-input bg-card pl-3 pr-1 text-foreground focus-within:border-primary"
+  role="group"
+  aria-labelledby={labelId}
+>
+  <span id={labelId} class="sr-only">{label ?? "Search everything"}</span>
+  <span class="flex flex-none items-center text-muted-foreground" aria-hidden="true"><Icon name="search" size={18} /></span>
+
+  {#each chips as chip (chip.raw)}
+    <span class={"relative inline-flex items-center rounded-pill bg-accent py-0.5 pl-2.5 pr-5 text-[13px] leading-snug " + (chip.exclude ? "text-destructive" : "text-accent-foreground")}>
+      {chipLabel(chip)}
+      <button
+        class="absolute left-full top-1/2 z-[1] grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-0 bg-transparent p-0 text-inherit! hover:bg-border focus-visible:outline-2 focus-visible:outline-ring"
+        type="button"
+        aria-label={chipRemoveLabel(chip)}
+        onclick={() => onchange(chips.filter((c) => c.raw !== chip.raw))}
+      >
+        <Icon name="x" size={12} />
+      </button>
+    </span>
+  {/each}
+
+  <input
+    bind:value={pending}
+    class="h-11 min-w-30 flex-1 border-0 bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+    type="text"
+    placeholder={chips.length === 0 ? 'Search tags or "title", e.g. cat -dog artist:x' : ""}
+    autocomplete="off"
+    {onkeydown}
+    {onpaste}
+  />
+  {@render trailing?.()}
+</div>
+{:else}
 <div class="field" role="group" aria-labelledby={labelId}>
   <span id={labelId} class="sr-only">{label ?? "Search everything"}</span>
   <span class="search-icon"><Icon name="search" size={16} /></span>
@@ -89,6 +156,7 @@
   />
   {@render trailing?.()}
 </div>
+{/if}
 
 <style>
   .sr-only {
