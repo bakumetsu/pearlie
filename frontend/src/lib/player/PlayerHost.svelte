@@ -75,7 +75,7 @@
   });
 
   const barLift = $derived(vp.w < 1024 && player.mode === "mini" ? 56 : 0);
-  const rect = $derived(rectFor(player.mode, player.slot, { w: vp.w, h: vp.h - barLift }, 0));
+  const rect = $derived(rectFor(player.mode, player.slot, { w: vp.w, h: vp.h - barLift }));
 
   // Mini dock is z-index 21 with an opaque background, so the mini video must sit above it.
   // In PiP the page box would only show the browser's "playing in picture-in-picture" text, so hide it.

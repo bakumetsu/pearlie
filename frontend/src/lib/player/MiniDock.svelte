@@ -97,7 +97,7 @@
   /* Flag on (D-53). Old class names stay unused on this markup. */
   .d53-dock {
     position: fixed;
-    left: var(--rail-w);
+    left: 0;
     right: 0;
     bottom: 0;
     height: 72px;

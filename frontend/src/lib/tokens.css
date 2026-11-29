@@ -34,17 +34,12 @@
   --t-20: 20px;
   --t-28: 28px;
 
-  --rail-w: 72px;
   --gutter: clamp(16px, 2.2vw, 48px);
   --measure: 75ch;
   --player-bottom-offset: 0px;
   --font: "Inter Variable", system-ui, sans-serif;
 }
 
-/* Hidden rail: the whole rail is gone; Nav shows a small re-open button. */
-:root[data-rail="hidden"] {
-  --rail-w: 0px;
-}
 
 * {
   box-sizing: border-box;
