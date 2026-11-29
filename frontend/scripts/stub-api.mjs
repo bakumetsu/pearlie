@@ -307,6 +307,12 @@ export function createStub() {
         const job = (n, state) => ({ id: `job-${n}`, source: "danbooru", post_id: String(n), title: `Job ${n}`, thumb_url: "/api/stub/thumb/" + n, target: "stash", state, progress: state === "done" ? 1 : 0.4, eta_s: null, pages_done: null, pages_total: null, error: state === "failed" ? "boom" : null, error_code: null, library_ref: null, created_at: new Date(Date.now() - n * 6e4).toISOString(), finished_at: state === "done" ? new Date(Date.now() - n * 3e4).toISOString() : null });
         return send(200, { items: [job(1, "running"), job(2, "failed"), job(3, "done"), job(4, "done")] });
       }
+      // Changelog (T-460): enough rows to scroll, every group kind.
+      if (url.pathname === "/api/update/changelog" && req.method === "GET") {
+        const items = (n) => Array.from({ length: n }, (_, i) => `Change number ${i + 1} with a line long enough to wrap on a narrow phone screen`);
+        const block = (title, version) => ({ title, range: null, version, date: "2026-11-29", groups: [{ kind: "Added", items: items(3) }, { kind: "Fixed", items: items(8) }, { kind: "Reworked", items: items(3) }], total: 14, more: 0, more_url: null });
+        return send(200, { channel: "dev", unavailable: false, stale: false, whats_new: block("What's new", "0.10.0"), history: [block("v0.10.0", "0.10.0"), block("v0.9.0", "0.9.0")] });
+      }
       // Rules (T-450): filled by default, STUB_RULES=empty for empty lists.
       if (url.pathname === "/api/rules" && req.method === "GET") return send(200, rulesBody());
       if (url.pathname === "/api/rules" && req.method === "PUT") {
