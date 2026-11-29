@@ -3,6 +3,7 @@
 // Start: node scripts/stub-api.mjs [port]  (default 8010; Vite: --config vite.stub.config.ts)
 // /__expire: debug key expired. /__error: real 500 on it and on later GETs; DELETE debug-key clears it.
 import http from "node:http";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const JSON_HEADERS = { "content-type": "application/json" };
@@ -162,6 +163,14 @@ export function createStub() {
         const pages = Math.max(1, Math.ceil(all / size));
         return send(200, { items, page, page_size: size, total: all, pages, next_page: page < pages ? page + 1 : null, seed: null });
       }
+      if (url.pathname === "/api/stub/video.mp4" && process.env.STUB_VIDEO) {
+        const size = fs.statSync(process.env.STUB_VIDEO).size;
+        const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range ?? "");
+        const a = m ? Number(m[1] || 0) : 0;
+        const b = m && m[2] ? Number(m[2]) : size - 1;
+        res.writeHead(m ? 206 : 200, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": b - a + 1, ...(m ? { "content-range": `bytes ${a}-${b}/${size}` } : {}) });
+        return fs.createReadStream(process.env.STUB_VIDEO, { start: a, end: b }).pipe(res);
+      }
       // Item detail (T-447): one fixture per kind, ids as in the list above. Flat placeholder media.
       const det = url.pathname.match(/^\/api\/library\/(images|videos|series|books)\/([\w-]+)$/);
       if (det && req.method === "GET") {
@@ -179,7 +188,7 @@ export function createStub() {
           tags: names.slice(0, kind === "image" ? 12 : 3).map((name) => ({ name })),
           inherited_tags: kind === "series" ? [{ name: "inherited" }] : [],
           full_url: kind === "image" ? libThumb(color, "Full", 1200, 1800) : null,
-          stream_url: null,
+          stream_url: kind === "video" && process.env.STUB_VIDEO ? "/api/stub/video.mp4" : null,
           mime: kind === "video" ? "video/mp4" : null,
           fallback_streams: [],
           stash_link: null,

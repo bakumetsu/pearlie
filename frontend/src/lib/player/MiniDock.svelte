@@ -192,7 +192,7 @@
     }
   }
   .d53-spacer {
-    width: 120px;
+    width: 104px;
     flex-shrink: 0;
   }
   .d53-title {
@@ -209,6 +209,11 @@
     color: var(--muted-foreground);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 479.98px) {
+    .d53-time {
+      display: none;
+    }
   }
   .d53-ibtn {
     display: grid;
