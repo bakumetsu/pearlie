@@ -443,7 +443,8 @@
   :global(.ui-root) .tile.picked .media {
     outline: none;
   }
-  :global(.ui-root) .site-badge::after {
+  :global(.ui-root) .site-badge::after,
+  .site-badge:has(.site-badge-img)::after {
     content: "";
     position: absolute;
     inset: 0;
