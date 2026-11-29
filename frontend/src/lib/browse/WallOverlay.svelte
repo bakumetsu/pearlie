@@ -2,7 +2,8 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
-  import type { Api, LibraryItem } from "../api/client";
+  import type { Api, LibraryItem, WebItem } from "../api/client";
+  import { shellEnabled } from "../shell/nav";
   import { keyOf } from "../stores/shared.svelte";
   import { createItemView } from "../item/itemView.svelte";
   import type { GridLike, ToastsLike } from "../item/itemView.svelte";
@@ -33,6 +34,7 @@
     toasts,
     onstep,
     onclose,
+    web,
   }: {
     id: string;
     grid: OverlayGrid;
@@ -41,7 +43,21 @@
     toasts: ToastsLike;
     onstep: (id: string) => void;
     onclose: () => void;
+    // D-29 (flag on): a booru post in the same layer; id and grid are not used then
+    web?: {
+      item: WebItem;
+      saveState?: "idle" | "queued" | "in_library" | "blocked";
+      savedHref?: string;
+      onsave: () => void;
+      onreject?: (tag: string) => void;
+      onprev?: () => void;
+      onnext?: () => void;
+    };
   } = $props();
+
+  // Flag on (D-52): token look. Flag off: today's markup and CSS.
+  const shell = shellEnabled();
+  let openTagIdx = $state(-1);
 
   let layerEl: HTMLDivElement | undefined = $state();
   let closeEl: HTMLButtonElement | undefined = $state();
@@ -67,6 +83,7 @@
 
   $effect(() => {
     const i = id;
+    if (web) return;
     untrack(() => {
       void view.load("images", i);
       zoom.reset();
@@ -104,8 +121,13 @@
 
   const busy = $derived(view.status === "loading" || stepping || deleting);
 
-  const canPrev = $derived(canStep(grid, key, -1, { cross: true, kind: "image" }));
-  const canNext = $derived(canStep(grid, key, 1, { cross: true, kind: "image" }));
+  const canPrev = $derived(web ? !!web.onprev : canStep(grid, key, -1, { cross: true, kind: "image" }));
+  const canNext = $derived(web ? !!web.onnext : canStep(grid, key, 1, { cross: true, kind: "image" }));
+  const webTitle = $derived(web ? (web.item.title ?? `${web.item.source} #${web.item.post_id}`) : "");
+  const webSized = $derived(!!web && web.item.width > 0 && web.item.height > 0);
+  const webMediaStyle = $derived(
+    web && webSized ? `aspect-ratio: ${web.item.width} / ${web.item.height}; --ratio: ${web.item.width / web.item.height};` : undefined,
+  );
 
 
 
@@ -150,6 +172,11 @@
   const detailsHref = $derived(itemHref({ kind: "image", id }));
 
   async function step(dir: 1 | -1) {
+    if (web) {
+      if (dir === 1) web.onnext?.();
+      else web.onprev?.();
+      return;
+    }
     if (stepping || deleting) return;
     if (!canStep(grid, key, dir, { cross: true, kind: "image" })) return;
     stepping = true;
@@ -272,7 +299,7 @@
       return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-    if (!deleting && !zoomLocked && zoomKey(e, zoom)) {
+    if (!web && !deleting && !zoomLocked && zoomKey(e, zoom)) {
       e.stopPropagation();
       return;
     }
@@ -289,6 +316,8 @@
       e.preventDefault();
       e.stopPropagation();
       close();
+    } else if (web) {
+      return;
     } else if (/^[1-5]$/.test(e.key)) {
       e.preventDefault();
       e.stopPropagation();
@@ -347,6 +376,7 @@
     const target = e.target as HTMLElement;
     if (
       e.target === e.currentTarget ||
+      target.dataset.layerClose !== undefined ||
       target.classList.contains("mid") ||
       target.classList.contains("stage-wrap") ||
       target.classList.contains("stage")
@@ -389,6 +419,129 @@
   });
 </script>
 
+{#if shell}
+<div
+  class="ui-root fixed inset-0 z-[950] flex flex-col bg-black/80 text-white outline-none backdrop-blur-md"
+  role="dialog"
+  aria-modal="true"
+  aria-label={web ? "Post viewer" : "Image viewer"}
+  tabindex="-1"
+  onkeydown={onKey}
+  onclick={onLayerClick}
+  bind:this={layerEl}
+>
+  <Backdrop src={web ? (web.item.media_kind === "video" ? web.item.thumb_url : web.item.preview_url) : stageSrc} strength={backdrop} />
+  <div class="relative z-[1] flex items-center justify-center p-4">
+    <button type="button" class="absolute left-4 grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70" aria-label="Close" onclick={close} bind:this={closeEl}>
+      <Icon name="x" size={24} />
+    </button>
+    {#if !web}
+      <div class="flex items-center gap-2 text-sm tabular-nums">
+        {#if queue}<span>{queue}</span>{:else if grid.pages !== null}<span>{grid.page} / {grid.pages}</span>{:else}<span>Page {grid.page}</span>{/if}
+        {#if range}<span class="hidden text-white/60 min-[601px]:inline">{range}</span>{/if}
+      </div>
+    {/if}
+  </div>
+
+  <div class="relative z-[1] flex min-h-0 flex-1 flex-col min-[720px]:flex-row">
+    <div class="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden" data-layer-close>
+      <button type="button" class="absolute top-1/2 left-2 z-[2] grid size-11 min-h-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! opacity-70 hover:opacity-100 focus-visible:opacity-100 disabled:opacity-30 max-[719.98px]:opacity-80" aria-label={web ? "Previous" : "Previous image"} disabled={!canPrev} onclick={() => step(-1)}>
+        <Icon name="chevron-left" size={28} />
+      </button>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="relative flex size-full items-center justify-center transition-opacity {view.status === 'loading' && !web ? '[&_img]:blur-[6px]' : ''} {busy && !web ? 'opacity-60' : ''}"
+        data-layer-close
+        aria-busy={web ? false : busy}
+        onpointerdown={onSwipePointerDown}
+        onpointerup={onSwipePointerUp}
+        onpointercancel={onSwipePointerCancel}
+        onclickcapture={onSwipeClickGuard}
+        onerrorcapture={(e) => { if (!web && e.target instanceof HTMLImageElement && view.status === "ready") imageFailed = true; }}
+      >
+        {#if web}
+          {#if web.item.media_kind === "video"}
+            <video src={web.item.preview_url} controls loop muted playsinline preload="metadata" style={webMediaStyle} class="max-h-full max-w-full object-contain"></video>
+          {:else}
+            <img src={web.item.preview_url} alt={web.item.title ?? ""} style={webMediaStyle} class="max-h-full max-w-full object-contain" />
+          {/if}
+        {:else if view.status === "error" || imageFailed}
+          <div class="flex flex-col items-center gap-4 rounded-lg bg-destructive/15 p-4 text-center" role="alert">
+            <p class="m-0 text-destructive!">Could not load this image</p>
+            <div class="flex gap-4">
+              <button type="button" class="min-h-11 min-w-11 cursor-pointer rounded-md border-0 bg-white/15 px-4 text-white!" onclick={retry}>Retry</button>
+              <a class="grid min-h-11 min-w-11 place-items-center rounded-md bg-white/15 px-4 text-white! no-underline" href={detailsHref}>Open details</a>
+            </div>
+          </div>
+        {:else if view.status !== "gone" && stageSrc}
+          <ImageStage src={stageSrc} alt={name} preload={null} {zoom} disabled={zoomLocked} />
+        {/if}
+        {#if view.status === "loading" && !web}<span class="absolute size-8 animate-spin rounded-full border-[3px] border-white/30 border-t-white" aria-hidden="true"></span>{/if}
+      </div>
+      <button type="button" class="absolute top-1/2 right-2 z-[2] grid size-11 min-h-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! opacity-70 hover:opacity-100 focus-visible:opacity-100 disabled:opacity-30 max-[719.98px]:opacity-80" aria-label={web ? "Next" : "Next image"} disabled={!canNext} onclick={() => step(1)}>
+        <Icon name="chevron-right" size={28} />
+      </button>
+    </div>
+
+    {#if web}
+      <aside class="flex w-[360px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-border bg-card p-4 text-card-foreground max-[719.98px]:max-h-[45%] max-[719.98px]:w-full max-[719.98px]:border-t max-[719.98px]:border-l-0">
+        <div class="flex items-start gap-2">
+          <h2 class="m-0 min-w-0 flex-1 text-xl font-semibold [overflow-wrap:anywhere]">{webTitle}</h2>
+          {#if web.item.owned}
+            <span class="grid h-7 place-items-center text-muted-foreground" role="img" aria-label="Saved in your library" title="Saved in your library"><Icon name="library" size={18} /></span>
+          {/if}
+        </div>
+        {#if web.item.tags && web.item.tags.length}
+          <section class="flex flex-col gap-2">
+            <p class="m-0 text-[13px] font-semibold text-muted-foreground">Tags</p>
+            <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+              {#each web.item.tags as tag, i (i)}
+                <li class="relative">
+                  {#if web.onreject}
+                    <button type="button" class="relative min-h-9! cursor-pointer rounded-full border border-border bg-transparent px-3 text-[13px] text-foreground! after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] hover:border-border-strong" onclick={() => (openTagIdx = openTagIdx === i ? -1 : i)}>{tag.name}</button>
+                    {#if openTagIdx === i}
+                      <div class="mt-1 rounded-lg border border-input bg-popover p-1.5 shadow-[var(--shadow-float)]">
+                        <button type="button" class="flex h-11 w-full cursor-pointer items-center rounded-md border-0 bg-destructive/15 px-2.5 text-left text-destructive!" onclick={() => { web.onreject?.(tag.name); openTagIdx = -1; }}>Reject this tag</button>
+                      </div>
+                    {/if}
+                  {:else}
+                    <span class="inline-block rounded-full border border-border px-3 py-1.5 text-[13px]">{tag.name}</span>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+        {#if web.item.saveable !== false}
+          {#if web.saveState === "in_library"}
+            <a class="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-md bg-ok/15 px-4 font-semibold text-ok! no-underline" href={web.savedHref}><Icon name="check" size={18} />In library</a>
+          {:else if web.saveState === "queued"}
+            <button type="button" class="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-md border-0 bg-accent px-4 font-semibold text-primary! opacity-60" disabled><span class="inline-flex animate-spin motion-reduce:animate-none"><Icon name="loader" size={18} /></span>Queued</button>
+          {:else if web.saveState === "blocked"}
+            <button type="button" class="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-md border-0 bg-destructive/15 px-4 font-semibold text-destructive! opacity-80" disabled><Icon name="alert" size={18} />Blocked by a rule</button>
+          {:else}
+            <button type="button" class="mt-auto inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border-0 bg-primary px-4 font-semibold text-primary-foreground! hover:bg-primary/90" onclick={web.onsave}><Icon name="download" size={18} />Save</button>
+          {/if}
+        {/if}
+        <dl class="m-0 text-xs text-muted-foreground"><dt class="sr-only">Source</dt><dd class="m-0">Source: {web.item.source} · Post {web.item.post_id}</dd></dl>
+      </aside>
+    {/if}
+  </div>
+
+  {#if !web}
+    <div class="relative z-[1] grid grid-cols-[1fr_auto_1fr] items-center p-4 max-[719.98px]:grid-cols-[1fr_auto] max-[719.98px]:gap-y-2">
+      <div class="flex items-center justify-self-start max-[719.98px]:order-2"><RatingStars value={canRate ? (view.detail?.rating ?? null) : null} onrate={rate} /></div>
+      <div class="max-w-[460px] truncate text-center text-sm font-semibold max-[719.98px]:order-1 max-[719.98px]:col-span-2 max-[719.98px]:max-w-full">{name}</div>
+      <div class="flex items-center justify-end gap-2 max-[719.98px]:order-3">
+        <button type="button" class="grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70 aria-pressed:bg-white/20 disabled:opacity-40" aria-label="Zoom" aria-pressed={zoom.active} disabled={zoomLocked} onclick={toggleZoom}><Icon name={zoom.active ? "zoom-out" : "zoom-in"} size={22} /></button>
+        {#if canFullscreen}<button type="button" class="grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70 aria-pressed:bg-white/20" aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-pressed={fullscreen} onclick={toggleFullscreen}><Icon name={fullscreen ? "minimize" : "maximize"} size={22} /></button>{/if}
+        <a class="grid size-11 place-items-center rounded-full bg-black/50 text-white! no-underline hover:bg-black/70 {canRate ? '' : 'pointer-events-none opacity-40'}" href={detailsHref} aria-label="Details" aria-disabled={!canRate} tabindex={canRate ? undefined : -1} onclick={(e) => { if (!canRate) e.preventDefault(); }}><Icon name="info" size={22} /></a>
+        <button type="button" class="grid size-11 min-h-11 cursor-pointer place-items-center rounded-full border-0 bg-black/50 p-0 text-white! hover:bg-black/70 hover:text-destructive! disabled:opacity-40" aria-label="Delete" disabled={!canRate || deleting} onclick={onDelete}><Icon name="trash" size={22} /></button>
+      </div>
+    </div>
+  {/if}
+</div>
+{:else}
 <div
   class="layer"
   role="dialog"
@@ -471,6 +624,7 @@
     <!-- bar-right: action group (zoom, fullscreen, details, trash); room for a favourite heart between zoom and details -->
   </div>
 </div>
+{/if}
 
 <style>
   .layer {
