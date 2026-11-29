@@ -33,7 +33,6 @@
   // Flag on (D-54): the ui/Dialog primitive (scrim, focus trap, aria-modal). The capture-phase
   // Escape handler below is the only one that fires: it keeps the Dialog and the reader key handler out.
   const shell = shellEnabled();
-  // svelte-ignore state_referenced_locally
   let open = $state(true);
   $effect(() => {
     if (!open) onclose();
