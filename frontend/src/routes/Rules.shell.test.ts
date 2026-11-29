@@ -21,10 +21,9 @@ const BODY = {
   mapping: [{ pattern: "cat", to: "stash_tag" }],
 };
 
-describe("Rules with VITE_UI_SHELL on", () => {
+describe("Rules", () => {
   beforeEach(() => {
-    vi.stubEnv("VITE_UI_SHELL", "1");
-    hoisted.api = { getRules: vi.fn().mockResolvedValue(BODY), putRules: vi.fn(), testRules: vi.fn() };
+      hoisted.api = { getRules: vi.fn().mockResolvedValue(BODY), putRules: vi.fn(), testRules: vi.fn() };
   });
 
   afterEach(() => {

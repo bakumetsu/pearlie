@@ -7,7 +7,6 @@ import { onePageGrid } from "./onePageGrid";
 import type { Api, WebItem } from "../api/client";
 
 beforeEach(() => {
-  vi.stubEnv("VITE_UI_SHELL", "1");
 });
 afterEach(() => {
   cleanup();

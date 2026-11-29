@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { createRawSnippet } from "svelte";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/svelte";
 import AppShell from "./AppShell.svelte";
-import { isActive, hidesBars, isDeep, titleFor, shellEnabled, setSeeAllTitle, setItemTitle, TABS } from "./nav";
+import { isActive, hidesBars, isDeep, titleFor, setSeeAllTitle, setItemTitle, TABS } from "./nav";
 import { undoToast } from "$lib/ui/undoToast";
 import { toasts } from "$lib/stores/toasts.svelte";
 import { sfw } from "$lib/stores/sfw.svelte";
@@ -31,12 +31,6 @@ describe("nav helpers", () => {
     expect(isDeep("item")).toBe(true);
     expect(isDeep("queue")).toBe(false);
     expect(titleFor("queue")).toBe("Queue");
-  });
-  it("flag is off unless set to 1 or true", () => {
-    expect(shellEnabled(undefined)).toBe(false);
-    expect(shellEnabled("0")).toBe(false);
-    expect(shellEnabled("1")).toBe(true);
-    expect(shellEnabled("true")).toBe(true);
   });
 });
 

@@ -6,7 +6,7 @@
   import ToastRegion from "./ToastRegion.svelte";
   import { hidesBars } from "./nav";
 
-  // Flag-on wrapper (VITE_UI_SHELL). Today's screens stay outside .ui-root (only the bars and toast region carry it); no rail, so --rail-w is 0 here.
+  // Today's screens stay outside .ui-root (only the bars and toast region carry it); no rail, so --rail-w is 0 here.
   let {
     current,
     queueBadge,

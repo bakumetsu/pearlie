@@ -3,10 +3,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup } from "@testing-library/svelte";
 import App from "../App.svelte";
 
-describe("Search with VITE_UI_SHELL on", () => {
+describe("Search", () => {
   beforeEach(() => {
-    vi.stubEnv("VITE_UI_SHELL", "1");
-    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} unobserve() {} });
+      vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} unobserve() {} });
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
     window.scrollTo = vi.fn();
     history.replaceState({}, "", "/");

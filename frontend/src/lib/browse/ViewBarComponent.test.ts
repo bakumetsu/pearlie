@@ -24,10 +24,6 @@ function phoneWidth() {
   window.dispatchEvent(new Event("resize"));
 }
 
-async function openView() {
-  await fireEvent.click(screen.getByRole("button", { name: "View" }));
-}
-
 afterEach(() => {
   cleanup();
   window.innerWidth = 1024;

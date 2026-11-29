@@ -12,10 +12,9 @@ function entry(token: string, days: number) {
   };
 }
 
-describe("Trash with VITE_UI_SHELL on", () => {
+describe("Trash", () => {
   beforeEach(() => {
-    vi.stubEnv("VITE_UI_SHELL", "1");
-    history.replaceState({}, "", "/trash");
+      history.replaceState({}, "", "/trash");
     globalThis.fetch = vi.fn().mockImplementation(() =>
       Promise.resolve(
         new Response(JSON.stringify({ retention_days: 7, items: [entry("a", 5), entry("b", 2)] }), {
