@@ -57,7 +57,7 @@
     <div class="backdrop" style:background-image={bg} style:opacity={0.35 * backdropStrength} aria-hidden="true"></div>
   {/if}
   <header class="bar">
-    <button class="ib" type="button" aria-label="Back" onclick={onback}><Icon name="arrow-left" size={20} /></button>
+    <button class="ib back" type="button" aria-label="Back" onclick={onback}><Icon name="arrow-left" size={20} /></button>
     {#if bar}<div class="barx">{@render bar()}</div>{/if}
   </header>
 
@@ -147,6 +147,8 @@
   .bp.d52 .menu :global(.mi) { color: var(--popover-foreground); border-radius: 8px; }
   .bp.d52 .menu :global(.mi:hover) { background: var(--muted); }
   .bp.d52 .menu :global(.mi:focus-visible) { outline-color: var(--ring); }
+  /* Flag on: the phone top bar has Back, so hide the in-page one. */
+  @media (max-width: 719.98px) { .bp.d52 :global(.back) { display: none; } }
   @media (min-width: 900px) {
     .cols { grid-template-columns: 1fr 260px; align-items: start; }
     .lc { width: 200px; }
