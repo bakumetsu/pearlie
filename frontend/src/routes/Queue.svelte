@@ -86,7 +86,7 @@
 
         {#if jobs.groups.done.length > 0}
           <section>
-            <h2 class="flex min-h-11 items-center gap-2 text-base font-semibold">
+            <h2 class="pb-2 flex min-h-11 items-center gap-2 text-base font-semibold">
               Done <span class="text-sm font-normal text-muted-foreground">{jobs.groups.done.length}</span>
               <Button variant="outline" class="ml-auto text-[13px]" onclick={() => jobs.clearFinished()}>
                 <Icon name="trash" size={14} /> Clear finished

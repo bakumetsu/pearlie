@@ -302,6 +302,11 @@ export function createStub() {
           return send(200, { key: "pdk_stub_not_a_secret", id: key.id, expires_at: key.expires_at });
         }
       }
+      // Jobs (T-466): one running, one failed, two done, for the Queue groups.
+      if (url.pathname === "/api/jobs" && req.method === "GET") {
+        const job = (n, state) => ({ id: `job-${n}`, source: "danbooru", post_id: String(n), title: `Job ${n}`, thumb_url: "/api/stub/thumb/" + n, target: "stash", state, progress: state === "done" ? 1 : 0.4, eta_s: null, pages_done: null, pages_total: null, error: state === "failed" ? "boom" : null, error_code: null, library_ref: null, created_at: new Date(Date.now() - n * 6e4).toISOString(), finished_at: state === "done" ? new Date(Date.now() - n * 3e4).toISOString() : null });
+        return send(200, { items: [job(1, "running"), job(2, "failed"), job(3, "done"), job(4, "done")] });
+      }
       // Rules (T-450): filled by default, STUB_RULES=empty for empty lists.
       if (url.pathname === "/api/rules" && req.method === "GET") return send(200, rulesBody());
       if (url.pathname === "/api/rules" && req.method === "PUT") {
