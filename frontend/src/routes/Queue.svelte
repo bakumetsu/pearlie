@@ -45,7 +45,7 @@
   });
 </script>
 
-  <div class="ui-root @container min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+  <div class="@container min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
     <div class="mx-auto flex w-full max-w-[960px] min-w-0 flex-col gap-4 px-4 py-4 lg:py-6">
       <h1 tabindex="-1" bind:this={h1} class="text-xl font-semibold outline-none max-lg:sr-only">Queue</h1>
 

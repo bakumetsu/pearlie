@@ -6,7 +6,7 @@
   import ToastRegion from "./ToastRegion.svelte";
   import { hidesBars } from "./nav";
 
-  // Today's screens stay outside .ui-root (only the bars and toast region carry it).
+  // Today's screens stay outside .(only the bars and toast region carry it).
   let {
     current,
     queueBadge,

@@ -12,7 +12,7 @@ export interface Theme {
 
 export const DEFAULT_THEME_ID = "dark";
 
-// One more theme = one entry here + one `:root[data-theme="id"] .ui-root` block in app.css.
+// One more theme = one entry here + one `:root[data-theme="id"]` block in app.css.
 export const THEMES: readonly Theme[] = [
   { id: "dark", label: "Dark", mode: "dark", shipped: true, vars: { background: "#0b0b0d", foreground: "#ededf0", primary: "#9d9bff" } },
   { id: "light", label: "Light", mode: "light", shipped: false, vars: { background: "#fafafb", foreground: "#16161a", primary: "#5b58e6" } },

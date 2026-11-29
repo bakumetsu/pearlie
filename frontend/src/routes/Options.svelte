@@ -346,7 +346,7 @@
   {/if}
 {/snippet}
 
-  <div class="ui-root opts-shell min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
+  <div class="opts-shell min-h-[calc(100dvh-6.5rem)] bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
     <div class="mx-auto w-full max-w-[1200px] min-w-0 px-4 py-4 lg:py-6">
       {#if isPhone && !match.params.section}
         <h1 class="sr-only">Options</h1>

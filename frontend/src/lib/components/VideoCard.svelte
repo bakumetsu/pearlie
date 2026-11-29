@@ -183,7 +183,7 @@
 </script>
 
 <div
-  class="media ui-root d53"
+  class="media d53"
   class:landscape
   class:list={variant === "list"}
 
@@ -236,12 +236,12 @@
 
   {#if variant === "list"}
     <div class="info">
-      <div class="title ui-root d53">{item.title}</div>
-      {#if meta}<div class="meta ui-root d53">{meta}</div>{/if}
+      <div class="title d53">{item.title}</div>
+      {#if meta}<div class="meta d53">{meta}</div>{/if}
     </div>
   {:else}
-    <div class="title ui-root d53">{item.title}</div>
-    {#if sub}<div class="sub ui-root d53">{sub}</div>{/if}
+    <div class="title d53">{item.title}</div>
+    {#if sub}<div class="sub d53">{sub}</div>{/if}
   {/if}
 
 <style>

@@ -24,8 +24,8 @@ describe("Search", () => {
 
   it("renders the Discover header with the same controls and 44 px targets", async () => {
     render(App);
-    await vi.waitFor(() => expect(document.querySelector(".ui-root button[aria-label^=\"Filters\"]")).not.toBeNull());
-    expect(document.querySelector('.ui-root button[aria-label="Search"]')).not.toBeNull();
+    await vi.waitFor(() => expect(document.querySelector("button[aria-label^=\"Filters\"]")).not.toBeNull());
+    expect(document.querySelector('button[aria-label="Search"]')).not.toBeNull();
     expect(document.querySelector('button[aria-label^="Filters"]')!.className).toContain("size-11");
   });
 });

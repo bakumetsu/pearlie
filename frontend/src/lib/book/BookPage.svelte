@@ -49,7 +49,7 @@
   onkeydown={(e) => { if (e.key === "Escape" && menuOpen) menuOpen = false; }}
 />
 
-<div class="bp ui-root d52">
+<div class="bp d52">
   {#if bg && backdropStrength > 0}
     <div class="backdrop" style:background-image={bg} style:opacity={0.35 * backdropStrength} aria-hidden="true"></div>
   {/if}

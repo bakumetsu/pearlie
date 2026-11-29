@@ -349,7 +349,7 @@
 	});
 </script>
 
-<div class="reader ui-root d54" role="application" aria-label="Reader">
+<div class="reader d54" role="application" aria-label="Reader">
 	
 		<div class="d54-sfw"><SfwEye /></div>
 	

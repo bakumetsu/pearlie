@@ -1,10 +1,7 @@
 /*
- * New UI base (D-07 / B0): Tailwind v4, shadcn-svelte token names, Ink Top values.
- * Preflight stays OFF while old screens exist (it would reset them). New parts sit
- * under a `.ui-root` wrapper that gets the same reset rules (see the base layer).
- * The new tokens live under `.ui-root` because shadcn names (--accent, --muted)
- * clash with the old tokens in tokens.css. Old screens see no change.
- * Drop `.ui-root` and import "tailwindcss/preflight.css" when the last old screen moves.
+ * UI base (D-07): Tailwind v4, shadcn-svelte token names, Ink Top values, a global reset (the base layer).
+ * The reset is the old scoped preflight made global, not Tailwind's own preflight: Tailwind's draws
+ * default borders in currentcolor and would change screens (T-454).
  */
 @layer theme, base, components, utilities;
 
@@ -50,9 +47,15 @@
   --tk-r-md: 10px;
   --tk-r-lg: 12px;
 }
-
 /* Inside .lib-compat (SectionRow, SeeAll) the Library values apply, also under Search. */
+/*
+ * .lib-compat (SectionRow, SelectBar, SeeAll grid, SeeAllSearch) keeps the T-445 meaning of --accent and --muted
+ * (Tailwind bg-accent / text-muted inside it paint primary / muted-foreground, as on dev f755cf7).
+ */
 .lib-compat {
+  --accent: var(--primary);
+  --muted: var(--muted-foreground);
+  --lc-accent-bg: oklch(0.283 0.068 282.3);
   --tk-surface: initial;
   --tk-line: initial;
   --tk-line-strong: initial;
@@ -67,7 +70,7 @@
 }
 
 /* Dark: the Ink Top default. */
-.ui-root {
+:root {
   --background: oklch(0.151 0.004 285.9);
   --foreground: oklch(0.947 0.004 286.3);
   --card: oklch(0.193 0.008 285.6);
@@ -95,8 +98,12 @@
   --dur-sheet: 200ms;
 }
 
+:root[data-theme="light"] .lib-compat {
+  --lc-accent-bg: oklch(0.939 0.031 287.8);
+}
+
 /* Light: same direction. One more theme = one more block like this one. */
-:root[data-theme="light"] .ui-root {
+:root[data-theme="light"] {
   --background: oklch(0.985 0.001 0);
   --foreground: oklch(0.202 0.008 285.7);
   --card: oklch(1 0 0);
@@ -151,51 +158,50 @@
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Scoped preflight: the reset shadcn-svelte assumes, only inside `.ui-root`. */
+/* The reset shadcn-svelte assumes. */
 @layer base {
-  :where(.ui-root),
-  :where(.ui-root) *,
-  :where(.ui-root) ::before,
-  :where(.ui-root) ::after {
+  *,
+  ::before,
+  ::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
     border: 0 solid var(--border);
   }
 
-  :where(.ui-root) {
+  body {
     background: var(--background);
     color: var(--foreground);
     font: 14px/1.5 var(--font-sans);
     -webkit-text-size-adjust: 100%;
   }
 
-  :where(.ui-root) :is(h1, h2, h3, h4, h5, h6) {
+  :is(h1, h2, h3, h4, h5, h6) {
     font-size: inherit;
     font-weight: inherit;
     line-height: 1.25;
   }
 
-  :where(.ui-root) a {
+  a {
     color: inherit;
     text-decoration: inherit;
   }
 
-  :where(.ui-root) :is(ol, ul, menu) {
+  :is(ol, ul, menu) {
     list-style: none;
   }
 
-  :where(.ui-root) :is(img, svg, video, canvas, audio, iframe, embed, object) {
+  :is(img, svg, video, canvas, audio, iframe, embed, object) {
     display: block;
     vertical-align: middle;
   }
 
-  :where(.ui-root) :is(img, video) {
+  :is(img, video) {
     max-width: 100%;
     height: auto;
   }
 
-  :where(.ui-root) :is(button, input, select, optgroup, textarea) {
+  :is(button, input, select, optgroup, textarea) {
     font: inherit;
     letter-spacing: inherit;
     color: inherit;
@@ -204,33 +210,98 @@
     opacity: 1;
   }
 
-  :where(.ui-root) :is(button, [role="button"]) {
+  :is(button, [role="button"]) {
     cursor: pointer;
   }
 
-  :where(.ui-root) :disabled {
+  :disabled {
     cursor: default;
   }
 
-  :where(.ui-root) :focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-
-  :where(.ui-root) table {
+  table {
     border-collapse: collapse;
     border-color: inherit;
     text-indent: 0;
   }
 
-  :where(.ui-root) [hidden]:where(:not([hidden="until-found"])) {
+  [hidden]:where(:not([hidden="until-found"])) {
     display: none !important;
   }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    :where(.ui-root) * {
-      transition-duration: 0.01ms !important;
-      animation-duration: 0.01ms !important;
-    }
+/*
+ * Unlayered rules from the old tokens.css. They beat the layered utilities on purpose: they keep
+ * every button at 44 px and keep button colour and font inherited. T-455 removes the `!` utilities
+ * that work around them; then these can move into the base layer.
+ */
+:root {
+  --danger-bg: #4A2A2A;
+  --danger-fg: #FFD2D2;
+  --danger-hot: #FF6B6B;
+  --ok-bg: #1F3D2B;
+  --ok-fg: #BFF0D0;
+  --progress: #F0A050;
+  --gutter: clamp(16px, 2.2vw, 48px);
+  --measure: 75ch;
+  --player-bottom-offset: 0px;
+  --font: "Inter Variable", system-ui, sans-serif;
+  --sfw-inset: 60px;
+  --sfw-clear: 60px;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skeleton {
+  background: var(--card);
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+html[data-sfw="on"] img,
+html[data-sfw="on"] video {
+  transition: filter 150ms ease-out;
+}
+
+html[data-sfw="on"] img:not([data-sfw-shown]),
+html[data-sfw="on"] video:not([data-sfw-shown]) {
+  filter: blur(24px) saturate(0.6);
+  clip-path: inset(0);
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
   }
 }

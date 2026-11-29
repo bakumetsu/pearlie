@@ -25,7 +25,7 @@
 
 {#if zoom.active}
   <div
-    class="ui-root absolute right-3 bottom-3 z-[2] flex rounded-full bg-black/55 text-white outline outline-1 outline-white/20"
+    class="absolute right-3 bottom-3 z-[2] flex rounded-full bg-black/55 text-white outline outline-1 outline-white/20"
     data-zoombar
     bind:this={bar}
   >

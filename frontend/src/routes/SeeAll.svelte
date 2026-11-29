@@ -594,7 +594,7 @@
 
 <svelte:window onkeydown={onKey} onscroll={onScrollBar} />
 
-<div class="ui-root min-w-0 bg-background px-[var(--gutter)] text-foreground" inert={openId !== null}>
+<div class="min-w-0 bg-background px-[var(--gutter)] text-foreground" inert={openId !== null}>
   <h1 class="sr-only" tabindex="-1" bind:this={h1}>{title}</h1>
 
   

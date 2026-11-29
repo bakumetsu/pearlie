@@ -56,7 +56,7 @@
     cursor: pointer;
   }
   .icon-btn:hover:not(:disabled) {
-    background: var(--accent);
+    background: var(--lc-accent-bg);
   }
   .icon-btn:disabled {
     opacity: 0.4;

@@ -273,7 +273,7 @@
 {:else if oneshot}
   <div class="bookpage" aria-busy="true"></div>
 {:else}
-<div class="ui-root grid h-[calc(100dvh-6.5rem)] grid-rows-[auto_1fr] bg-background text-foreground lg:h-[calc(100dvh-3rem)]">
+<div class="grid h-[calc(100dvh-6.5rem)] grid-rows-[auto_1fr] bg-background text-foreground lg:h-[calc(100dvh-3rem)]">
   <header class="flex items-center gap-1 border-b border-border bg-background px-2">
     <IconButton class="hidden lg:inline-flex" icon="arrow-left" label="Back" onclick={back} />
     <span class="flex-1"></span>

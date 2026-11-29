@@ -28,7 +28,7 @@ describe("Queue", () => {
 
   it("renders the D-07 rows with the same controls and labels", async () => {
     render(App);
-    await vi.waitFor(() => expect(document.querySelectorAll(".ui-root li").length).toBe(3));
+    await vi.waitFor(() => expect(document.querySelectorAll("main li").length).toBe(3));
     expect(document.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow")).toBe("40");
     expect(document.querySelector('button[aria-label="Retry"]')).not.toBeNull();
     expect(document.querySelector('button[aria-label="Cancel"], button[aria-label="Remove"]')).not.toBeNull();

@@ -37,7 +37,7 @@
   const src = (n: number) => ({ src: pageSrc(thumbTpl, n), prio: n <= 6 ? ("focus" as const) : ("prefetch" as const) });
 </script>
 
-<ul class="grid ui-root d53" use:track style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}>
+<ul class="grid d53" use:track style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}>
   {#each pages as n (n)}
     <li>
       {#if hrefFor}
