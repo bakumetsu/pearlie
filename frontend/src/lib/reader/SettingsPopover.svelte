@@ -2,6 +2,10 @@
   import { trapFocus } from "./focus";
   import type { Mode, Fit, Dir } from "./pages";
   import Icon, { type IconName } from "../components/Icon.svelte";
+  import { shellEnabled } from "../shell/nav";
+
+  // Flag on (D-54): v13 menu surface and chip groups; pressed state comes from aria-pressed.
+  const shell = shellEnabled();
 
   let {
     mode,
@@ -44,12 +48,12 @@
   ];
 </script>
 
-<div role="dialog" aria-label="View" tabindex="-1" class="popover" use:trapFocus onkeydown={handleKey}>
-  <h4>View</h4>
+<div role="dialog" aria-label="View" tabindex="-1" class={shell ? "d54-popover" : "popover"} use:trapFocus onkeydown={handleKey}>
+  <h4 class={shell ? "d54-title" : undefined}>View</h4>
 
-  <div class="row">
-    <span>Mode</span>
-    <div class="grp">
+  <div class={shell ? "d54-row" : "row"}>
+    <span class={shell ? "d54-lbl" : undefined}>Mode</span>
+    <div class={shell ? "d54-grp" : "grp"}>
       {#each modeOptions as opt (opt.value)}
         <button
           class:on={mode === opt.value}
@@ -64,9 +68,9 @@
     </div>
   </div>
 
-  <div class="row">
-    <span>Fit</span>
-    <div class="grp">
+  <div class={shell ? "d54-row" : "row"}>
+    <span class={shell ? "d54-lbl" : undefined}>Fit</span>
+    <div class={shell ? "d54-grp" : "grp"}>
       {#each fitOptions as opt (opt.value)}
         <button
           class:on={fit === opt.value}
@@ -81,9 +85,9 @@
     </div>
   </div>
 
-  <div class="row">
-    <span>Direction</span>
-    <div class="grp">
+  <div class={shell ? "d54-row" : "row"}>
+    <span class={shell ? "d54-lbl" : undefined}>Direction</span>
+    <div class={shell ? "d54-grp" : "grp"}>
       {#each dirOptions as opt (opt.value)}
         <button
           class:on={dir === opt.value}
@@ -175,6 +179,83 @@
 
   :focus-visible {
     outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .d54-popover {
+    position: absolute;
+    right: calc(72px + env(safe-area-inset-right, 0px));
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    background: color-mix(in oklab, var(--card) 92%, transparent);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(8px);
+    border-radius: 10px;
+    box-shadow: var(--shadow-float);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(280px, calc(100vw - 84px));
+    box-sizing: border-box;
+    color: var(--foreground);
+    font-size: 13px;
+  }
+
+  .d54-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+
+  .d54-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .d54-lbl {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  .d54-grp {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .d54-grp button {
+    font: inherit;
+    color: var(--foreground);
+    min-height: 44px;
+    min-width: 44px;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .d54-grp button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .d54-grp button:hover:not([aria-pressed="true"]) {
+    background: var(--border);
+  }
+
+  .d54-grp button:focus-visible {
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 </style>
