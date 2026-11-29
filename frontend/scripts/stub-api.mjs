@@ -253,6 +253,11 @@ export function createStub() {
       }
       if (url.pathname === "/api/search") {
         const id = (url.searchParams.get("sources") ?? "danbooru").split(",")[0];
+        if (id === "stash_images") {
+          // T-453 (b): a local image row in Search, for the layer-in-URL check.
+          const items = Array.from({ length: 12 }, (_, i) => libItem("image", "#4f8cff", i + 1));
+          return send(200, { query: url.searchParams.get("q") ?? "", sections: [{ id, title: "Images", total: 12, pages: 1, page_size: 12, items }] });
+        }
         const color = (RAIL.find(([r]) => r === id) ?? RAIL[0])[2];
         const items = Array.from({ length: 24 }, (_, i) => webItem(id, color, i + 1));
         return send(200, { query: url.searchParams.get("q") ?? "", sections: [{ id, title: id, total: 240, pages: 10, page_size: 24, items }] });
