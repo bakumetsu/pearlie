@@ -217,6 +217,10 @@
     ></video>
   {/if}
 
+  <span class="play-badge" class:above-res={variant !== "list" && item.height != null} aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M5 3v18l14-9z" /></svg>
+  </span>
+
   {#if variant !== "list" && item.height != null}
     <span class="res d53">{item.height >= 2160 ? "4K" : `${item.height}p`}</span>
   {/if}
@@ -295,6 +299,24 @@
     font-size: 13px;
     font-weight: 600;
     border-radius: var(--tk-r-md, 8px);
+  }
+  /* Video marker: not a control, above the blur overlay so it stays visible. */
+  .play-badge {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    pointer-events: none;
+  }
+  .play-badge.above-res {
+    bottom: 32px;
   }
   .duration,
   .res {

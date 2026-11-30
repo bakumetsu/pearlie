@@ -29,3 +29,25 @@ describe("Tile badgeIcon", () => {
     expect(container.querySelector(".site-badge")?.textContent).toBe("D");
   });
 });
+
+describe("Tile play badge", () => {
+  const web = (kind: "image" | "video") => ({
+    source: "danbooru", post_id: "1", thumb_url: "/t.jpg", preview_url: "/p.jpg", media_kind: kind,
+    width: 800, height: 400, tags: [], target: "stash", saved: false,
+  }) as unknown as WebItem;
+
+  it("shows the badge on a web video only", () => {
+    const v = render(Tile, { item: web("video"), href: "/x" });
+    expect(v.container.querySelector(".play-badge")).not.toBeNull();
+    cleanup();
+    const i = render(Tile, { item: web("image"), href: "/x" });
+    expect(i.container.querySelector(".play-badge")).toBeNull();
+  });
+
+  it("shows the badge on a library video, also when blurred", () => {
+    const lib = { kind: "video", id: "v1", title: "V", thumb_url: "/t.jpg", height: 1080, blur: { tag: "x" } };
+    const { container } = render(Tile, { item: lib as never, href: "/v" });
+    expect(container.querySelector(".play-badge")).not.toBeNull();
+    expect(container.querySelector(".warn-overlay")).not.toBeNull();
+  });
+});
