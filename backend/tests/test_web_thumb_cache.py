@@ -432,3 +432,18 @@ def test_oversize_beyond_shrink_cap_or_undecodable_is_still_502(tmp_path, monkey
 
 def test_shrink_refuses_garbage():
     assert mw._shrink(bytes([0xFF, 0xD8, 0xFF]) + b"0" * 100) is None
+
+
+def test_shrink_uses_jpeg_draft_and_gives_a_small_thumb(monkeypatch):
+    img = Image.frombytes("RGB", (3000, 2000), os.urandom(3000 * 2000 * 3))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=90)
+    drafts = []
+    real = Image.Image.draft
+    monkeypatch.setattr(
+        Image.Image, "draft", lambda self, mode, size: drafts.append(size) or real(self, mode, size)
+    )
+    thumb = mw._shrink(out.getvalue())
+    assert thumb is not None and drafts[0] == (mw.SHRINK_SIDE, mw.SHRINK_SIDE)
+    with Image.open(io.BytesIO(thumb)) as small:
+        assert max(small.size) <= mw.SHRINK_SIDE

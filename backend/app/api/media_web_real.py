@@ -46,7 +46,7 @@ ANIMATED_EXTS = (".gif",)  # an original this type is never a tile size
 TOO_LARGE = "The thumbnail is too large"
 SHRINK_MAX_BYTES = 25 * 1024 * 1024  # an oversize image is read up to this, then shrunk
 SHRINK_SIDE = 850  # the tile sample size
-SHRINK_MAX_PIXELS = 100_000_000
+SHRINK_MAX_PIXELS = 50_000_000
 # Preview and full images run through the per-site image slots (setting: images at a time).
 STREAM_TIMEOUT = 30.0
 IMAGE_TIME_LIMIT = 300.0
@@ -559,6 +559,7 @@ def _shrink(data: bytes) -> bytes | None:
         with Image.open(io.BytesIO(data)) as img:
             if img.width * img.height > SHRINK_MAX_PIXELS:
                 return None
+            img.draft("RGB", (SHRINK_SIDE, SHRINK_SIDE))  # JPEG decodes at reduced scale
             img = ImageOps.exif_transpose(img)
             img.thumbnail((SHRINK_SIDE, SHRINK_SIDE))
             if img.mode in ("RGBA", "LA", "P"):
