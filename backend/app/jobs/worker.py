@@ -54,6 +54,7 @@ class JobWorker:
         self._cond = threading.Condition()
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
+        self._stuck: dict[str, tuple[str, str]] = {}
         stump = next(
             (
                 cast("StumpTarget", t)
@@ -140,6 +141,8 @@ class JobWorker:
             return min(1.0, max(0.05, min(waits)))
 
     def run_once(self) -> bool:
+        if self._stuck:
+            self._sweep_stuck()
         claimed = self._claim()
         if claimed is None:
             return False
@@ -238,10 +241,27 @@ class JobWorker:
                 if attempt < self._FINISH_TRIES:
                     time.sleep(0.2 * attempt)
         logger.error(
-            "job=%s left running: finish failed %d times; the next start requeues it (recover)",
+            "job=%s still running: finish failed %d times; the sweep retries it",
             job_id,
             self._FINISH_TRIES,
         )
+        with self._lock:
+            self._stuck[job_id] = (error, error_code)
+
+    def _sweep_stuck(self) -> None:
+        """Retry the failed write for jobs whose finish write kept failing, so a running
+        row cannot block its post until the next restart."""
+        with self._lock:
+            pending = list(self._stuck.items())
+        for job_id, (error, error_code) in pending:
+            try:
+                self._store.fail_running(job_id, error, error_code)
+            except Exception as e:
+                logger.warning("job=%s sweep write failed: %s", job_id, type(e).__name__)
+                continue
+            with self._lock:
+                self._stuck.pop(job_id, None)
+            logger.info("job=%s sweep moved the stuck job to failed", job_id)
 
     def _run_job(self, job_id: str, source_id: str) -> None:
         try:
