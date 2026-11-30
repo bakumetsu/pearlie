@@ -215,9 +215,9 @@
       {:else if ticked.length === 1}
         {@render siteIcon(ticked[0].id, ticked[0].label)}
       {:else}
-        <span class="inline-flex" data-stack="1" aria-hidden="true">
-          {#each ticked.slice(0, 3) as s, i (s.id)}
-            <span class={"rounded-md ring-2 ring-card " + (i > 0 ? "-ml-2" : "")}>{@render siteIcon(s.id, s.label)}</span>
+        <span class="inline-flex gap-0.5" data-stack="1" aria-hidden="true">
+          {#each ticked.slice(0, 3) as s (s.id)}
+            <span class="rounded-md">{@render siteIcon(s.id, s.label)}</span>
           {/each}
         </span>
       {/if}
