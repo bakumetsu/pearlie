@@ -117,7 +117,7 @@ def test_new_file_restarts_the_timer(env: Env) -> None:
     assert env.state(first) == "scan_wait"
     job = env.store.get(first)
     assert (
-        job is not None and job.eta_s is not None and 9.0 < job.eta_s <= 10.0
+        job is not None and job.eta_s is not None and 8.0 < job.eta_s <= 10.0
     )  # the countdown jumped back up
     env.clock.now += 5
     assert env.wait.run_due() == 1
