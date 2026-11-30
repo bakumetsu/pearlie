@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import tarfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -25,6 +27,57 @@ def _resolve_release_dir(root: Path) -> Path | None:
             resolved = root / resolved
         return resolved
     return None
+
+
+def tarball_tree_sha(tarball: Path) -> str:
+    """git tree sha of a git-archive style tarball (own implementation, not the script's)."""
+    import hashlib
+
+    def oid(kind: bytes, data: bytes) -> bytes:
+        return hashlib.sha1(kind + b" " + str(len(data)).encode() + b"\0" + data).digest()
+
+    def build(node: dict) -> bytes:
+        items = []
+        for name, v in node.items():
+            if isinstance(v, dict):
+                items.append((name + "/", b"40000", build(v)))
+            else:
+                items.append((name, v[0], v[1]))
+        items.sort(key=lambda i: i[0].encode())
+        return oid(b"tree", b"".join(m + b" " + n.rstrip("/").encode() + b"\0" + h for n, m, h in items))
+
+    root: dict = {}
+    with tarfile.open(str(tarball), "r:gz") as tf:
+        for m in tf:
+            parts = [p for p in m.name.split("/") if p]
+            if len(parts) < 2 or not m.isreg():
+                continue
+            node = root
+            for part in parts[1:-1]:
+                node = node.setdefault(part, {})
+            data = tf.extractfile(m).read()  # type: ignore[union-attr]
+            node[parts[-1]] = (b"100755" if m.mode & 0o111 else b"100644", oid(b"blob", data))
+    return build(root).hex()
+
+
+def _with_tree(fixtures: Path, path: str, data: bytes) -> bytes:
+    """Add commit.tree.sha to a /gh/commits/<ref> fixture that lacks it."""
+    m = re.fullmatch(r"/gh/commits/([^/]+)", path)
+    if m is None:
+        return data
+    try:
+        doc = json.loads(data)
+    except ValueError:
+        return data
+    if not isinstance(doc, dict) or "tree" in (doc.get("commit") or {}):
+        return data
+    ref, sha = m.group(1), str(doc.get("sha", ""))
+    for cand in (fixtures / "dl" / "tar.gz" / "refs" / "tags" / ref, fixtures / "dl" / "tar.gz" / sha):
+        if cand.is_file():
+            commit = doc.setdefault("commit", {})
+            commit["tree"] = {"sha": tarball_tree_sha(cand)}
+            return json.dumps(doc).encode()
+    return data
 
 
 def _build_handler(
@@ -89,7 +142,7 @@ def _build_handler(
             if not target.is_file():
                 self._not_found()
                 return
-            data = target.read_bytes()
+            data = _with_tree(fixtures, path, target.read_bytes())
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Length", str(len(data)))

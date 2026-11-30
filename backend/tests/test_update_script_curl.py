@@ -25,11 +25,54 @@ def test_github_curl_calls_restrict_protocol() -> None:
 def test_protocol_default_is_https_only() -> None:
     text = SCRIPT.read_text(encoding="utf-8")
     assert 'CURL_PROTO="=https"' in text
-    # a non-GitHub base (the local test server) is the only way to allow plain http
+    # only a loopback base (the local test server) in check_source_base allows plain http
     m = re.search(
-        r'if \[\[ -n "\$\{PEARLIE_UPDATE_API_BASE:-\}.*\n\s*CURL_PROTO="=http,https"', text
+        r"^check_source_base\(\) \{\n.*?http://127\.0\.0\.1:\*\|http://localhost:\*\)"
+        r' CURL_PROTO="=http,https"',
+        text,
+        re.S | re.M,
     )
     assert m
+
+
+def _run_check_base(value: str) -> subprocess.CompletedProcess[str]:
+    """Run check_source_base from the script for one value; echo the protocol after."""
+    text = SCRIPT.read_text(encoding="utf-8")
+    m = re.search(r"^check_source_base\(\) \{\n.*?^\}\n", text, re.S | re.M)
+    assert m
+    script = (
+        'CURL_PROTO="=https"\n'
+        + m.group(0)
+        + f"check_source_base NAME {shlex.quote(value)} https://api.github.com/repos/o/p\n"
+        + 'echo "$CURL_PROTO"\n'
+    )
+    return subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash missing")
+@pytest.mark.parametrize(
+    "value", ["https://api.github.com/repos/o/p", "https://api.github.com/repos/o/p/tags"]
+)
+def test_github_base_keeps_https_only(value: str) -> None:
+    r = _run_check_base(value)
+    assert r.returncode == 0 and r.stdout.strip() == "=https"
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash missing")
+@pytest.mark.parametrize("value", ["http://127.0.0.1:8123/x", "http://localhost:9/x"])
+def test_loopback_base_allows_http(value: str) -> None:
+    r = _run_check_base(value)
+    assert r.returncode == 0 and r.stdout.strip() == "=http,https"
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash missing")
+@pytest.mark.parametrize(
+    "value",
+    ["https://evil.example/repos/o/p", "http://example.com/x", "https://api.github.com.evil/x"],
+)
+def test_non_github_base_is_refused(value: str) -> None:
+    r = _run_check_base(value)
+    assert r.returncode == 1 and "refusing" in r.stderr
 
 
 def _run_counter(tmp_path: Path, tags: str, compare: str, fail: bool = False) -> str:
