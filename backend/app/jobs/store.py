@@ -465,6 +465,21 @@ class JobStore:
         finally:
             conn.close()
 
+    def fail_running(self, job_id: str, error: str, error_code: str) -> bool:
+        """Move a job that is still running to failed; a finished job stays as it is."""
+        conn = connect(self._path)
+        try:
+            cur = conn.execute(
+                "UPDATE jobs SET status='failed', error=?, error_code=?, "
+                "finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP "
+                "WHERE id=? AND status='running'",
+                (error, error_code, job_id),
+            )
+            conn.commit()
+            return cur.rowcount == 1
+        finally:
+            conn.close()
+
     def count_running(self) -> int:
         conn = connect(self._path)
         try:
