@@ -58,13 +58,36 @@
     strip.scrollBy({ left: dir * strip.clientWidth * 0.8, behavior: "smooth" });
   }
 
+  // The strip's own box does not change when tiles load or are added, so watch the children too;
+  // otherwise scrollWidth stays stale and the right arrow never shows.
   onMount(() => {
     updateMetrics();
-    if (strip && typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(updateMetrics);
-      ro.observe(strip);
-      return () => ro.disconnect();
+    if (!strip) return;
+    const cleanups: Array<() => void> = [];
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined") {
+      const observed = new Set<Element>();
+      const roInst = (ro = new ResizeObserver(updateMetrics));
+      const watchChildren = () => {
+        if (!strip) return;
+        for (const el of Array.from(strip.children)) {
+          if (!observed.has(el)) {
+            observed.add(el);
+            roInst.observe(el);
+          }
+        }
+        updateMetrics();
+      };
+      roInst.observe(strip);
+      watchChildren();
+      if (typeof MutationObserver !== "undefined") {
+        const mo = new MutationObserver(watchChildren);
+        mo.observe(strip, { childList: true });
+        cleanups.push(() => mo.disconnect());
+      }
+      cleanups.push(() => roInst.disconnect());
     }
+    return () => cleanups.forEach((fn) => fn());
   });
 </script>
 
