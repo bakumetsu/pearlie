@@ -70,17 +70,19 @@ describe("BookPage", () => {
     expect(getByText("Loading…")).toBeTruthy();
     expect(container.querySelector(".hero")).toBeNull();
   });
-  it("keeps the tools at the right end of the hero row, with the More button at the left", () => {
+  it("puts the tools on the Continue row at the right edge of the hero, apart from the More button", () => {
     const { container } = render(BookPage, {
       props: { cover: "/c", title: "T", onback: () => {}, actions: snip('<button class="mi" role="menuitem">Go</button>'), tools: snip('<button class="tg">v</button>') },
     });
     const acts = container.querySelector(".acts")!;
     const tl = container.querySelector(".tl")!;
     expect(acts.children[0].getAttribute("aria-label")).toBe("More actions");
-    expect(acts.lastElementChild).toBe(tl);
+    expect(acts.contains(tl)).toBe(false);
+    expect(container.querySelector(".hero")!.lastElementChild).toBe(tl);
     // jsdom does not inject component CSS: assert on the source rules
     expect(css).toMatch(/\.acts[^{]*\{[^}]*align-self:\s*stretch/);
-    expect(css).toMatch(/\.tl[^{]*\{[^}]*margin-left:\s*auto/);
+    expect(css).toMatch(/\.tl[^{]*\{[^}]*right:\s*0[^}]*bottom:\s*0/);
+    expect(css).toMatch(/\.hero\s*\{[^}]*position:\s*relative/);
   });
   it("wide layout: sticky side column, 320 px from 1600 px, info capped at the measure", () => {
     expect(css).toMatch(/\.side\s*\{[^}]*position:\s*sticky/);
