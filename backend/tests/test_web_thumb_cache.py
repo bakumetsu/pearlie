@@ -99,8 +99,10 @@ def test_refusals_store_nothing_and_repeat_is_remembered(tmp_path, respond, stat
     r = client.get("/api/media/web/danbooru/7/thumb")
     assert r.status_code == status
     assert _cached_files(tmp_path) == []
+    first = len(seen)  # an oversize sample also tries the preview once
+    assert first in (1, 2)
     client.get("/api/media/web/danbooru/7/thumb")
-    assert len(seen) == 1  # 60 s failure set: no re-request loop
+    assert len(seen) == first  # 60 s failure set: no re-request loop
 
 
 def test_429_gives_503_retry_after_and_reports_to_both_throttles(tmp_path):
@@ -360,3 +362,27 @@ def test_tile_url_skips_sample_that_is_the_original_file():
     assert mw.tile_url(real) == jpg
     only = Post(source="rule34", post_id="3", file_url=gif, sample_url=gif, preview_url=gif)
     assert mw.tile_url(only) == gif
+
+
+def test_tile_url_keeps_sample_of_a_still_original():
+    jpg = "https://x/original/a.jpg"
+    post = Post(
+        source="rule34", post_id="4", file_url=jpg, sample_url=jpg, preview_url="https://x/t.jpg"
+    )
+    assert mw.tile_url(post) == jpg
+
+
+def test_oversize_sample_falls_back_to_preview_once(tmp_path):
+    def respond(request):
+        if "/sample/" in request.url.path:
+            return stream_response(200, IMG + b"0" * mw.MAX_THUMB_BYTES, JPEG)
+        return stream_response(200, IMG, JPEG)
+
+    _app_, client, seen = _client(tmp_path, respond)
+    _warm(client)
+    r = client.get("/api/media/web/danbooru/7/thumb")
+    assert r.status_code == 200 and r.content == IMG
+    assert [q.url.path for q in seen] == ["/sample/7.jpg", "/180x180/7.jpg"]
+    assert len(_cached_files(tmp_path)) == 1
+    client.get("/api/media/web/danbooru/7/thumb")
+    assert len(seen) == 2

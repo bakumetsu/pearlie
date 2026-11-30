@@ -40,6 +40,8 @@ router = APIRouter(prefix="/api/media")
 Kind = Literal["thumb", "preview", "full"]
 
 VIDEO_EXTS = (".mp4", ".webm", ".mov", ".m4v", ".mkv")
+ANIMATED_EXTS = (".gif",)  # an original this type is never a tile size
+TOO_LARGE = "The thumbnail is too large"
 # Preview and full images run through the per-site image slots (setting: images at a time).
 STREAM_TIMEOUT = 30.0
 IMAGE_TIME_LIMIT = 300.0
@@ -65,12 +67,15 @@ def proxy_path(source: str, post_id: str, kind: Kind) -> str:
 def tile_url(post: Post) -> str | None:
     """The ~850 px sample, else the preview (video samples fall back).
 
-    A sample that is the original file (rule34 serves GIFs this way) is no tile
-    size: the preview is used when there is one.
+    A sample that is the original animated file (rule34 serves GIFs this way) is
+    no tile size: the preview is used when there is one. A still image keeps it.
     """
     sample = post.sample_url
-    is_original = sample == post.file_url and post.preview_url and post.preview_url != sample
-    if sample and not is_original and not sample.lower().split("?", 1)[0].endswith(VIDEO_EXTS):
+    ext = sample.lower().split("?", 1)[0] if sample else ""
+    heavy = sample == post.file_url and ext.endswith(ANIMATED_EXTS)
+    if heavy and post.preview_url and post.preview_url != sample:
+        return post.preview_url
+    if sample and not ext.endswith(VIDEO_EXTS):
         return sample
     return post.preview_url
 
@@ -434,13 +439,18 @@ async def _thumb(request: Request, src: Source, post_id: str) -> Response:
     url = tile_url(post)
     if not url or not _host_ok(src, url, ("http", "https")):
         raise ApiError(404, "not_found", "Media not found")
+    spare = post.preview_url
+    if spare == url or not spare or not _host_ok(src, spare, ("http", "https")):
+        spare = None
     flights: dict[tuple[str, str], _Flight] = _table(request.app, "web_thumb_flights")
     outcome: _Thumb | _Refused | None = None
     for _ in range(2):
         flight = flights.get(key)
         if flight is None:
             flight = flights[key] = _Flight()
-            flight.task = asyncio.create_task(_run_miss(request.app, src, key, url, cache, flight))
+            flight.task = asyncio.create_task(
+                _run_miss(request.app, src, key, url, cache, flight, spare)
+            )
         task = flight.task
         assert task is not None
         flight.waiters += 1
@@ -468,8 +478,12 @@ async def _run_miss(
     url: str,
     cache: ThumbCache | None,
     flight: _Flight,
+    spare: str | None = None,
 ) -> _Thumb | _Refused | None:
-    """Fetch through the site's thumb lane. None means: abandoned, nobody waits any more."""
+    """Fetch through the site's thumb lane. None means: abandoned, nobody waits any more.
+
+    `spare` (the preview) is fetched once when the tile image is over the size cap.
+    """
     flights = _table(app, "web_thumb_flights")
     try:
         lane = _lane(app, src)
@@ -488,6 +502,13 @@ async def _run_miss(
                 if flight.waiters <= 0:
                     return None
                 outcome = await run_in_threadpool(_fetch_thumb, src, key[1], url, lane.throttle)
+                if isinstance(outcome, _Refused) and outcome.message == TOO_LARGE and spare:
+                    delay = lane.throttle.reserve(floor)
+                    if delay > 0:
+                        await asyncio.sleep(delay)
+                    outcome = await run_in_threadpool(
+                        _fetch_thumb, src, key[1], spare, lane.throttle
+                    )
             finally:
                 if backing_off:
                     lane.lock.release()
@@ -563,14 +584,14 @@ def _fetch_thumb(src: Source, post_id: str, url: str, lane: Throttle) -> _Thumb 
                 return _Refused(502, "upstream_error", f"The site returned {status}")
             declared = resp.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > MAX_THUMB_BYTES:
-                return _Refused(502, "upstream_error", "The thumbnail is too large")
+                return _Refused(502, "upstream_error", TOO_LARGE)
             buf = bytearray()
             for chunk in resp.iter_bytes():
                 if time.monotonic() > deadline:
                     return _Refused(504, "upstream_error", "The site took too long")
                 buf += chunk
                 if len(buf) > MAX_THUMB_BYTES:
-                    return _Refused(502, "upstream_error", "The thumbnail is too large")
+                    return _Refused(502, "upstream_error", TOO_LARGE)
             data = bytes(buf)
             sniffed = sniff_image_type(data[:16])
             if sniffed is None:
