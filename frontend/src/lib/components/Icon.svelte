@@ -9,7 +9,7 @@
     | "clock" | "minus" | "upload" | "columns" | "settings" | "arrow-left-right" | "rotate-ccw" | "power"
     | "help" | "chevron-up" | "list" | "fit-width" | "fit-height" | "fit-both" | "fit-actual" | "mode-single" | "mode-spread" | "mode-scroll"
     | "home" | "wrench" | "eye" | "eye-off"
-    | "grid" | "wall" | "masonry" | "sliders" | "chevrons-left" | "chevrons-right"
+    | "grid" | "layers" | "wall" | "masonry" | "sliders" | "chevrons-left" | "chevrons-right"
     | "skip-back" | "skip-forward" | "rewind" | "fast-forward" | "replay-10" | "forward-10"
     | "zoom-in" | "zoom-out" | "info" | "order" | "shield"
     | "wand-sparkles" | "mouse-pointer"
@@ -301,6 +301,11 @@
       "M14 3h7v7h-7z",
       "M3 14h7v7H3z",
       "M14 14h7v7h-7z",
+    ],
+    "layers": [
+      "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+      "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+      "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
     ],
     "wall": [
       "M3 4h10v7H3z",

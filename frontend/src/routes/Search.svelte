@@ -21,7 +21,7 @@
   import { parseOpen, openKey, withOpen } from "../lib/browse/overlayState";
   import Icon from "../lib/components/Icon.svelte";
   import ChipField from "../lib/components/ChipField.svelte";
-  import SiteMarks from "../lib/components/SiteMarks.svelte";
+  import SiteDropdown from "../lib/components/SiteDropdown.svelte";
   import FilterPanel from "../lib/components/FilterPanel.svelte";
   import SectionRow from "../lib/components/SectionRow.svelte";
   import MergedRow from "../lib/components/MergedRow.svelte";
@@ -72,6 +72,9 @@
   const rail = $derived(siteOrder.filter((id) => !hidden.includes(id)));
   const mergedMode = $derived(!!query.all && query.pill === "all" && query.chips.length === 0 && rail.length >= 2);
 
+  // No site ticked and All off: the page shows an empty state and sends no request. Library pills still search.
+  const noSite = $derived(!mergedMode && !query.all && query.sites.length === 0 && (query.pill === "all" || query.pill === "web"));
+
   // Chip edits stay in a draft until the user runs the search.
   let draftChips = $derived(query.chips);
   let pending = $state("");
@@ -85,7 +88,8 @@
     const toggled = lastSafe !== undefined && safe !== lastSafe;
     lastSafe = safe;
     // The merged row has its own request: no /api/search call (no sections).
-    search.run(mergedMode ? { ...query, sites: [] } : query, { immediate: first || toggled, force: toggled });
+    // No site ticked: nothing is searched (a web pill with no site has no rows, so no request goes out).
+    search.run(mergedMode ? { ...query, sites: [] } : noSite ? { ...query, pill: "web" } : query, { immediate: first || toggled, force: toggled });
     first = false;
   });
 
@@ -362,9 +366,6 @@
 <div class="@container flex min-h-[calc(100dvh-6.5rem)] flex-col bg-background text-foreground lg:min-h-[calc(100dvh-3rem)]">
   <header class={pinned || landscape ? "contents" : "sticky top-12 z-30 flex flex-col gap-2 border-b border-border bg-background px-[var(--gutter)] py-3"}>
     <h1 class="sr-only" tabindex="-1" bind:this={h1}>Discover</h1>
-    <div class={pinned || landscape ? "px-3 pt-2" : ""}>
-      <SiteMarks sites={mergedMode ? [] : query.sites} all={rail.length >= 2 ? mergedMode : undefined} onall={handleAll} onsites={handleSitesChange} {hidden} order={siteOrder} ontap={(id) => (tappedSite.id = id)} onreorder={(o) => options.set({ site_order: o })} {names} />
-    </div>
     <div
       class={pinned
         ? "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-border bg-background px-3 py-2"
@@ -373,7 +374,8 @@
           : ""}
     >
       <div class="flex items-center gap-2">
-        <div class="min-w-0 flex-1">
+        <SiteDropdown sites={mergedMode ? [] : query.sites} all={rail.length >= 2 ? mergedMode : undefined} onall={handleAll} onsites={handleSitesChange} {hidden} order={siteOrder} ontap={(id) => (tappedSite.id = id)} onreorder={(o) => options.set({ site_order: o })} {names} phone={pinned} />
+        <div class="min-w-0 flex-1 basis-40">
           <ChipField bind:pending chips={draftChips} onchange={handleChipsChange} onsubmit={runSearch} intercept={interceptEnter}>
             {#snippet trailing()}
               <button
@@ -447,7 +449,9 @@
       {/if}
     {/each}
 
-    {#if noResults}
+    {#if noSite}
+      <EmptyState title="No site selected" text="Open the Sites menu and tick a site to search." />
+    {:else if noResults}
       <EmptyState title="No results" text="Remove a tag or add a source." />
     {/if}
   </main>
