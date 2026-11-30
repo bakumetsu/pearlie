@@ -22,6 +22,12 @@ const OPTIONS = {
   site_order: ["gelbooru", "danbooru", "rule34", "nhentai"],
 };
 
+async function openSites() {
+  await fireEvent.click(screen.getByRole("button", { name: /^Sites:/ }));
+  return screen.findByRole("menu", { name: "Sites" });
+}
+const siteRow = (menu: HTMLElement, id: string) => menu.querySelector<HTMLElement>(`[data-site="${id}"]`)!;
+
 describe("Discover site order", () => {
   let searches: { sources: string[] }[];
   let puts: unknown[];
@@ -68,7 +74,7 @@ describe("Discover site order", () => {
     expect(rows().filter((t) => t === "gelbooru" || t === "danbooru")).toEqual(["gelbooru", "danbooru"]);
     const before = searches.length;
 
-    await fireEvent.keyDown(screen.getByRole("button", { name: "Danbooru" }), { key: "ArrowLeft", altKey: true });
+    await fireEvent.keyDown(siteRow(await openSites(), "danbooru"), { key: "ArrowUp", altKey: true });
     await settle();
     expect(puts).toEqual([{ site_order: ["danbooru", "gelbooru", "rule34", "nhentai"] }]);
     expect(searches.length).toBe(before);

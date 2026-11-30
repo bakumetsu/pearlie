@@ -10,6 +10,12 @@ const OPTIONS = {
   source_pace: {}, tapped_first: true, hidden_sites: [], site_order: ["danbooru", "gelbooru", "rule34", "nhentai"],
 };
 
+async function openSites() {
+  await fireEvent.click(screen.getByRole("button", { name: /^Sites:/ }));
+  return screen.findByRole("menu", { name: "Sites" });
+}
+const siteRow = (menu: HTMLElement, id: string) => menu.querySelector<HTMLElement>(`[data-site="${id}"]`)!;
+
 describe("Remembered site pills", () => {
   let searches: string[][];
   let store: Map<string, string>;
@@ -67,7 +73,7 @@ describe("Remembered site pills", () => {
     render(App);
     await settle();
     const before = searches.length;
-    await fireEvent.click(screen.getByRole("button", { name: "Rule34" }));
+    await fireEvent.click(siteRow(await openSites(), "rule34"));
     await settle();
     // The tap adds a site, so one new search; the rows move with no further call.
     expect(searches.length).toBe(before + 1);
