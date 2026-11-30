@@ -1166,7 +1166,38 @@ case_status_no_tmp() {
   [ -z "$(ls "$ROOT"/update-status.json.* 2>/dev/null)" ] && ok "status_no_tmp: no temp files" || bad "status_no_tmp: no temp files" "left over"
 }
 
-CASES=(case_nothing_newer case_check case_release_pick case_success case_build_fail case_bad_health case_lock case_malicious case_integrity case_aborted case_dev case_dry_run case_stop_fail case_channel_switch case_bad_conf case_host_auto case_port_range case_unit_sync case_installer_defaults case_previous_and_schema case_rollback_code_only case_rollback_restore case_rollback_fail case_rollback_none case_update_integrity case_installer_fetch case_stale_run case_low_disk case_status_no_tmp)
+case_download_integrity() {
+  # right commit label, wrong content: tree hash from the API differs
+  new_case tree_mismatch
+  seed_install 1.0.0
+  add_main_release 1.1.0 "$SHA_B"
+  printf '{"sha":"%s","commit":{"tree":{"sha":"%s"}}}
+' "$SHA_B" "$(printf '0%.0s' $(seq 1 40))" > "$FIX/gh/commits/v1.1.0"
+  run_update
+  expect "tree_mismatch: RC" "$RC" 1
+  grep -q 'does not match the commit tree' "$ROOT/update.log" && ok "tree_mismatch: log" || bad "tree_mismatch: log" "$(cat "$ROOT/update.log" 2>/dev/null)"
+  expect "tree_mismatch: release_dirs" "$(release_dirs)" 0
+
+  # API gives no tree: refuse
+  new_case tree_missing
+  seed_install 1.0.0
+  add_main_release 1.1.0 "$SHA_B"
+  printf '{"sha":"%s","commit":{"tree":{}}}
+' "$SHA_B" > "$FIX/gh/commits/v1.1.0"
+  run_update
+  expect "tree_missing: RC" "$RC" 1
+  grep -q 'no tree hash' "$ROOT/update.log" && ok "tree_missing: log" || bad "tree_missing: log" "$(cat "$ROOT/update.log" 2>/dev/null)"
+
+  # a download base outside GitHub and loopback is refused before any request
+  new_case foreign_source
+  seed_install 1.0.0
+  add_main_release 1.1.0 "$SHA_B"
+  PEARLIE_UPDATE_DOWNLOAD_BASE="https://example.com/x" run_update
+  expect "foreign_source: RC" "$RC" 1
+  grep -q 'refusing PEARLIE_UPDATE_DOWNLOAD_BASE' "$CASE/out" && ok "foreign_source: message" || bad "foreign_source: message" "$(cat "$CASE/out")"
+}
+
+CASES=(case_nothing_newer case_check case_release_pick case_success case_build_fail case_bad_health case_lock case_malicious case_integrity case_aborted case_dev case_dry_run case_stop_fail case_channel_switch case_bad_conf case_host_auto case_port_range case_unit_sync case_installer_defaults case_previous_and_schema case_rollback_code_only case_rollback_restore case_rollback_fail case_rollback_none case_update_integrity case_installer_fetch case_stale_run case_low_disk case_status_no_tmp case_download_integrity)
 
 for c in "${CASES[@]}"; do
   "$c"
