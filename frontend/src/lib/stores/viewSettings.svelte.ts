@@ -12,6 +12,7 @@ export const VIEW_SOURCES = [
   "gelbooru",
   "rule34",
   "nhentai",
+  "merged",
 ] as const;
 
 // Neutral value used until /api/view-settings has loaded or if it fails; real values and allowed modes come from the backend.

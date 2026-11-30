@@ -24,15 +24,22 @@ function phoneWidth() {
   window.dispatchEvent(new Event("resize"));
 }
 
+async function renderOpen(props: Record<string, unknown>) {
+  const r = render(ViewBarComponent, props);
+  await fireEvent.click(screen.getByRole("button", { name: /^View: / }));
+  await screen.findByRole("group", { name: "Layout" }).catch(() => null);
+  return r;
+}
+
 afterEach(() => {
   cleanup();
   window.innerWidth = 1024;
 });
 
 describe("ViewBarComponent", () => {
-  it("wide: combobox, four mode buttons, zoom slider", async () => {
+  it("wide: panel has combobox, four mode buttons, zoom slider", async () => {
     const props = baseProps();
-    render(ViewBarComponent, props);
+    await renderOpen(props);
 
     const select = screen.getByRole("combobox", { name: "Per page" }) as HTMLSelectElement;
     expect(select.value).toBe("60");
@@ -52,7 +59,7 @@ describe("ViewBarComponent", () => {
 
   it("clicking Wall calls onmode(\"wall\")", async () => {
     const props = baseProps();
-    render(ViewBarComponent, props);
+    await renderOpen(props);
 
     const wall = screen.getByRole("button", { name: "Wall" });
     await fireEvent.click(wall);
@@ -61,7 +68,7 @@ describe("ViewBarComponent", () => {
 
   it("choosing 100 in Per page calls onperpage(100)", async () => {
     const props = baseProps();
-    render(ViewBarComponent, props);
+    await renderOpen(props);
 
     const select = screen.getByRole("combobox", { name: "Per page" });
     await fireEvent.change(select, { target: { value: "100" } });
@@ -70,7 +77,7 @@ describe("ViewBarComponent", () => {
 
   it("choosing custom shows textbox; 150 commits, 999 rejected", async () => {
     const props = baseProps();
-    render(ViewBarComponent, props);
+    await renderOpen(props);
 
     const select = screen.getByRole("combobox", { name: "Per page" });
     await fireEvent.change(select, { target: { value: "custom" } });
@@ -87,8 +94,8 @@ describe("ViewBarComponent", () => {
     expect(props.onperpage).not.toHaveBeenCalledWith(999);
   });
 
-  it("non-preset perPage 75 appears as option and is selected", () => {
-    render(ViewBarComponent, { ...baseProps(), perPage: 75 });
+  it("non-preset perPage 75 appears as option and is selected", async () => {
+    await renderOpen({ ...baseProps(), perPage: 75 });
 
     const select = screen.getByRole("combobox", { name: "Per page" }) as HTMLSelectElement;
     expect(select.value).toBe("75");
@@ -100,7 +107,7 @@ describe("ViewBarComponent", () => {
 
   it("zoom: input calls onzoompreview, change calls onzoom", async () => {
     const props = baseProps();
-    render(ViewBarComponent, props);
+    await renderOpen(props);
 
     const slider = screen.getByRole("slider", { name: "Zoom" }) as HTMLInputElement;
     await fireEvent.input(slider, { target: { value: "4" } });
@@ -111,7 +118,7 @@ describe("ViewBarComponent", () => {
   });
 
   it("modes [wall, list] renders exactly two mode buttons: Wall and List", async () => {
-    render(ViewBarComponent, { ...baseProps(), modes: ["wall", "list"] as Mode[] });
+    await renderOpen({ ...baseProps(), modes: ["wall", "list"] as Mode[] });
 
     expect(screen.getByRole("button", { name: "Wall" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "List" })).toBeTruthy();
@@ -120,7 +127,7 @@ describe("ViewBarComponent", () => {
   });
 
   it("modes [grid, list] renders exactly Grid and List", async () => {
-    render(ViewBarComponent, { ...baseProps(), modes: ["grid", "list"] as Mode[] });
+    await renderOpen({ ...baseProps(), modes: ["grid", "list"] as Mode[] });
 
     expect(screen.getByRole("button", { name: "Grid" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "List" })).toBeTruthy();
@@ -130,20 +137,24 @@ describe("ViewBarComponent", () => {
 
   it("clicking an offered button calls onmode with that mode", async () => {
     const props = { ...baseProps(), modes: ["wall", "list"] as Mode[] };
-    render(ViewBarComponent, props);
+    await renderOpen(props);
 
     const listBtn = screen.getByRole("button", { name: "List" });
     await fireEvent.click(listBtn);
     expect(props.onmode).toHaveBeenCalledWith("list");
   });
 
-  it("wide: controls sit inline, no View button, mode group stays after a pick", async () => {
+  it("wide: View button opens a Layout group and Per page; Escape closes it", async () => {
     const props = baseProps();
     render(ViewBarComponent, props);
-    expect(screen.queryByRole("button", { name: "View" })).toBeNull();
-    expect(screen.getByRole("group", { name: "View mode" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Layout" })).toBeNull();
+    const btn = screen.getByRole("button", { name: "View: Grid" });
+    await fireEvent.click(btn);
+    expect(await screen.findByRole("group", { name: "Layout" })).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Wall" }));
     expect(props.onmode).toHaveBeenCalledWith("wall");
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Layout" })).toBeNull());
   });
 
   it("phone: View button opens sheet dialog with controls and Done", async () => {
@@ -152,7 +163,7 @@ describe("ViewBarComponent", () => {
     render(ViewBarComponent, props);
 
     expect(screen.queryByRole("combobox", { name: "Per page" })).toBeNull();
-    const viewBtn = screen.getByRole("button", { name: "View" });
+    const viewBtn = screen.getByRole("button", { name: "View: Grid" });
     expect(viewBtn).not.toBeNull();
 
     await fireEvent.click(viewBtn);
@@ -168,11 +179,11 @@ describe("ViewBarComponent", () => {
   });
 });
 
-describe("zoomOnly", () => {
-  it("shows the zoom slider and no per-page select or view menu", () => {
-    render(ViewBarComponent, { props: { ...baseProps(), zoomOnly: true } });
-    expect(screen.getByRole("slider", { name: "Zoom" })).toBeTruthy();
-    expect(screen.queryByLabelText("Per page")).toBeNull();
-    expect(screen.queryByRole("button", { name: "View" })).toBeNull();
+describe("merged list (grid only, no presets)", () => {
+  it("panel shows Tile size only: no Layout, no Per page", async () => {
+    await renderOpen({ ...baseProps(), modes: ["grid"] as Mode[], options: [] });
+    expect(await screen.findByText("Tile size")).toBeTruthy();
+    expect(screen.queryByText("Layout")).toBeNull();
+    expect(screen.queryByText("Per page")).toBeNull();
   });
 });
