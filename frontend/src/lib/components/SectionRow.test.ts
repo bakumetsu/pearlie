@@ -54,4 +54,10 @@ describe("SectionRow", () => {
     }
     expect(source).toContain("calc((100cqw - var(--cols) * 8px) / (var(--cols) + 0.5))");
   });
+
+  it("arrow state refreshes when tiles load or change, not only on strip scroll or resize", () => {
+    expect(source).toContain("new MutationObserver(watchChildren)");
+    expect(source).toContain("childList: true");
+    expect(source).toContain("roInst.observe(el)");
+  });
 });
