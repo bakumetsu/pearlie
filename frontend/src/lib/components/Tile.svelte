@@ -337,7 +337,7 @@
   }
   .tile.lib:hover .pick .chk,
   .pick:focus-visible .chk,
-  .tile.lib:focus-within .pick .chk,
+  .tile.lib:has(:focus-visible) .pick .chk,
   .tile.selecting .pick .chk {
     opacity: 1;
   }
