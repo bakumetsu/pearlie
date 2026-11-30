@@ -182,8 +182,8 @@ describe("ViewBarComponent", () => {
 describe("merged list (grid only, no presets)", () => {
   it("panel shows Tile size only: no Layout, no Per page", async () => {
     await renderOpen({ ...baseProps(), modes: ["grid"] as Mode[], options: [] });
-    expect(await screen.findByRole("slider", { name: "Zoom", hidden: true })).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Layout", hidden: true })).toBeNull();
-    expect(screen.queryByLabelText("Per page")).toBeNull();
+    expect(await screen.findByText("Tile size")).toBeTruthy();
+    expect(screen.queryByText("Layout")).toBeNull();
+    expect(screen.queryByText("Per page")).toBeNull();
   });
 });
