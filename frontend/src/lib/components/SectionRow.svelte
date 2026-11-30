@@ -64,10 +64,9 @@
     updateMetrics();
     if (!strip) return;
     const cleanups: Array<() => void> = [];
-    let ro: ResizeObserver | undefined;
     if (typeof ResizeObserver !== "undefined") {
       const observed = new Set<Element>();
-      const roInst = (ro = new ResizeObserver(updateMetrics));
+      const roInst = new ResizeObserver(updateMetrics);
       const watchChildren = () => {
         if (!strip) return;
         for (const el of Array.from(strip.children)) {
