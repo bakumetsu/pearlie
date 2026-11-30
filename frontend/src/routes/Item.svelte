@@ -332,7 +332,7 @@
             <p class="m-2 flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-muted-foreground" role="status">
               This video cannot be played here.
               {#if view.detail.stash_link}
-                <a class="inline-flex min-h-11 items-center px-2 text-primary!" href={view.detail.stash_link} target="_blank" rel="noopener noreferrer">Open in Stash</a>
+                <a class="inline-flex min-h-11 items-center px-2 text-primary!" href={/^https?:\/\//i.test(view.detail.stash_link) ? view.detail.stash_link : undefined} target="_blank" rel="noopener noreferrer">Open in Stash</a>
               {/if}
             </p>
           {/if}

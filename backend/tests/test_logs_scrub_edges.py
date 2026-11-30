@@ -35,3 +35,17 @@ def test_quoted_keys_are_scrubbed(text: str) -> None:
 def test_short_registered_secret_is_scrubbed() -> None:
     logs.register_secret("abcde")
     assert "abcde" not in logs.scrub("x abcde y")
+
+
+def test_nhentai_api_key_setting_is_scrubbed() -> None:
+    from pydantic import SecretStr
+
+    class S:
+        nhentai_api_key = SecretStr("nh-secret-value-123")
+
+    logs.clear_secrets()
+    try:
+        logs.register_settings_secrets(S())
+        assert "nh-secret-value-123" not in logs.scrub("key nh-secret-value-123 end")
+    finally:
+        logs.clear_secrets()
