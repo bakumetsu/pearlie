@@ -7,7 +7,6 @@ import logging
 import os
 import posixpath
 import re
-import shutil
 from collections.abc import Callable
 from pathlib import Path
 
@@ -17,7 +16,7 @@ from app.models import Problem
 from app.sources.base import Post
 from app.targets import destinations
 from app.targets.placement import OneshotsDir, Plan
-from app.targets.stash import SaveError, _md5_of
+from app.targets.stash import SaveError, _md5_of, move_into
 
 logger = logging.getLogger("pearlie.stump")
 
@@ -165,10 +164,7 @@ def place_file(
             counter += 1
         target = dest_dir / f"{stem}_{counter}{suffix}"
         notices.append(Problem(code="name_clash", message=f"renamed to {target.name}"))
-    try:
-        os.replace(temp, target)
-    except OSError:
-        shutil.move(str(temp), str(target))
+    move_into(temp, target)
     return target, False
 
 
