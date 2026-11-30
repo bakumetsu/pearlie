@@ -221,6 +221,7 @@
           <SelectBar onchanged={reloadRows} />
           <DropdownMenu
             label="Filter"
+            align="end"
             value={filterValue}
             class="rounded-full"
             options={[

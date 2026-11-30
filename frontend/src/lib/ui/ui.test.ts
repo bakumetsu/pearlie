@@ -125,6 +125,22 @@ describe("DropdownMenu", () => {
     expect(cls).toContain("static");
     expect(cls).not.toContain("absolute");
   });
+
+  it.each([
+    [undefined, "start"],
+    ["end", "end"],
+  ] as const)("align %s opens the menu with data-align=%s", async (align, expected) => {
+    render(DropdownMenu, {
+      label: "Sort",
+      value: "a",
+      ...(align ? { align } : {}),
+      options: [{ value: "a", label: "A" }],
+      trigger: createRawSnippet<[string]>((cur) => ({ render: () => `<span>${cur()}</span>` })),
+    });
+    await fireEvent.keyDown(screen.getByRole("button", { name: "Sort" }), { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    expect(menu.getAttribute("data-align")).toBe(expected);
+  });
 });
 
 describe("AlertDialog", () => {
