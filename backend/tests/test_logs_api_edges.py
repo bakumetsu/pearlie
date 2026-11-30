@@ -58,3 +58,26 @@ def test_mid_line_cursor_snaps_to_line_start(client: Any) -> None:
     assert data[mid - 1 : mid] != b"\n"
     body = client.get(f"/api/logs/{DATE}", params={"cursor": str(mid), "level": "debug"}).json()
     assert [ln["text"] for ln in body["lines"]] == ["line-01", "line-00"]
+
+
+@pytest.mark.parametrize("cursor", [" 40", "4_0", "-1", "+4", "٤٠", "1.5", ""])
+def test_cursor_must_be_plain_digits(client: Any, cursor: str) -> None:
+    ld = _log_dir(client)
+    ld.mkdir(parents=True, exist_ok=True)
+    day_file(ld, DATE, _lines(5))
+    r = client.get(f"/api/logs/{DATE}", params={"cursor": cursor, "level": "debug"})
+    assert r.status_code == 422
+
+
+def test_log_removed_after_check_gives_404(client: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    ld = _log_dir(client)
+    ld.mkdir(parents=True, exist_ok=True)
+    path = day_file(ld, DATE, _lines(2))
+
+    def gone(_ld: Any, _date: str) -> Any:
+        path.unlink()
+        return path
+
+    monkeypatch.setattr(logs_api, "_log_file", gone)
+    r = client.get(f"/api/logs/{DATE}", params={"level": "debug"})
+    assert r.status_code == 404

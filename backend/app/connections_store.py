@@ -188,7 +188,7 @@ class ConnectionStore:
 
     @classmethod
     def _read_key_file(cls, path: Path) -> str:
-        if path.stat().st_mode & 0o077 and os.name == "posix":
+        if path.stat().st_mode & 0o077:
             try:
                 os.chmod(path, 0o600)
             except OSError:
@@ -198,7 +198,9 @@ class ConnectionStore:
             # A crash between create and write left an empty file: nothing was encrypted
             # with it, so it is safe to fill.
             key = Fernet.generate_key().decode()
-            path.write_text(key, encoding="utf-8")
+            fd = os.open(path, os.O_WRONLY | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(key)
         return key
 
     def can_store(self) -> bool:

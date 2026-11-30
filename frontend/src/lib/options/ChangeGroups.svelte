@@ -2,6 +2,8 @@
 	import type { ChangeBlock } from "../api/client";
 
 	let { b }: { b: ChangeBlock } = $props();
+	// Only http(s) links are shown; anything else renders no link.
+	const moreUrl = $derived(b.more_url && /^https?:\/\//i.test(b.more_url) ? b.more_url : undefined);
 </script>
 
 {#each b.groups as g (g.kind)}
@@ -14,11 +16,11 @@
 {:else}
 	<p class="muted">No notable changes</p>
 {/each}
-{#if b.groups.length === 0 && b.more_url}
-	<a class="cl-more" href={b.more_url} target="_blank" rel="noopener noreferrer">See on GitHub</a>
+{#if b.groups.length === 0 && moreUrl}
+	<a class="cl-more" href={moreUrl} target="_blank" rel="noopener noreferrer">See on GitHub</a>
 {/if}
-{#if b.more > 0 && b.more_url}
-	<a class="cl-more" href={b.more_url} target="_blank" rel="noopener noreferrer">+ {b.more} more on GitHub</a>
+{#if b.more > 0 && moreUrl}
+	<a class="cl-more" href={moreUrl} target="_blank" rel="noopener noreferrer">+ {b.more} more on GitHub</a>
 {/if}
 
 <style>

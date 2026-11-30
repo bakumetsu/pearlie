@@ -6,6 +6,8 @@ export const POLL_MS = 3000;
 export const POLL_MAX = 5;
 // Same 10 min as the backend cache. A partial answer is never kept.
 const ANSWER_TTL_MS = 10 * 60 * 1000;
+// Oldest answers go first, like the search store.
+const ANSWER_MAX = 50;
 // Plain Map on purpose: nothing renders from it, so it needs no reactivity.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const answers = new Map<string, { at: number; res: MergedRow }>();
@@ -71,6 +73,7 @@ export function createMergedRow(api: Api, opts?: { now?: () => number }) {
         apply(res);
         if (status === "done" && !pending) {
           answers.set(lastKey, { at: now(), res });
+          while (answers.size > ANSWER_MAX) answers.delete(answers.keys().next().value as string);
         } else if (pending && polls < POLL_MAX) {
           timer = setTimeout(() => {
             timer = null;

@@ -170,7 +170,7 @@
 					>
 						<Icon name="download" />
 					</button>
-					{#if update.latest?.url}
+					{#if update.latest?.url && /^https?:\/\//i.test(update.latest.url)}
 						<a
 							href={update.latest.url}
 							target="_blank"
