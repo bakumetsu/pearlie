@@ -9,7 +9,7 @@ import pathlib
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, JpegImagePlugin
 
 from app.api import media_web_real as mw
 from app.filters.rules import RuleSet, save_rules
@@ -439,9 +439,11 @@ def test_shrink_uses_jpeg_draft_and_gives_a_small_thumb(monkeypatch):
     out = io.BytesIO()
     img.save(out, "JPEG", quality=90)
     drafts = []
-    real = Image.Image.draft
+    real = JpegImagePlugin.JpegImageFile.draft
     monkeypatch.setattr(
-        Image.Image, "draft", lambda self, mode, size: drafts.append(size) or real(self, mode, size)
+        JpegImagePlugin.JpegImageFile,
+        "draft",
+        lambda self, mode, size: drafts.append(size) or real(self, mode, size),
     )
     thumb = mw._shrink(out.getvalue())
     assert thumb is not None and drafts[0] == (mw.SHRINK_SIDE, mw.SHRINK_SIDE)
