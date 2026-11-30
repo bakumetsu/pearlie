@@ -65,7 +65,7 @@
     if (!strip) return;
     const cleanups: Array<() => void> = [];
     if (typeof ResizeObserver !== "undefined") {
-      const observed = new Set<Element>();
+      const observed = new WeakSet<Element>();
       const roInst = new ResizeObserver(updateMetrics);
       const watchChildren = () => {
         if (!strip) return;
