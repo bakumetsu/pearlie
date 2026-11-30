@@ -1,4 +1,5 @@
 """Order and rating filters on /api/search and the /api/search/filters capability list."""
+
 from __future__ import annotations
 
 import httpx
@@ -204,7 +205,9 @@ def test_favorite_filter_false_on_real_servers(tmp_path):
         )
     )
     src = real.get("/api/search/filters").json()["sources"]
-    assert all(src[sid]["favorite"] is False for sid in ("stash_images", "stash_videos", "stump_books"))
+    assert all(
+        src[sid]["favorite"] is False for sid in ("stash_images", "stash_videos", "stump_books")
+    )
 
 
 def test_filters_capability_list(client: TestClient):
