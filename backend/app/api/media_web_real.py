@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import io
 import logging
 import math
 import re
@@ -18,6 +19,7 @@ import httpx
 from fastapi import APIRouter, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
+from PIL import Image, ImageOps
 from starlette.background import BackgroundTask
 
 from app.api.errors import ApiError
@@ -42,6 +44,9 @@ Kind = Literal["thumb", "preview", "full"]
 VIDEO_EXTS = (".mp4", ".webm", ".mov", ".m4v", ".mkv")
 ANIMATED_EXTS = (".gif",)  # an original this type is never a tile size
 TOO_LARGE = "The thumbnail is too large"
+SHRINK_MAX_BYTES = 25 * 1024 * 1024  # an oversize image is read up to this, then shrunk
+SHRINK_SIDE = 850  # the tile sample size
+SHRINK_MAX_PIXELS = 100_000_000
 # Preview and full images run through the per-site image slots (setting: images at a time).
 STREAM_TIMEOUT = 30.0
 IMAGE_TIME_LIMIT = 300.0
@@ -483,6 +488,7 @@ async def _run_miss(
     """Fetch through the site's thumb lane. None means: abandoned, nobody waits any more.
 
     `spare` (the preview) is fetched once when the tile image is over the size cap.
+    When that is over the cap too, the tile image is read once more and shrunk server-side.
     """
     flights = _table(app, "web_thumb_flights")
     try:
@@ -508,6 +514,13 @@ async def _run_miss(
                         await asyncio.sleep(delay)
                     outcome = await run_in_threadpool(
                         _fetch_thumb, src, key[1], spare, lane.throttle
+                    )
+                if isinstance(outcome, _Refused) and outcome.message == TOO_LARGE:
+                    delay = lane.throttle.reserve(floor)
+                    if delay > 0:
+                        await asyncio.sleep(delay)
+                    outcome = await run_in_threadpool(
+                        _fetch_thumb, src, key[1], url, lane.throttle, True
                     )
             finally:
                 if backing_off:
@@ -540,8 +553,36 @@ def _is_cf_block(resp: httpx.Response) -> bool:
     return resp.headers.get("server", "").lower() == "cloudflare" and is_html
 
 
-def _fetch_thumb(src: Source, post_id: str, url: str, lane: Throttle) -> _Thumb | _Refused:
-    """One upstream GET: allow-listed host, at most 2 re-checked redirects, 5 MB image only."""
+def _shrink(data: bytes) -> bytes | None:
+    """A small JPEG of an oversize image (first frame of an animation); None if unreadable."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            if img.width * img.height > SHRINK_MAX_PIXELS:
+                return None
+            img = ImageOps.exif_transpose(img)
+            img.thumbnail((SHRINK_SIDE, SHRINK_SIDE))
+            if img.mode in ("RGBA", "LA", "P"):
+                rgba = img.convert("RGBA")
+                flat = Image.new("RGB", rgba.size, (255, 255, 255))
+                flat.paste(rgba, mask=rgba.getchannel("A"))
+                img = flat
+            else:
+                img = img.convert("RGB")
+            out = io.BytesIO()
+            img.save(out, "JPEG", quality=82)
+    except Exception:  # noqa: BLE001 - a broken or hostile image is a refusal, not a crash
+        return None
+    return out.getvalue()
+
+
+def _fetch_thumb(
+    src: Source, post_id: str, url: str, lane: Throttle, shrink: bool = False
+) -> _Thumb | _Refused:
+    """One upstream GET: allow-listed host, at most 2 re-checked redirects, 5 MB image only.
+
+    With `shrink` an image up to SHRINK_MAX_BYTES is read and cut down to a thumb in memory.
+    """
+    cap = SHRINK_MAX_BYTES if shrink else MAX_THUMB_BYTES
     client: httpx.Client = src._client  # type: ignore[attr-defined]
     main: Throttle | None = getattr(src, "_throttle", None)
     referer = _referer(src)
@@ -583,19 +624,24 @@ def _fetch_thumb(src: Source, post_id: str, url: str, lane: Throttle) -> _Thumb 
             if status != 200 or not is_image:
                 return _Refused(502, "upstream_error", f"The site returned {status}")
             declared = resp.headers.get("content-length", "")
-            if declared.isdigit() and int(declared) > MAX_THUMB_BYTES:
+            if declared.isdigit() and int(declared) > cap:
                 return _Refused(502, "upstream_error", TOO_LARGE)
             buf = bytearray()
             for chunk in resp.iter_bytes():
                 if time.monotonic() > deadline:
                     return _Refused(504, "upstream_error", "The site took too long")
                 buf += chunk
-                if len(buf) > MAX_THUMB_BYTES:
+                if len(buf) > cap:
                     return _Refused(502, "upstream_error", TOO_LARGE)
             data = bytes(buf)
             sniffed = sniff_image_type(data[:16])
             if sniffed is None:
                 return _Refused(502, "upstream_error", "The site sent no image")
+            if len(data) > MAX_THUMB_BYTES:
+                data = _shrink(data) or b""
+                if not data or len(data) > MAX_THUMB_BYTES:
+                    return _Refused(502, "upstream_error", "The image could not be shrunk")
+                sniffed = "image/jpeg"
             return _Thumb(data, sniffed, _etag(src.id, post_id, len(data)))
         except httpx.HTTPError:
             return _Refused(502, "upstream_error", "The site is unreachable")
