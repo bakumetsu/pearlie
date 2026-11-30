@@ -63,9 +63,14 @@ def proxy_path(source: str, post_id: str, kind: Kind) -> str:
 
 
 def tile_url(post: Post) -> str | None:
-    """The ~850 px sample, else the preview (video samples fall back)."""
+    """The ~850 px sample, else the preview (video samples fall back).
+
+    A sample that is the original file (rule34 serves GIFs this way) is no tile
+    size: the preview is used when there is one.
+    """
     sample = post.sample_url
-    if sample and not sample.lower().split("?", 1)[0].endswith(VIDEO_EXTS):
+    is_original = sample == post.file_url and post.preview_url and post.preview_url != sample
+    if sample and not is_original and not sample.lower().split("?", 1)[0].endswith(VIDEO_EXTS):
         return sample
     return post.preview_url
 

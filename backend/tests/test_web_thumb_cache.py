@@ -348,3 +348,15 @@ def test_foreign_host_still_refused(tmp_path):
     mw.remember(app, [post])
     assert client.get("/api/media/web/danbooru/9/thumb").status_code == 404
     assert seen == []
+
+
+def test_tile_url_skips_sample_that_is_the_original_file():
+    gif = "https://api-cdn.rule34.xxx/images/793/a.gif"
+    thumb = "https://api-cdn.rule34.xxx/thumbnails/793/thumbnail_a.jpg"
+    post = Post(source="rule34", post_id="1", file_url=gif, sample_url=gif, preview_url=thumb)
+    assert mw.tile_url(post) == thumb
+    jpg = "https://x/s.jpg"
+    real = Post(source="rule34", post_id="2", file_url=gif, sample_url=jpg, preview_url=thumb)
+    assert mw.tile_url(real) == jpg
+    only = Post(source="rule34", post_id="3", file_url=gif, sample_url=gif, preview_url=gif)
+    assert mw.tile_url(only) == gif
