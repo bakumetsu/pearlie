@@ -332,7 +332,7 @@
             <p class="m-2 flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-muted-foreground" role="status">
               This video cannot be played here.
               {#if view.detail.stash_link}
-                <a class="inline-flex min-h-11 items-center px-2 text-primary!" href={view.detail.stash_link} target="_blank" rel="noopener noreferrer">Open in Stash</a>
+                <a class="inline-flex min-h-11 items-center px-2 text-primary!" href={/^https?:\/\//i.test(view.detail.stash_link) ? view.detail.stash_link : undefined} target="_blank" rel="noopener noreferrer">Open in Stash</a>
               {/if}
             </p>
           {/if}
@@ -383,6 +383,7 @@
   .d52-stage > :global(:not(.backdrop)) { position: relative; z-index: 1; }
   .d52-panel {
     overflow-y: auto;
+    scrollbar-width: none;
     width: 360px;
     min-width: 360px;
     padding: 16px 16px 32px;
@@ -390,6 +391,7 @@
     background: var(--card);
     transition: visibility 0s linear 0s;
   }
+  .d52-panel::-webkit-scrollbar { display: none; }
   .d52-body.collapsed:not(.phone) .d52-panel { visibility: hidden; transition: visibility 0s linear 250ms; }
   .d52-body.phone .d52-panel {
     position: absolute;

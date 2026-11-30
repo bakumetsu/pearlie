@@ -337,7 +337,7 @@
   }
   .tile.lib:hover .pick .chk,
   .pick:focus-visible .chk,
-  .tile.lib:focus-within .pick .chk,
+  .tile.lib:has(:focus-visible) .pick .chk,
   .tile.selecting .pick .chk {
     opacity: 1;
   }
@@ -525,14 +525,20 @@
   }
   .save-btn {
     opacity: 0;
+    transform: translateY(4px) scale(0.92);
+    transition:
+      opacity 0.18s ease-out,
+      transform 0.18s ease-out;
   }
   .tile:hover .save-btn,
   .save-btn:focus-visible {
     opacity: 1;
+    transform: none;
   }
   @media (hover: none) {
     .save-btn {
       opacity: 1;
+      transform: none;
     }
   }
   .save-btn:disabled {
@@ -561,6 +567,9 @@
     .spin,
     .badge {
       animation: none;
+    }
+    .save-btn {
+      transition: none;
     }
   }
   /* List variant */

@@ -15,7 +15,7 @@ from app.sources.filters import ALL_ORDERS
 
 router = APIRouter(prefix="/api")
 
-_SOURCES = {"web"} | set(get_args(ViewSource))
+_SOURCES = {"web"} | set(get_args(ViewSource)) - {"merged"}
 _SITES = set(get_args(WebSource))
 _ORDERS = ALL_ORDERS  # saved tabs keep every web order, nhentai popular sorts included
 _RATINGS = ("g", "s", "q", "e")

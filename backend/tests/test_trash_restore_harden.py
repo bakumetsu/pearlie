@@ -60,3 +60,50 @@ def test_restore_refuses_trash_path_outside_trash_dir(env, tmp_path):
     assert e.value.code == "trash_unavailable"
     assert outside.exists()
     assert store.get(row["token"])["state"] == "trashed"
+
+
+def test_purge_skips_row_being_restored(env):
+    store, lib, db = env
+    row = store.delete(make_spec(lib), lambda: None)
+    store._run("UPDATE trash_items SET state = 'restoring' WHERE token = ?", (row["token"],))
+    assert store.purge_row(row["token"]) is False
+    assert (store.dir / row["token"]).exists()
+    assert store.get(row["token"])["state"] == "restoring"
+
+
+def test_purge_claims_row_before_deleting(env, monkeypatch):
+    store, lib, _ = env
+    row = store.delete(make_spec(lib), lambda: None)
+    seen = []
+    real = __import__("shutil").rmtree
+
+    def spy(path, *a, **k):
+        seen.append(store.get(row["token"])["state"])
+        # a restore arriving now finds the row claimed
+        with pytest.raises(TrashError):
+            store.restore(row["token"], lambda r, p: ("1", None))
+        real(path, *a, **k)
+
+    monkeypatch.setattr("app.library.trash.shutil.rmtree", spy)
+    assert store.purge_row(row["token"]) is True
+    assert seen == ["purging"]
+
+
+def test_failed_purge_returns_row_to_trashed(env, monkeypatch):
+    store, lib, _ = env
+    row = store.delete(make_spec(lib), lambda: None)
+
+    def boom(*a, **k):
+        raise OSError(13, "denied")
+
+    monkeypatch.setattr("app.library.trash.shutil.rmtree", boom)
+    assert store.purge_row(row["token"]) is False
+    assert store.get(row["token"])["state"] == "trashed"
+
+
+def test_repair_puts_purging_row_back(env):
+    store, lib, _ = env
+    row = store.delete(make_spec(lib), lambda: None)
+    store._run("UPDATE trash_items SET state = 'purging' WHERE token = ?", (row["token"],))
+    store.repair({})
+    assert store.get(row["token"])["state"] == "trashed"

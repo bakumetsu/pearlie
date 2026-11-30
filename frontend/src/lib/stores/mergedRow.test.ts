@@ -125,3 +125,20 @@ describe("createMergedRow", () => {
     expect(m.error).toBeNull();
   });
 });
+
+describe("answer cache cap", () => {
+  it("keeps at most 50 answers and drops the oldest first", async () => {
+    const { api, mergedRow } = fakeApi([row({ items: [item("danbooru", 1)], sites: [site("danbooru", "ok")] })]);
+    const m = createMergedRow(api);
+    for (let i = 0; i < 52; i++) {
+      m.load({ key: `k${i}` });
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    expect(mergedRow).toHaveBeenCalledTimes(52);
+    m.load({ key: "k51" });
+    expect(mergedRow).toHaveBeenCalledTimes(52);
+    m.load({ key: "k0" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mergedRow).toHaveBeenCalledTimes(53);
+  });
+});

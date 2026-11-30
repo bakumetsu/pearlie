@@ -515,6 +515,53 @@ def test_failed_finish_retries_past_two_errors(
     assert calls == ["done", "failed", "failed", "failed", "failed"]
 
 
+def test_stuck_finish_is_swept_to_failed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    worker, store, target, sources, clock = make(tmp_path)
+    monkeypatch.setattr(time, "sleep", lambda _s: None)
+
+    def broken(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("db locked")
+
+    monkeypatch.setattr(worker._store, "finish", broken)
+    jid = enqueue(store, sources, "danbooru", "1")
+    assert worker.run_once() is True
+    job = store.get(jid)
+    assert job is not None
+    assert job.state == "running"
+    assert store.active_job_id("danbooru", "1") == jid
+    # the sweep runs at the start of the next pass, even with nothing queued
+    assert worker.run_once() is False
+    job = store.get(jid)
+    assert job is not None
+    assert job.state == "failed"
+    assert job.error_code == "unexpected_error"
+    assert worker._stuck == {}
+
+
+def test_sweep_keeps_job_when_write_still_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    worker, store, target, sources, clock = make(tmp_path)
+    monkeypatch.setattr(time, "sleep", lambda _s: None)
+    real_fail = store.fail_running
+
+    def broken(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("db locked")
+
+    monkeypatch.setattr(worker._store, "finish", broken)
+    monkeypatch.setattr(worker._store, "fail_running", broken)
+    jid = enqueue(store, sources, "danbooru", "1")
+    worker.run_once()
+    worker.run_once()
+    assert worker._stuck
+    monkeypatch.setattr(worker._store, "fail_running", real_fail)
+    worker.run_once()
+    job = store.get(jid)
+    assert job is not None
+    assert job.state == "failed"
+    assert worker._stuck == {}
+
+
 def test_stump_progress_stored_and_cleared(tmp_path: Path) -> None:
     from app.targets.stump import StumpTarget
 

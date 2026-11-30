@@ -112,6 +112,19 @@ describe("DropdownMenu", () => {
     await fireEvent.keyDown(document.activeElement ?? screen.getByRole("menu"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
+
+  it("menu panel is not absolute, so popper collision handling can shift it into view", async () => {
+    render(DropdownMenu, {
+      label: "Sort",
+      value: "a",
+      options: [{ value: "a", label: "A" }],
+      trigger: createRawSnippet<[string]>((cur) => ({ render: () => `<span>${cur()}</span>` })),
+    });
+    await fireEvent.keyDown(screen.getByRole("button", { name: "Sort" }), { key: "Enter" });
+    const cls = (await screen.findByRole("menu")).className.split(" ");
+    expect(cls).toContain("static");
+    expect(cls).not.toContain("absolute");
+  });
 });
 
 describe("AlertDialog", () => {

@@ -21,6 +21,13 @@ describe("SeeAll title", () => {
     expect(seeAllSrc).not.toContain('?? "…"');
   });
 });
+async function freshRender_openView(scr: typeof screen) {
+  const btn = await scr.findByRole("button", { name: /^View: / });
+  await fireEvent.click(btn);
+  await scr.findByRole("group", { name: "Layout", hidden: true });
+}
+
+
 describe("SeeAll paging", () => {
   let pages: number[];
   let sizes: number[];
@@ -177,11 +184,11 @@ describe("SeeAll paging", () => {
     history.replaceState({}, "", "/see-all?source=stash_videos");
     freshRender(FreshApp);
     try {
-      await freshScreen.findByRole("button", { name: "List" });
-      expect(freshScreen.getByRole("button", { name: "Wall" })).toBeTruthy();
-      expect(freshScreen.getByRole("button", { name: "List" })).toBeTruthy();
-      expect(freshScreen.queryByRole("button", { name: "Grid" })).toBeNull();
-      expect(freshScreen.queryByRole("button", { name: "Masonry" })).toBeNull();
+      await freshRender_openView(freshScreen);
+      expect(freshScreen.getByRole("button", { name: "Wall", hidden: true })).toBeTruthy();
+      expect(freshScreen.getByRole("button", { name: "List", hidden: true })).toBeTruthy();
+      expect(freshScreen.queryByRole("button", { name: "Grid", hidden: true })).toBeNull();
+      expect(freshScreen.queryByRole("button", { name: "Masonry", hidden: true })).toBeNull();
     } finally {
       freshCleanup();
     }
@@ -202,11 +209,11 @@ describe("SeeAll paging", () => {
     history.replaceState({}, "", "/see-all?source=stump_series");
     freshRender(FreshApp);
     try {
-      await freshScreen.findByRole("button", { name: "List" });
-      expect(freshScreen.getByRole("button", { name: "Grid" })).toBeTruthy();
-      expect(freshScreen.getByRole("button", { name: "List" })).toBeTruthy();
-      expect(freshScreen.queryByRole("button", { name: "Wall" })).toBeNull();
-      expect(freshScreen.queryByRole("button", { name: "Masonry" })).toBeNull();
+      await freshRender_openView(freshScreen);
+      expect(freshScreen.getByRole("button", { name: "Grid", hidden: true })).toBeTruthy();
+      expect(freshScreen.getByRole("button", { name: "List", hidden: true })).toBeTruthy();
+      expect(freshScreen.queryByRole("button", { name: "Wall", hidden: true })).toBeNull();
+      expect(freshScreen.queryByRole("button", { name: "Masonry", hidden: true })).toBeNull();
     } finally {
       freshCleanup();
     }
@@ -227,11 +234,11 @@ describe("SeeAll paging", () => {
     history.replaceState({}, "", "/see-all?source=stash_images");
     freshRender(FreshApp);
     try {
-      await freshScreen.findByRole("button", { name: "List" });
-      expect(freshScreen.getByRole("button", { name: "Grid" })).toBeTruthy();
-      expect(freshScreen.getByRole("button", { name: "Wall" })).toBeTruthy();
-      expect(freshScreen.getByRole("button", { name: "Masonry" })).toBeTruthy();
-      expect(freshScreen.getByRole("button", { name: "List" })).toBeTruthy();
+      await freshRender_openView(freshScreen);
+      expect(freshScreen.getByRole("button", { name: "Grid", hidden: true })).toBeTruthy();
+      expect(freshScreen.getByRole("button", { name: "Wall", hidden: true })).toBeTruthy();
+      expect(freshScreen.getByRole("button", { name: "Masonry", hidden: true })).toBeTruthy();
+      expect(freshScreen.getByRole("button", { name: "List", hidden: true })).toBeTruthy();
     } finally {
       freshCleanup();
     }

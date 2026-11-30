@@ -98,7 +98,8 @@ def search_filters(request: Request) -> FiltersResponse:
         out[sid] = SourceFilters(
             search=True,
             sort=_LIBRARY_SORTS,
-            favorite=True,
+            # Real Stash and Stump ignore the favorite filter; only the fixture store applies it.
+            favorite=request.app.state.settings.mode == "fixture",
             per_page_options=preset_options(sid),
             per_page_max=PAGE_SIZE_CAPS[sid],
             title_search=sid in _TITLE_SEARCH,

@@ -45,6 +45,7 @@ def test_get_defaults(any_client):
         "gelbooru",
         "rule34",
         "nhentai",
+        "merged",
     }
     assert sources["stash_images"] == {
         "mode": "grid",
@@ -150,6 +151,21 @@ def test_cap_accepted(any_client, source, cap):
         json={"mode": "list", "per_page": 1, "zoom": 1},
     )
     assert r2.status_code == 200
+
+
+def test_merged_grid_only_and_zoom_saved(any_client):
+    merged = any_client.get("/api/view-settings").json()["sources"]["merged"]
+    assert merged["modes"] == ["grid"]
+    assert merged["per_page_options"] == []
+    r = any_client.put(
+        "/api/view-settings/merged", json={"mode": "grid", "per_page": 60, "zoom": 5}
+    )
+    assert r.status_code == 200
+    assert any_client.get("/api/view-settings").json()["sources"]["merged"]["zoom"] == 5
+    bad = any_client.put(
+        "/api/view-settings/merged", json={"mode": "list", "per_page": 60, "zoom": 5}
+    )
+    assert bad.status_code == 422
 
 
 def test_real_bad_stored_row_falls_back(tmp_path):

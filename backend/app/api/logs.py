@@ -256,32 +256,35 @@ def get_log_lines(
     min_rank = _check_level(level)
     if not 1 <= limit <= 1000:
         raise ApiError(422, "invalid", "limit must be between 1 and 1000")
-    end = path.stat().st_size
-    if cursor is not None:
-        try:
+    try:
+        end = path.stat().st_size
+        if cursor is not None:
+            if not (cursor.isascii() and cursor.isdigit()):
+                raise ApiError(422, "invalid", "invalid cursor")
             end = int(cursor)
-        except ValueError:
-            raise ApiError(422, "invalid", "invalid cursor") from None
-        if not 0 <= end <= path.stat().st_size:
-            raise ApiError(422, "invalid", "invalid cursor")
-        end = _line_start(path, end)
+            if end > path.stat().st_size:
+                raise ApiError(422, "invalid", "invalid cursor")
+            end = _line_start(path, end)
 
-    q_lower = q.lower() if q else None
-    results: list[dict] = []
-    last_start: int | None = None
+        q_lower = q.lower() if q else None
+        results: list[dict] = []
+        last_start: int | None = None
 
-    with path.open("rb") as fh:
-        for start, raw in _iter_lines_backwards(fh, end):
-            last_start = start
-            text = raw.decode("utf-8", errors="replace").rstrip("\r\n")
-            ts, lvl, logger, scrubbed_text = _parse_line(text)
-            if _line_rank(lvl) < min_rank:
-                continue
-            if q_lower is not None and q_lower not in scrubbed_text.lower():
-                continue
-            results.append({"ts": ts, "level": lvl, "logger": logger, "text": scrubbed_text})
-            if len(results) >= limit:
-                break
+        with path.open("rb") as fh:
+            for start, raw in _iter_lines_backwards(fh, end):
+                last_start = start
+                text = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                ts, lvl, logger, scrubbed_text = _parse_line(text)
+                if _line_rank(lvl) < min_rank:
+                    continue
+                if q_lower is not None and q_lower not in scrubbed_text.lower():
+                    continue
+                results.append({"ts": ts, "level": lvl, "logger": logger, "text": scrubbed_text})
+                if len(results) >= limit:
+                    break
+    except OSError:
+        # The file went away (rotation or cleanup) after the is_file check.
+        raise ApiError(404, "not_found", "No log for that day") from None
 
     next_cursor: str | None = None
     if last_start is not None and last_start > 0:

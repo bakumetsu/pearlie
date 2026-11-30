@@ -96,6 +96,27 @@ def _retry_after(resp: httpx.Response) -> float | None:
         return None
 
 
+def move_into(temp: Path, target: Path) -> None:
+    """Move *temp* to *target*; a cross-device copy goes to a .part file first.
+
+    On a failed copy the .part file is removed and *temp* stays, so no partial file
+    is left in the library.
+    """
+    try:
+        os.replace(temp, target)
+        return
+    except OSError:
+        pass
+    part = target.with_name(target.name + ".part")
+    try:
+        shutil.copyfile(temp, part)
+        os.replace(part, target)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+    temp.unlink(missing_ok=True)
+
+
 class StashTarget:
     """Stash save target."""
 
@@ -306,10 +327,7 @@ class StashTarget:
                 counter += 1
             notices.append(Problem(code="name_clash", message=f"renamed to {target.name}"))
 
-        try:
-            os.replace(temp, target)
-        except OSError:
-            shutil.move(str(temp), str(target))
+        move_into(temp, target)
 
         return (target, False)
 

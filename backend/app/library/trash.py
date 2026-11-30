@@ -527,20 +527,36 @@ class TrashStore:
 
     # -- purge ----------------------------------------------------------------
 
+    def _claim_purge(self, token: str) -> dict | None:
+        """Move a `trashed` row to `purging` at once; None if a restore or purge owns it."""
+        conn = connect(self._db)
+        try:
+            cur = conn.execute(
+                "UPDATE trash_items SET state = 'purging' WHERE token = ? AND state = 'trashed'",
+                (token,),
+            )
+            conn.commit()
+            claimed = cur.rowcount == 1
+        finally:
+            conn.close()
+        return self._row(token) if claimed else None
+
     def purge_row(self, token: str) -> bool:
         """Delete the files, the row and the saved_items row. False if the files stay."""
-        row = self._row(token)
+        row = self._claim_purge(token)
         if row is None:
             return False
         folder = self.dir / token
         if folder.exists() or folder.is_symlink():
             if folder.is_symlink() or not self._inside(folder):
                 logger.warning("trash purge refused token=%s", token)
+                self._run("UPDATE trash_items SET state = 'trashed' WHERE token = ?", (token,))
                 return False
             try:
                 shutil.rmtree(folder)
             except OSError as e:
                 logger.warning("trash purge failed token=%s errno=%s", token, e.errno)
+                self._run("UPDATE trash_items SET state = 'trashed' WHERE token = ?", (token,))
                 return False
         conn = connect(self._db)
         try:
@@ -651,13 +667,13 @@ class TrashStore:
     # -- start-up repair ------------------------------------------------------
 
     def repair(self, destroyers: dict[str, Callable[[dict], None]]) -> None:
-        """Settle rows left `moving` or `restoring` by a crash."""
+        """Settle rows left `moving`, `restoring` or `purging` by a crash."""
         conn = connect(self._db)
         try:
             rows = [
                 dict(r)
                 for r in conn.execute(
-                    "SELECT * FROM trash_items WHERE state IN ('moving','restoring')"
+                    "SELECT * FROM trash_items WHERE state IN ('moving','restoring','purging')"
                 )
             ]
         finally:
@@ -668,6 +684,10 @@ class TrashStore:
             trash_path, orig = Path(row["trash_path"]), Path(row["orig_path"])
             folder = base / token
             try:
+                if row["state"] == "purging":
+                    # the purge was cut short: put the row back, the next purge retries
+                    self._run("UPDATE trash_items SET state='trashed' WHERE token=?", (token,))
+                    continue
                 if row["state"] == "restoring":
                     if os.path.lexists(trash_path):
                         self._run("UPDATE trash_items SET state='trashed' WHERE token=?", (token,))

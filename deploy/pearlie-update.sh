@@ -5,11 +5,20 @@ set -euo pipefail
 ROOT="${PEARLIE_ROOT:-/opt/pearlie}"
 API="${PEARLIE_UPDATE_API_BASE:-https://api.github.com/repos/bakumetsu/pearlie}"
 DL="${PEARLIE_UPDATE_DOWNLOAD_BASE:-https://codeload.github.com/bakumetsu/pearlie}"
-# GitHub calls are https only; a base override (the local test server) may use http.
+# GitHub calls are https only. A base override is accepted only for the local test
+# server (loopback http); any other source is refused (product rule 2).
 CURL_PROTO="=https"
-if [[ -n "${PEARLIE_UPDATE_API_BASE:-}" || -n "${PEARLIE_UPDATE_DOWNLOAD_BASE:-}" ]]; then
-  CURL_PROTO="=http,https"
-fi
+check_source_base() {
+  local name="$1" value="$2" official="$3"
+  [[ "$value" == "$official" || "$value" == "$official"/* ]] && return 0
+  case "$value" in
+    http://127.0.0.1:*|http://localhost:*) CURL_PROTO="=http,https"; return 0 ;;
+  esac
+  echo "pearlie-update: refusing $name outside GitHub: $value" >&2
+  exit 1
+}
+check_source_base PEARLIE_UPDATE_API_BASE "$API" "https://api.github.com/repos/bakumetsu/pearlie"
+check_source_base PEARLIE_UPDATE_DOWNLOAD_BASE "$DL" "https://codeload.github.com/bakumetsu/pearlie"
 JSON_PY="${PEARLIE_JSON_PY:-python3}"
 VENV_PY="${PEARLIE_VENV_PY:-python3}"
 NPM="${PEARLIE_NPM:-npm}"
@@ -291,6 +300,55 @@ except Exception:
 ' "$2"
 }
 
+# prints the git tree sha GitHub reports for the commit JSON ($1)
+commit_tree() {
+  printf '%s' "$1" | "$JSON_PY" -c '
+import sys, json
+try:
+  print(json.load(sys.stdin)["commit"]["tree"]["sha"])
+except Exception:
+  pass
+'
+}
+
+# prints the git tree sha of the files in a git-archive tarball ($1): same object
+# hash git itself gives the tree, so it can be compared with the API value
+archive_tree_hash() {
+  "$JSON_PY" -I -c '
+import sys, tarfile, hashlib
+def oid(kind, data):
+  return hashlib.sha1(kind + b" " + str(len(data)).encode() + b"\0" + data).digest()
+root = {}
+top = None
+with tarfile.open(sys.argv[1], "r:gz") as tf:
+  for m in tf:
+    parts = [p for p in m.name.split("/") if p]
+    if not parts:
+      continue
+    if top is None:
+      top = parts[0]
+    if m.isdir():
+      continue
+    if not m.isreg() or parts[0] != top or len(parts) < 2:
+      sys.exit(1)
+    node = root
+    for part in parts[1:-1]:
+      node = node.setdefault(part, {})
+    node[parts[-1]] = (b"100755" if m.mode & 0o111 else b"100644", oid(b"blob", tf.extractfile(m).read()))
+def tree(node):
+  items = []
+  for name, v in node.items():
+    if isinstance(v, dict):
+      items.append((name + "/", b"40000", tree(v)))
+    else:
+      items.append((name, v[0], v[1]))
+  items.sort(key=lambda i: i[0].encode())
+  body = b"".join(mode + b" " + name.rstrip("/").encode() + b"\0" + h for name, mode, h in items)
+  return oid(b"tree", body)
+print(tree(root).hex())
+' "$1"
+}
+
 # prints "true" when GitHub marks the commit JSON as signature-verified
 commit_verified() {
   printf '%s' "$1" | "$JSON_PY" -c '
@@ -387,6 +445,7 @@ resolve_target() {
       die "commit is not signature-verified"
     fi
     TARGET_COMMIT="$sha"
+    TARGET_TREE="$(commit_tree "$body")"
     TARGET_URL="$DL/tar.gz/$sha"
     TARGET_VERSION="dev:${sha:0:7}"
   else
@@ -424,6 +483,7 @@ resolve_target() {
       die "cannot resolve release commit"
     fi
     TARGET_COMMIT="$sha"
+    TARGET_TREE="$(commit_tree "$commit_body")"
     if [[ "$REQUIRE_VERIFIED" == "on" ]] && [[ "$(commit_verified "$commit_body")" != "true" ]]; then
       die "commit is not signature-verified"
     fi
@@ -544,6 +604,17 @@ download_and_extract() {
   archive_commit="${archive_commit#comment=}"
   if [ "$archive_commit" != "$TARGET_COMMIT" ]; then
     die "download does not match the resolved commit"
+  fi
+
+  # the comment above is only a label inside the file; the real check is the git
+  # tree hash of the content against the tree GitHub reports for the commit
+  if ! printf '%s' "${TARGET_TREE:-}" | grep -qE '^[0-9a-f]{40}$'; then
+    die "cannot verify download: no tree hash for the commit"
+  fi
+  local archive_tree
+  archive_tree=$(archive_tree_hash "$tarball" 2>/dev/null) || archive_tree=""
+  if [ "$archive_tree" != "$TARGET_TREE" ]; then
+    die "download content does not match the commit tree"
   fi
 
   local list

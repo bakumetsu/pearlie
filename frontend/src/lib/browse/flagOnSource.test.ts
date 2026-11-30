@@ -13,8 +13,8 @@ describe("flag-on Library and See-all source", () => {
     expect(sectionRow).toContain("snap");
   });
 
-  it("Toolbar Rating menu is a multiple DropdownMenu with the Rating label", () => {
-    expect(toolbar).toMatch(/<DropdownMenu\s+multiple\s+label="Rating"/);
+  it("Toolbar Filters is one PanelPopover with the Filters label", () => {
+    expect(toolbar).toMatch(/<PanelPopover[^>]*label="Filters"/);
   });
 
   it("Library Filter is an icon dropdown (grid, heart, rotate-ccw) keeping its aria label", () => {

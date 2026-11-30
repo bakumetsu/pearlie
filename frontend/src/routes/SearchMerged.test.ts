@@ -14,6 +14,12 @@ function post(source: string, i: number) {
   return { source, post_id: String(i), thumb_url: `/t/${i}`, preview_url: `/p/${i}`, media_kind: "image", title: `${source} ${i}`, tags: [], target: "stash", saveable: true, owned: false };
 }
 
+async function openSites() {
+  await fireEvent.click(screen.getByRole("button", { name: /^Sites:/ }));
+  return screen.findByRole("menu", { name: "Sites" });
+}
+const siteRow = (menu: HTMLElement, id: string) => menu.querySelector<HTMLElement>(`[data-site="${id}"]`)!;
+
 describe("Discover merged row wiring", () => {
   let searches: string[][];
   let merged: number;
@@ -60,9 +66,8 @@ describe("Discover merged row wiring", () => {
   it("first visit: All is on first, the merged row shows, no library or site search call", async () => {
     const { container } = render(App);
     await settle();
-    const marks = screen.getByRole("group", { name: "Sites" }).querySelectorAll("button");
-    expect(marks[0].getAttribute("aria-label")).toBe("All");
-    expect(marks[0].getAttribute("aria-pressed")).toBe("true");
+    const menu = await openSites();
+    expect(menu.querySelector("[data-all]")!.getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("Latest from your sites")).toBeTruthy();
     expect(container.querySelectorAll(".site-badge").length).toBe(2);
     expect(merged).toBe(1);
@@ -72,9 +77,10 @@ describe("Discover merged row wiring", () => {
   it("a site tap turns All off: one row per site, and no library rows on an empty query", async () => {
     render(App);
     await settle();
-    await fireEvent.click(screen.getByRole("button", { name: "Gelbooru" }));
+    const menu = await openSites();
+    await fireEvent.click(siteRow(menu, "gelbooru"));
     await settle();
-    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("false");
+    expect(menu.querySelector("[data-all]")!.getAttribute("aria-checked")).toBe("false");
     expect(searches).toEqual([["gelbooru"]]);
     expect(store.get("pearlie.search.all")).toBe("0");
     expect(screen.queryByText("Latest from your sites")).toBeNull();
@@ -84,7 +90,7 @@ describe("Discover merged row wiring", () => {
     store.set("pearlie.search.sites", "danbooru");
     render(App);
     await settle();
-    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("false");
+    expect((await openSites()).querySelector("[data-all]")!.getAttribute("aria-checked")).toBe("false");
     expect(merged).toBe(0);
     expect(searches).toEqual([["danbooru"]]);
   });

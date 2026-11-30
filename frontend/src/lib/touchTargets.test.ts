@@ -133,8 +133,9 @@ describe('class-string targets', () => {
     expect(src('/src/routes/Item.svelte')).toMatch(/<IconButton[^>]*label="Delete"/);
   });
 
-  it('Toolbar sort select is the Select primitive', () => {
-    expect(src('/src/lib/browse/Toolbar.svelte')).toMatch(/<Select[^>]*aria-label="Sort"/);
+  it('Toolbar Filters button is the shared pill button with an icon size', () => {
+    expect(src('/src/lib/browse/Toolbar.svelte')).toMatch(/<Button variant="pill" size="icon"[^>]*aria-label="Filters"/);
+    expect(src('/src/lib/browse/PanelPopover.svelte')).toMatch(/variant: "pill", size: "icon"/);
   });
 
   it('Options clear-search button is 44 px', () => {

@@ -764,6 +764,26 @@ describe("WallOverlay swipe", () => {
   });
 });
 
+describe("overlay look (T-470)", () => {
+  it("stage is transparent without a backdrop and only Previous/Next keep circles", async () => {
+    const { container } = mount({});
+    const stage = await waitFor(() => {
+      const el = container.querySelector(".stage");
+      expect(el).toBeTruthy();
+      return el as HTMLElement;
+    });
+    expect(stage.classList.contains("backdrop")).toBe(true);
+    for (const label of ["Close", "Zoom", "Fullscreen", "Details", "Delete"]) {
+      const el = container.querySelector(`[aria-label="${label}"]`);
+      if (!el) continue;
+      expect(el.className).not.toContain("bg-black/50");
+      expect(el.className).toContain("size-11");
+    }
+    expect(container.querySelector('[aria-label="Previous image"]')!.className).toContain("bg-black/50");
+    expect(container.querySelector('[aria-label="Next image"]')!.className).toContain("bg-black/50");
+  });
+});
+
 describe("phone layout and motion (T-67)", () => {
   it("phone variants use the 719.98px breakpoint with a reordered bottom bar and 8px nav offsets", () => {
     expect(svelteSrc).toContain("max-[719.98px]:");

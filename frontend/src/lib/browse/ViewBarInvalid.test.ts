@@ -21,10 +21,15 @@ function props() {
 
 afterEach(cleanup);
 
+async function renderOpen(p: ReturnType<typeof props>) {
+  render(ViewBar, p);
+  await fireEvent.click(screen.getByRole("button", { name: /^View: / }));
+}
+
 describe("ViewBar invalid custom per-page", () => {
   it("Enter with 999 flags the field, keeps it open, does not call onperpage", async () => {
     const p = props();
-    render(ViewBar, p);
+    await renderOpen(p);
     await fireEvent.change(screen.getByRole("combobox", { name: "Per page" }), { target: { value: "custom" } });
     const input = screen.getByRole("textbox", { name: "Custom per page" }) as HTMLInputElement;
     await fireEvent.input(input, { target: { value: "999" } });
@@ -37,7 +42,7 @@ describe("ViewBar invalid custom per-page", () => {
   });
 
   it("typing again clears the error", async () => {
-    render(ViewBar, props());
+    await renderOpen(props());
     await fireEvent.change(screen.getByRole("combobox", { name: "Per page" }), { target: { value: "custom" } });
     const input = screen.getByRole("textbox", { name: "Custom per page" }) as HTMLInputElement;
     await fireEvent.input(input, { target: { value: "abc" } });

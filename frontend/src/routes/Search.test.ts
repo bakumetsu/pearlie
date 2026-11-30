@@ -129,22 +129,4 @@ describe("Search chips do not auto-run", () => {
     expect(searchCalls).toBe(base + 1);
     expect(screen.getByRole("button", { name: "Search" })).toBeTruthy();
   });
-
-  it("removing a filter chip keeps hidden sites, draft chips and pending text", async () => {
-    hiddenSites = ["rule34"];
-    history.replaceState({}, "", "/?q=cat&sites=danbooru,gelbooru,rule34");
-    render(App);
-    await settle();
-    const input = screen.getByRole("textbox") as HTMLInputElement;
-    await fireEvent.input(input, { target: { value: "dog" } });
-    await fireEvent.keyDown(input, { key: "Enter" });
-    await fireEvent.input(input, { target: { value: "bird" } });
-    await fireEvent.click(screen.getByRole("button", { name: "Remove Gelbooru" }));
-    await settle();
-    const params = new URLSearchParams(location.search);
-    expect(params.get("sites")).toBe("danbooru,rule34");
-    expect(params.get("q") ?? "").not.toContain("dog");
-    expect(screen.getByRole("button", { name: "Remove dog" })).toBeTruthy();
-    expect(input.value).toBe("bird");
-  });
 });

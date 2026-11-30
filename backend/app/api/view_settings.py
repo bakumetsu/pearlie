@@ -26,7 +26,10 @@ MODES_BY_SOURCE: dict[str, tuple[ViewMode, ...]] = {
     "gelbooru": ("grid", "wall", "masonry", "list"),
     "rule34": ("grid", "wall", "masonry", "list"),
     "nhentai": ("grid", "wall", "masonry", "list"),
+    "merged": ("grid",),
 }
+# The merged list is always infinite and each site gives a fixed page: no per page setting.
+_CAPS: dict[str, int] = {**PAGE_SIZE_CAPS, "merged": DEFAULT_PAGE_SIZE}
 
 
 class View(TypedDict):
@@ -100,7 +103,7 @@ def _valid(source: str, raw: Mapping[str, object] | None) -> View | None:
     if not (
         isinstance(per_page, int)
         and not isinstance(per_page, bool)
-        and 1 <= per_page <= PAGE_SIZE_CAPS[source]
+        and 1 <= per_page <= _CAPS[source]
         and isinstance(zoom, int)
         and not isinstance(zoom, bool)
         and 1 <= zoom <= 5
@@ -118,8 +121,8 @@ def _item(source: str, values: View) -> ViewSettingItem:
         mode=values["mode"],
         per_page=values["per_page"],
         zoom=values["zoom"],
-        per_page_options=preset_options(source),
-        per_page_max=PAGE_SIZE_CAPS[source],
+        per_page_options=[] if source == "merged" else preset_options(source),
+        per_page_max=_CAPS[source],
         modes=list(MODES_BY_SOURCE[source]),
     )
 
@@ -147,7 +150,7 @@ def put_view_setting(request: Request, source: str, body: ViewSettingBody) -> Vi
             "mode must be one of " + ", ".join(MODES_BY_SOURCE[source]),
             field="mode",
         )
-    cap = PAGE_SIZE_CAPS[source]
+    cap = _CAPS[source]
     if body.per_page < 1 or body.per_page > cap:
         raise ApiError(422, "invalid", f"per_page must be 1 to {cap}", field="per_page")
     if body.zoom < 1 or body.zoom > 5:

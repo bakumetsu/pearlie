@@ -68,3 +68,16 @@ def test_loose_key_file_mode_is_tightened(tmp_path: Path) -> None:
     path.chmod(0o644)
     assert make_client(tmp_path).get("/api/connections").json()["can_store"] is True
     assert path.stat().st_mode & 0o077 == 0
+
+
+def test_refilled_empty_key_file_keeps_mode_0600(tmp_path: Path) -> None:
+    from app.connections_store import ConnectionStore
+
+    path = tmp_path / "secret.key"
+    path.write_text("", encoding="utf-8")
+    if os.name == "posix":
+        path.chmod(0o600)
+    key = ConnectionStore._read_key_file(path)
+    assert key and path.read_text(encoding="utf-8") == key
+    if os.name == "posix":
+        assert path.stat().st_mode & 0o077 == 0

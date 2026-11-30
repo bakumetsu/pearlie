@@ -27,6 +27,7 @@ ViewSource = Literal[
     "gelbooru",
     "rule34",
     "nhentai",
+    "merged",
 ]
 JobState = Literal[
     "queued", "running", "scan_wait", "verifying", "done", "failed", "needs_click", "skipped"

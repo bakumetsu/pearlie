@@ -1,12 +1,15 @@
 """Thumb route with the D-17 cache: hit/miss, lane, refusals, redirects, hidden posts."""
 
 import asyncio
+import io
 import logging
+import os
 import pathlib
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image, JpegImagePlugin
 
 from app.api import media_web_real as mw
 from app.filters.rules import RuleSet, save_rules
@@ -99,8 +102,10 @@ def test_refusals_store_nothing_and_repeat_is_remembered(tmp_path, respond, stat
     r = client.get("/api/media/web/danbooru/7/thumb")
     assert r.status_code == status
     assert _cached_files(tmp_path) == []
+    first = len(seen)  # an oversize sample also tries the preview, then one shrink read
+    assert first in (1, 2, 3)
     client.get("/api/media/web/danbooru/7/thumb")
-    assert len(seen) == 1  # 60 s failure set: no re-request loop
+    assert len(seen) == first  # 60 s failure set: no re-request loop
 
 
 def test_429_gives_503_retry_after_and_reports_to_both_throttles(tmp_path):
@@ -199,9 +204,11 @@ def test_redirect_limit(tmp_path, hops, status):
     def respond(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/final.jpg":
             return stream_response(200, IMG, JPEG)
-        n = int(request.url.path.removeprefix("/hop").removesuffix(".jpg") or 0) if (
-            request.url.path.startswith("/hop")
-        ) else 0
+        n = (
+            int(request.url.path.removeprefix("/hop").removesuffix(".jpg") or 0)
+            if (request.url.path.startswith("/hop"))
+            else 0
+        )
         nxt = "/final.jpg" if n + 1 >= hops else f"/hop{n + 1}.jpg"
         return httpx.Response(302, headers={"location": f"https://{CDN}{nxt}"})
 
@@ -348,3 +355,97 @@ def test_foreign_host_still_refused(tmp_path):
     mw.remember(app, [post])
     assert client.get("/api/media/web/danbooru/9/thumb").status_code == 404
     assert seen == []
+
+
+def test_tile_url_skips_sample_that_is_the_original_file():
+    gif = "https://api-cdn.rule34.xxx/images/793/a.gif"
+    thumb = "https://api-cdn.rule34.xxx/thumbnails/793/thumbnail_a.jpg"
+    post = Post(source="rule34", post_id="1", file_url=gif, sample_url=gif, preview_url=thumb)
+    assert mw.tile_url(post) == thumb
+    jpg = "https://x/s.jpg"
+    real = Post(source="rule34", post_id="2", file_url=gif, sample_url=jpg, preview_url=thumb)
+    assert mw.tile_url(real) == jpg
+    only = Post(source="rule34", post_id="3", file_url=gif, sample_url=gif, preview_url=gif)
+    assert mw.tile_url(only) == gif
+
+
+def test_tile_url_keeps_sample_of_a_still_original():
+    jpg = "https://x/original/a.jpg"
+    post = Post(
+        source="rule34", post_id="4", file_url=jpg, sample_url=jpg, preview_url="https://x/t.jpg"
+    )
+    assert mw.tile_url(post) == jpg
+
+
+def test_oversize_sample_falls_back_to_preview_once(tmp_path):
+    def respond(request):
+        if "/sample/" in request.url.path:
+            return stream_response(200, IMG + b"0" * mw.MAX_THUMB_BYTES, JPEG)
+        return stream_response(200, IMG, JPEG)
+
+    _app_, client, seen = _client(tmp_path, respond)
+    _warm(client)
+    r = client.get("/api/media/web/danbooru/7/thumb")
+    assert r.status_code == 200 and r.content == IMG
+    assert [q.url.path for q in seen] == ["/sample/7.jpg", "/180x180/7.jpg"]
+    assert len(_cached_files(tmp_path)) == 1
+    client.get("/api/media/web/danbooru/7/thumb")
+    assert len(seen) == 2
+
+
+def _big_png() -> bytes:
+    img = Image.frombytes("RGB", (1800, 1800), os.urandom(1800 * 1800 * 3))
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    data = out.getvalue()
+    assert len(data) > mw.MAX_THUMB_BYTES
+    return data
+
+
+def test_oversize_sample_and_preview_are_shrunk_not_502(tmp_path):
+    big = _big_png()
+    _app_, client, seen = _client(
+        tmp_path, lambda r: stream_response(200, big, {"content-type": "image/png"})
+    )
+    _warm(client)
+    r = client.get("/api/media/web/danbooru/7/thumb")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert len(r.content) <= mw.MAX_THUMB_BYTES
+    with Image.open(io.BytesIO(r.content)) as img:
+        assert max(img.size) <= mw.SHRINK_SIDE
+    assert [q.url.path for q in seen] == ["/sample/7.jpg", "/180x180/7.jpg", "/sample/7.jpg"]
+    assert len(_cached_files(tmp_path)) == 1  # the small thumb only, no media copy
+    client.get("/api/media/web/danbooru/7/thumb")
+    assert len(seen) == 3
+
+
+def test_oversize_beyond_shrink_cap_or_undecodable_is_still_502(tmp_path, monkeypatch):
+    monkeypatch.setattr(mw, "SHRINK_MAX_BYTES", mw.MAX_THUMB_BYTES + 10)
+    _app_, client, seen = _client(
+        tmp_path, lambda r: stream_response(200, IMG + b"0" * (mw.MAX_THUMB_BYTES + 100), JPEG)
+    )
+    _warm(client)
+    assert client.get("/api/media/web/danbooru/7/thumb").status_code == 502
+    assert _cached_files(tmp_path) == []
+    assert len(seen) == 3
+
+
+def test_shrink_refuses_garbage():
+    assert mw._shrink(bytes([0xFF, 0xD8, 0xFF]) + b"0" * 100) is None
+
+
+def test_shrink_uses_jpeg_draft_and_gives_a_small_thumb(monkeypatch):
+    img = Image.frombytes("RGB", (3000, 2000), os.urandom(3000 * 2000 * 3))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=90)
+    drafts = []
+    real = JpegImagePlugin.JpegImageFile.draft
+    monkeypatch.setattr(
+        JpegImagePlugin.JpegImageFile,
+        "draft",
+        lambda self, mode, size: drafts.append(size) or real(self, mode, size),
+    )
+    thumb = mw._shrink(out.getvalue())
+    assert thumb is not None and drafts[0] == (mw.SHRINK_SIDE, mw.SHRINK_SIDE)
+    with Image.open(io.BytesIO(thumb)) as small:
+        assert max(small.size) <= mw.SHRINK_SIDE

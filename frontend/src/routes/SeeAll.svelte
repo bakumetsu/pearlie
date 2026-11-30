@@ -75,6 +75,8 @@
   const rating = $derived(parseRating(match.query.get("rating"), caps?.rating ?? undefined));
   const seed = $derived(match.query.get("seed") ?? undefined);
   const page = $derived(pageOf(match.query.get("page")));
+  let vw = $state(1024);
+  const wide = $derived(vw >= 720);
   const vs = $derived(viewSettings.get(source));
   // The merged list is always infinite: no total, no pager.
   const merged = $derived(source === "merged");
@@ -192,7 +194,6 @@
   const sortOptions = $derived(isLibrary ? (caps?.sort?.length ? caps.sort : ["newest", "rating", "random"]) : orderOptions);
   const sortValue = $derived(isLibrary ? sort : order);
   const favoritesAvail = $derived(isLibrary && (caps?.favorite ?? true));
-  const canReset = $derived(q.trim() !== "" || sort !== "" || rawOrder !== "" || rating.length > 0 || favorite);
 
   const listKey = $derived(
     [source, q, sort, favorite ? "1" : "0", order, ratingKey, seed ?? "", String(vs.per_page), infinite ? "inf" : "pg", sfw?.on ? "safe" : "open"].join("|"),
@@ -490,14 +491,6 @@
     router.navigate(match.path + (search ? `?${search}` : ""), { replace: true });
   }
 
-  // Reset clears the search and every filter in one request.
-  function onReset() {
-    const qs = new SvelteURLSearchParams(match.query);
-    for (const k of ["q", "sort", "order", "rating", "favorite", "seed", "page"]) qs.delete(k);
-    const search = qs.toString();
-    router.navigate(match.path + (search ? `?${search}` : ""), { replace: true });
-  }
-
   function setQuery(next: string) {
     const text = next.trim();
     if (text === q.trim()) return;
@@ -592,31 +585,35 @@
 
 </script>
 
-<svelte:window onkeydown={onKey} onscroll={onScrollBar} />
+<svelte:window onkeydown={onKey} onscroll={onScrollBar} bind:innerWidth={vw} />
 
 <div class="min-w-0 bg-background px-[var(--gutter)] text-foreground" inert={openId !== null}>
   <h1 class="sr-only" tabindex="-1" bind:this={h1}>{title}</h1>
 
   
     <header class={"sticky top-12 z-10 bg-background py-3 transition-transform duration-200 motion-reduce:transition-none " + (barHidden ? "-translate-y-full" : "")} bind:this={headerEl} onfocusin={() => (barHidden = false)}>
-      <div class="flex items-center gap-3">
+      <!-- Desktop (720 px and wider): one row. Phone: title and buttons, then the search row. -->
+      <div class="flex flex-wrap items-center gap-2 min-[720px]:flex-nowrap">
         <IconButton class="hidden lg:inline-flex" variant="outline" icon="arrow-left" label="Back" onclick={() => history.back()} />
-        <h2 class="m-0 text-xl font-bold"><span class="hidden lg:inline">{title}</span>{#if grid.total != null}<span class="font-normal text-muted-foreground lg:ml-2">{grid.total}</span>{/if}</h2>
-        {#if !isLibrary && grid.total == null && grid.status === "done" && grid.items.length > 0}<span class="ml-auto text-sm text-muted-foreground" data-testid="shown">{grid.items.length} shown</span>{/if}
-      </div>
-
-      <div class="mt-3 flex flex-col gap-2">
+        <h2 class="m-0 min-w-0 flex-1 truncate text-xl font-bold min-[720px]:flex-none"><span class="hidden lg:inline">{title}</span>{#if !wide && grid.total != null}<span class="font-normal text-muted-foreground lg:ml-2">{grid.total}</span>{/if}</h2>
+        {#if !wide && !isLibrary && grid.total == null && grid.status === "done" && grid.items.length > 0}<span class="text-sm text-muted-foreground" data-testid="shown">{grid.items.length} shown</span>{/if}
         {#if caps?.search !== false && !merged}
-          <div class="lg:max-w-[560px]"><SeeAllSearch value={q} web={!isLibrary} onsubmit={setQuery} /></div>
+          <div class="order-last w-full min-[720px]:order-none min-[720px]:ml-auto min-[720px]:w-auto min-[720px]:min-w-[240px] min-[720px]:flex-1"><SeeAllSearch value={q} web={!isLibrary} onsubmit={setQuery} /></div>
+        {:else}
+          <span class="hidden min-[720px]:ml-auto min-[720px]:block"></span>
         {/if}
-        <div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-        {#if !merged}<Toolbar sort={sortValue} {rating} sorts={sortOptions} ratings={isLibrary ? [] : ratingOptions} {orderBlocked} favorites={favoritesAvail} {favorite} {canReset} onapply={onToolbar} onfavorite={onFavToggle} onreset={onReset} />{/if}
-      {#if isLibrary}<SelectBar onchanged={() => void grid.goTo(grid.page)} />{/if}
-      {#if viewSettings.ready}
-        <div class="ml-auto flex items-center gap-2">
-        <ViewBar zoomOnly={merged} modes={vs.modes as Mode[]} mode={vs.mode as Mode} perPage={vs.per_page} zoom={vs.zoom} options={vs.per_page_options} max={vs.per_page_max} onmode={onMode} onperpage={onPerPage} onzoom={onZoom} onzoompreview={onZoomPreview} />
-        </div>
-      {/if}
+        {#if !merged}<Toolbar sort={sortValue} {rating} sorts={sortOptions} ratings={isLibrary ? [] : ratingOptions} {orderBlocked} favorites={favoritesAvail} {favorite} onapply={onToolbar} onfavorite={onFavToggle} />{/if}
+        {#if viewSettings.ready}
+          <ViewBar modes={vs.modes as Mode[]} mode={vs.mode as Mode} perPage={vs.per_page} zoom={vs.zoom} options={vs.per_page_options} max={vs.per_page_max} onmode={onMode} onperpage={onPerPage} onzoom={onZoom} onzoompreview={onZoomPreview} />
+        {/if}
+        <!-- Right end on desktop: the item count, or SelectBar while picking. -->
+        <div class={"flex items-center justify-end whitespace-nowrap max-[719px]:order-last max-[719px]:empty:hidden " + (isLibrary ? "min-[720px]:w-[136px]" : "")}>
+          {#if isLibrary && selection.active}
+            <SelectBar onchanged={() => void grid.goTo(grid.page)} />
+          {:else if wide}
+            {#if grid.total != null}<span class="text-muted-foreground" data-testid="count">{grid.total}</span>
+            {:else if !isLibrary && grid.status === "done" && grid.items.length > 0}<span class="text-sm text-muted-foreground" data-testid="shown">{grid.items.length} shown</span>{/if}
+          {/if}
         </div>
       </div>
     </header>
