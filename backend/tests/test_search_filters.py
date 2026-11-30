@@ -188,6 +188,25 @@ def test_filters_search_capability_all_sources(client: TestClient):
     assert all(src[sid]["search"] is True for sid in ids)
 
 
+def test_favorite_filter_false_on_real_servers(tmp_path):
+    from app.config import Settings
+    from app.main import create_app
+
+    real = TestClient(
+        create_app(
+            Settings(
+                mode="real",
+                real="search",
+                db_path=tmp_path / "p.db",
+                static_dir=tmp_path / "nostatic",
+                _env_file=None,  # pyright: ignore[reportCallIssue]
+            )
+        )
+    )
+    src = real.get("/api/search/filters").json()["sources"]
+    assert all(src[sid]["favorite"] is False for sid in ("stash_images", "stash_videos", "stump_books"))
+
+
 def test_filters_capability_list(client: TestClient):
     src = client.get("/api/search/filters").json()["sources"]
     assert src["danbooru"]["order"] == ["newest", "score"]

@@ -3,8 +3,10 @@
   import { ZOOM_MIN, ZOOM_MAX } from "./layout";
   import { clampInput } from "./pager";
   import Button from "../ui/Button.svelte";
+  import PanelPopover from "./PanelPopover.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Select from "../ui/Select.svelte";
+  import Icon from "../components/Icon.svelte";
   import Slider from "../ui/Slider.svelte";
   import Sheet from "../ui/Sheet.svelte";
   import { fieldClass, selectPillClass } from "../ui/variants";
@@ -22,7 +24,6 @@
     onperpage,
     onzoom,
     onzoompreview,
-    zoomOnly = false,
   }: {
     mode: Mode;
     modes: Mode[];
@@ -34,20 +35,19 @@
     onperpage: (n: number) => void;
     onzoom: (z: number) => void;
     onzoompreview: (z: number) => void;
-    // Only the zoom slider: no per-page select, no mode picker (the merged See all list).
-    zoomOnly?: boolean;
   } = $props();
 
   let custom = $state(false);
   let sheet = $state(false);
   let viewOpen = $state(false);
-  let viewWrap: HTMLDivElement | undefined = $state();
-  let viewBtn: HTMLButtonElement | undefined = $state();
   let vw = $state(1024);
   let customVal = $state("");
   let customBad = $state(false);
 
   const phone = $derived(vw < 720);
+  // Layout needs a choice; per page only where the source has presets (the merged list has none).
+  const showLayout = $derived(modes.length > 1);
+  const showPerPage = $derived(options.length > 0);
 
   const MODE_LABELS: Record<Mode, string> = {
     grid: "Grid",
@@ -93,146 +93,77 @@
   }
 </script>
 
-<svelte:window
-  bind:innerWidth={vw}
-  onpointerdown={(e) => { if (viewOpen && viewWrap && !viewWrap.contains(e.target as Node)) viewOpen = false; }}
-  onkeydown={(e) => { if (viewOpen && e.key === "Escape") { viewOpen = false; viewBtn?.focus(); } }}
-/>
+<svelte:window bind:innerWidth={vw} />
 
-{#snippet shellControls()}
-  {#if !zoomOnly}
-    <div class="flex items-center gap-1.5">
-      <Select aria-label="Per page" class={selectPillClass} value={String(perPage)} onchange={onPerPageChange}>
-        {#each selectOptions as n (n)}
-          <option value={String(n)}>{n}</option>
-        {/each}
-        <option value="custom">Custom...</option>
-      </Select>
-      {#if custom}
-        <input
-          aria-label="Custom per page"
-          inputmode="numeric"
-          class={cn(fieldClass, "w-[4.5em] rounded-full px-3 aria-invalid:border-destructive")}
-          placeholder={String(max)}
-          bind:value={customVal}
-          aria-invalid={customBad}
-          oninput={() => (customBad = false)}
-          onkeydown={(e) => e.key === "Enter" && commitCustom()}
-          onblur={() => commitCustom(true)}
-        />
+{#snippet panel()}
+  <div class="flex flex-col gap-4">
+    {#if showLayout}
+      <div>
+        <p class="mb-1.5 text-sm text-muted-foreground">Layout</p>
+        <div class="flex gap-1" role="group" aria-label="Layout">
+          {#each modes as m (m)}
+            <IconButton variant="pill" icon={m} label={MODE_LABELS[m]} aria-pressed={mode === m} onclick={() => onmode(m)} />
+          {/each}
+        </div>
+      </div>
+    {/if}
+    <div>
+      <p class="mb-1.5 text-sm text-muted-foreground">Tile size</p>
+      <Slider
+        aria-label="Zoom"
+        class="w-full min-w-0"
+        min={ZOOM_MIN}
+        max={ZOOM_MAX}
+        step={1}
+        value={zoom}
+        oninput={(e) => onzoompreview(Number((e.currentTarget as HTMLInputElement).value))}
+        onchange={(e) => onzoom(Number((e.currentTarget as HTMLInputElement).value))}
+      />
+    </div>
+    {#if showPerPage}
+      <div>
+        <p class="mb-1.5 text-sm text-muted-foreground">Per page</p>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <Select aria-label="Per page" class={selectPillClass} value={String(perPage)} onchange={onPerPageChange}>
+            {#each selectOptions as n (n)}
+              <option value={String(n)}>{n}</option>
+            {/each}
+            <option value="custom">Custom...</option>
+          </Select>
+          {#if custom}
+            <input
+              aria-label="Custom per page"
+              inputmode="numeric"
+              class={cn(fieldClass, "w-[4.5em] rounded-full px-3 aria-invalid:border-destructive")}
+              placeholder={String(max)}
+              bind:value={customVal}
+              aria-invalid={customBad}
+              oninput={() => (customBad = false)}
+              onkeydown={(e) => e.key === "Enter" && commitCustom()}
+              onblur={() => commitCustom(true)}
+            />
+          {/if}
+        </div>
         {#if customBad}
-          <span class="text-[13px] text-destructive" role="alert">Use 1 to {max}</span>
+          <p class="mt-1 text-[13px] text-destructive" role="alert">Use 1 to {max}</p>
         {/if}
-      {/if}
-    </div>
-    <div class="flex gap-1" role="group" aria-label="View mode">
-      {#each modes as m (m)}
-        <IconButton variant="pill" icon={m} label={MODE_LABELS[m]} aria-pressed={mode === m} onclick={() => onmode(m)} />
-      {/each}
-    </div>
-  {/if}
-  <Slider
-    aria-label="Zoom"
-    class="w-[120px] min-w-0"
-    min={ZOOM_MIN}
-    max={ZOOM_MAX}
-    step={1}
-    value={zoom}
-    oninput={(e) => onzoompreview(Number((e.currentTarget as HTMLInputElement).value))}
-    onchange={(e) => onzoom(Number((e.currentTarget as HTMLInputElement).value))}
-  />
+      </div>
+    {/if}
+  </div>
 {/snippet}
 
-  {#if !phone}
-    <div class="flex min-w-0 flex-1 items-center gap-2">{@render shellControls()}</div>
-  {:else}
-    <IconButton variant="pill" icon={mode} label="View" aria-haspopup="dialog" onclick={() => (sheet = true)} />
-    <Sheet bind:open={sheet} title="View settings">
-      <div class="flex flex-col items-start gap-3">{@render shellControls()}</div>
-      <Button variant="default" class="mt-4 w-full" onclick={() => (sheet = false)}>Done</Button>
-    </Sheet>
-  {/if}
+{#snippet viewIcon()}
+  <Icon name={mode} />
+{/snippet}
 
-<style>
-  .view-wrap {
-    position: relative;
-  }
-
-  .modes.menu {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    margin-top: 8px;
-    z-index: 20;
-    flex-direction: column;
-    min-width: 10em;
-    padding: 8px;
-    border: 1px solid var(--legacy-text);
-    border-radius: 8px;
-    background: var(--legacy-surface);
-  }
-
-  .pp {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .custom-input {
-    width: 4.5em;
-    height: 44px;
-    padding: 0 8px;
-    border: 1px solid var(--legacy-text);
-    border-radius: 8px;
-    background: var(--legacy-surface, #1e1e1e);
-    color: inherit;
-    font-size: 0.9rem;
-  }
-
-  .custom-input[aria-invalid="true"] {
-    border-color: var(--danger, #e5484d);
-  }
-
-  .custom-err {
-    color: var(--danger, #e5484d);
-    font-size: 0.8rem;
-  }
-
-  .modes {
-    display: flex;
-    gap: 4px;
-  }
-
-  .zoom-wrap {
-    flex: 1;
-    min-width: 80px;
-  }
-
-  .viewbtn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    border: 1px solid var(--legacy-text);
-    border-radius: 8px;
-    background: var(--legacy-surface, #1e1e1e);
-    color: inherit;
-    cursor: pointer;
-    padding: 0;
-  }
-
-  .sheet {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: var(--legacy-surface, #1e1e1e);
-    border-top: 1px solid var(--legacy-text);
-    padding: 16px;
-    z-index: 1001;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-</style>
+{#if phone}
+  <IconButton variant="pill" icon={mode} label={"View: " + MODE_LABELS[mode]} aria-haspopup="dialog" onclick={() => (sheet = true)} />
+  <Sheet bind:open={sheet} title="View settings">
+    {@render panel()}
+    <Button variant="default" class="mt-4 w-full" onclick={() => (sheet = false)}>Done</Button>
+  </Sheet>
+{:else}
+  <PanelPopover bind:open={viewOpen} label={"View: " + MODE_LABELS[mode]} trigger={viewIcon}>
+    {@render panel()}
+  </PanelPopover>
+{/if}
