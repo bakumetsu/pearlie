@@ -60,4 +60,10 @@ describe("SectionRow", () => {
     expect(source).toContain("childList: true");
     expect(source).toContain("roInst.observe(el)");
   });
+
+  it("strip uses the dragScroll action and keeps the scroll metrics hook", () => {
+    expect(source).toContain("use:dragScroll");
+    expect(source).toContain("onscroll={updateMetrics}");
+    expect(source).toContain("pointer-fine:cursor-grab");
+  });
 });
