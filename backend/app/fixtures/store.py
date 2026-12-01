@@ -17,6 +17,9 @@ from app.models import (
     GroupRestoreResult,
     LibraryItem,
     LibraryItemDetail,
+    MoveTarget,
+    MoveTargets,
+    OneshotsTarget,
     Page,
     ProgressResult,
     RestoreResult,
@@ -29,6 +32,7 @@ from app.models import (
     TrashList,
     TrashRestoreFailure,
     TrashResult,
+    UndoMoveResult,
     WebItem,
 )
 from app.paging import clamp_page, pages_for
@@ -95,6 +99,7 @@ class Store:
             self.books: dict[str, dict] = {r["id"]: r for r in raw["books"]}
             self.web: dict[str, list[dict]] = raw["web"]
             self.trash: dict[str, dict] = {}
+            self.moves: dict[str, list[tuple[str, str]]] = {}
             self.retention_days = 7
             self.jobs = JobBoard(self.web)
             self.scenario = "default"
@@ -165,7 +170,68 @@ class Store:
             kwargs["page_thumb_url"] = (
                 f"/api/media/stump/books/{id}/pages/{{n}}/thumb{data.FIXTURE_SRC}"
             )
+        if kinds == "series":
+            kwargs["can_edit"] = bool(kwargs["books"])
+            kwargs["book_count"] = len(kwargs["books"])
         return LibraryItemDetail(**kwargs)
+
+    # ── series moves ───────────────────────────────────────────────
+
+    def remove_books(self, series_id: str, book_ids: list[str], to: dict) -> dict | None:
+        """Move books to another series (the oneshot target is the series id 0 here)."""
+        if series_id not in self.series:
+            return None
+        dest = "0" if to.get("kind") == "oneshot" else str(to.get("series_id") or "")
+        if dest not in self.series:
+            return None
+        group = uuid.uuid4().hex
+        moved: list[dict] = []
+        failed: list[dict] = []
+        with self._lock:
+            for bid in dict.fromkeys(book_ids):
+                raw = self.books.get(bid)
+                if raw is None or str(raw.get("series_id")) != series_id:
+                    failed.append({"book_id": bid, "code": "not_in_series"})
+                    continue
+                raw["series_id"] = int(dest)
+                self.moves.setdefault(group, []).append((bid, series_id))
+                moved.append({"book_id": bid, "new_series_id": dest, "title": raw["title"]})
+            left = any(str(b.get("series_id")) == series_id for b in self.books.values())
+        return {"group": group, "moved": moved, "failed": failed, "series_emptied": not left}
+
+    def undo_move(self, group: str) -> UndoMoveResult | None:
+        with self._lock:
+            rows = self.moves.pop(group, None)
+            if rows is None:
+                return None
+            restored = []
+            for bid, old in rows:
+                self.books[bid]["series_id"] = int(old)
+                restored.append({"book_id": bid, "series_id": old})
+        return UndoMoveResult(restored=restored, failed=[])
+
+    def move_targets(self, series_id: str, q: str, limit: int) -> MoveTargets | None:
+        if series_id not in self.series:
+            return None
+        needle = q.strip().casefold()
+        rows = [
+            r
+            for r in self.visible("series")
+            if r["id"] != series_id and needle in r["title"].casefold()
+        ]
+        rows.sort(key=lambda r: r["title"].casefold())
+        return MoveTargets(
+            oneshots=OneshotsTarget(available=False),
+            series=[
+                MoveTarget(
+                    id=r["id"],
+                    title=r["title"],
+                    thumb_url=r.get("thumb_url"),
+                    book_count=r.get("book_count") or 0,
+                )
+                for r in rows[:limit]
+            ],
+        )
 
     # ── search / filter ────────────────────────────────────────────
 

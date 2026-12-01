@@ -2,7 +2,7 @@ import sqlite3
 from pathlib import Path
 
 # Bump on every new column or table (test_db.py snapshot guard fails otherwise).
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 SCHEMA = """\
 CREATE TABLE IF NOT EXISTS jobs (
@@ -90,6 +90,22 @@ CREATE INDEX IF NOT EXISTS idx_trash_md5 ON trash_items (md5);
 CREATE INDEX IF NOT EXISTS idx_trash_state ON trash_items (state);
 CREATE INDEX IF NOT EXISTS idx_trash_source_post ON trash_items (source, post_id);
 CREATE INDEX IF NOT EXISTS idx_trash_expires ON trash_items (expires_at);
+CREATE TABLE IF NOT EXISTS book_moves (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    target TEXT NOT NULL,
+    library_id TEXT NOT NULL DEFAULT '',
+    old_id TEXT NOT NULL,
+    new_id TEXT NOT NULL DEFAULT '',
+    old_path TEXT NOT NULL,
+    new_path TEXT NOT NULL,
+    old_series_id TEXT NOT NULL DEFAULT '',
+    meta TEXT NOT NULL DEFAULT '{}',
+    state TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_book_moves_group ON book_moves (group_id);
+CREATE INDEX IF NOT EXISTS idx_book_moves_state ON book_moves (state);
 CREATE TABLE IF NOT EXISTS stump_ratings (
     kind TEXT NOT NULL,
     item_id TEXT NOT NULL,
