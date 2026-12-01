@@ -150,6 +150,13 @@ class StumpMover:
             ),
         )
 
+    def _record_recent(self, series_id: str) -> None:
+        self._write(
+            "INSERT INTO move_recent (series_id, chosen_at) VALUES (?, ?) "
+            "ON CONFLICT(series_id) DO UPDATE SET chosen_at = excluded.chosen_at",
+            (series_id, _now()),
+        )
+
     def prune(self) -> None:
         cut = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat()
         self._write(
@@ -229,6 +236,8 @@ class StumpMover:
             )
         emptied = False
         if rows:
+            if dest_series:
+                self._record_recent(dest_series.id)
             drop_walks(c)
             src_local = to_local(s, source.path)
             remove_empty_series_dir(s, c, src_local, src_local)

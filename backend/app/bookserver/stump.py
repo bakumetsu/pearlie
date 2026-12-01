@@ -116,6 +116,14 @@ def book_dto(d: dict) -> BookDTO:
     )
 
 
+def _creators(meta: dict) -> list[str]:
+    """Writers and publisher a series list row already carries (no extra call)."""
+    raw = meta.get("writers") or []
+    names = [raw] if isinstance(raw, str) else list(raw)
+    names.append(meta.get("publisher") or "")
+    return [n.strip() for n in map(str, names) if n.strip()]
+
+
 def series_dto(d: dict) -> SeriesDTO:
     meta = d.get("metadata") or {}
     return SeriesDTO(
@@ -132,6 +140,7 @@ def series_dto(d: dict) -> SeriesDTO:
         summary=meta.get("summary") or "",
         tags=_tags(d),
         links=_links(meta),
+        creators=_creators(meta),
     )
 
 

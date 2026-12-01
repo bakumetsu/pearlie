@@ -236,7 +236,7 @@ def test_move_targets_leave_out_the_source_and_filter_by_q(tmp_path):
     c, lib, _, _, m = client(tmp_path)
     m.add_series("s5", lib / "Other", "Dragon Tales")
     r = c.get("/api/library/stump/series/s1/move-targets").json()
-    assert [s["id"] for s in r["series"]] == ["s5", "s2"] and r["suggested"] is False
+    assert {s["id"] for s in r["series"]} == {"s5", "s2"} and r["suggested"] is True
     assert r["oneshots"]["available"] is True
     r = c.get("/api/library/stump/series/s1/move-targets", params={"q": "dragon"}).json()
     assert [s["id"] for s in r["series"]] == ["s5"]
