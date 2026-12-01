@@ -513,13 +513,14 @@
   /* Video marker: not a control, drawn above the blur overlay so it stays visible. */
   .play-badge {
     position: absolute;
-    bottom: 4px;
-    left: 4px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     z-index: 3;
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.6);
     color: #fff;
