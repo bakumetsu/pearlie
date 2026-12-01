@@ -129,12 +129,6 @@
       perPage,
       shown: grid.items.length,
       total: grid.total,
-      stats: grid.stats
-        ? {
-            megapixels: grid.stats.megapixels ?? null,
-            size_bytes: grid.stats.size_bytes ?? null,
-          }
-        : null,
     })
   );
 

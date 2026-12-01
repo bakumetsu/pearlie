@@ -623,7 +623,7 @@
 
   {#if viewSettings.ready}
     {#if !infinite && grid.status !== "error" && grid.status !== "idle"}
-      <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} stats={grid.stats ? { megapixels: grid.stats.megapixels ?? null, size_bytes: grid.stats.size_bytes ?? null } : null} onpage={setPage} spaced bind:selectEl={pagerEl} />
+      <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} onpage={setPage} spaced bind:selectEl={pagerEl} />
     {/if}
 
     {#if grid.status === "loading" || grid.status === "idle"}
@@ -671,7 +671,7 @@
         <p class="m-0 p-4 text-center text-sm text-muted-foreground" data-testid="end-note">{notice?.includes("page limit") ? "Site page limit reached" : "End of results"}</p>
       {/if}
     {:else if !infinite && grid.status !== "error" && grid.status !== "idle"}
-      <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} stats={grid.stats ? { megapixels: grid.stats.megapixels ?? null, size_bytes: grid.stats.size_bytes ?? null } : null} onpage={setPage} showStats={false} spaced />
+      <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} onpage={setPage} showStats={false} spaced />
     {/if}
   {/if}
 </div>
