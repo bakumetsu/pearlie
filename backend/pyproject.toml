@@ -14,6 +14,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "pytest-xdist",
     "ruff",
     "pyright",
     "setuptools",
@@ -42,4 +43,5 @@ venv = ".venv"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "-n auto"
 markers = ["no_default_origin: test builds requests without the default Origin header"]
