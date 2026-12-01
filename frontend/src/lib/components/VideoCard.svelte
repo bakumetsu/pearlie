@@ -217,8 +217,8 @@
     ></video>
   {/if}
 
-  <span class="play-badge" class:above-res={variant !== "list" && item.height != null} aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M5 3v18l14-9z" /></svg>
+  <span class="play-badge" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 3v18l14-9z" /></svg>
   </span>
 
   {#if variant !== "list" && item.height != null}
@@ -303,20 +303,20 @@
   /* Video marker: not a control, above the blur overlay so it stays visible. */
   .play-badge {
     position: absolute;
-    bottom: 4px;
-    left: 4px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     z-index: 3;
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     color: #fff;
     pointer-events: none;
-  }
-  .play-badge.above-res {
-    bottom: 32px;
   }
   .duration,
   .res {
