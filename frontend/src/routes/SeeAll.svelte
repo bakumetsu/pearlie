@@ -76,7 +76,8 @@
   const seed = $derived(match.query.get("seed") ?? undefined);
   const page = $derived(pageOf(match.query.get("page")));
   let vw = $state(1024);
-  const wide = $derived(vw >= 720);  const vs = $derived(viewSettings.get(source));
+  const wide = $derived(vw >= 720);
+  const vs = $derived(viewSettings.get(source));
   // The merged list is always infinite: no total, no pager.
   const merged = $derived(source === "merged");
   const infinite = $derived(merged || (options.values?.infinite_scroll ?? false));
@@ -111,7 +112,7 @@
   });
 
   const grid = $derived(gridFor(kind));
-  const rangeLine = $derived(rangeText({ page: grid.page, perPage: vs.per_page, shown: grid.items.length, total: grid.total }));
+  const rangeLine = $derived(infinite ? "" : rangeText({ page: grid.page, perPage: vs.per_page, shown: grid.items.length, total: grid.total }));
 
   const wallMode = $derived(source === "stash_images" && (vs.mode === "wall" || vs.mode === "masonry"));
   const rawOpen = $derived(parseOpen(match.query));

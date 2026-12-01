@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import App from "../App.svelte";
+import { options } from "../lib/stores/options.svelte";
 import toolbarSrc from "../lib/browse/Toolbar.svelte?raw";
 import sheetSrc from "../lib/browse/FilterSheet.svelte?raw";
 import seeAllSrc from "./SeeAll.svelte?raw";
@@ -20,6 +21,7 @@ describe("SeeAll toolbar", () => {
   let sectionNotice: unknown;
   let sectionError: unknown;
   let sectionEmpty: boolean;
+  let infiniteScroll: boolean;
 
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {} });
@@ -41,11 +43,13 @@ describe("SeeAll toolbar", () => {
     sectionNotice = null;
     sectionError = null;
     sectionEmpty = false;
+    infiniteScroll = false;
     const json = (body: unknown, status = 200) =>
       Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
     globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "http://localhost");
       if (url.pathname === "/api/view-settings") return json({}, 404);
+      if (url.pathname === "/api/options") return json({ sfw: false, sfw_set: true, player_rate: 1, player_rate_set: true, source_pace: {}, infinite_scroll: infiniteScroll });
       if (url.pathname === "/api/search/filters") {
         if (filtersMode === "hold") return new Promise(() => {});
         return filtersMode === "fail" ? json({}, 500) : json({ sources: caps });
@@ -95,6 +99,18 @@ describe("SeeAll toolbar", () => {
     expect(range.nextElementSibling).toBe(shown);
     expect(range.closest("header")).not.toBeNull();
     expect(screen.getAllByText("1-2").length).toBe(1);
+  });
+
+  it("infinite scroll shows no range", async () => {
+    await ready();
+    await vi.waitFor(() => expect(options.values).not.toBeNull());
+    expect(screen.queryByTestId("range")).not.toBeNull();
+    options.set({ infinite_scroll: true });
+    try {
+      await vi.waitFor(() => expect(screen.queryByTestId("range")).toBeNull());
+    } finally {
+      options.set({ infinite_scroll: false });
+    }
   });
 
   it("desktop: Sort radio is one request with order=score", async () => {
