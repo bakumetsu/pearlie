@@ -110,6 +110,7 @@
   :global(.d52) .th { border-radius: 12px; background: var(--card); }
   :global(.d52) .tile:hover .th { box-shadow: 0 0 0 2px var(--border-strong); }
   :global(.d52) .tile.cont .th { box-shadow: 0 0 0 2px var(--progress); }
+  :global(.d52) .tile.on .th { box-shadow: 0 0 0 3px var(--primary, var(--accent)); }
   :global(.d52) .tile:focus-visible, :global(.d52) .row:focus-visible { outline-color: var(--ring); }
   :global(.d52) .tick { background: var(--primary); color: var(--primary-foreground); }
   :global(.d52) .row { color: var(--foreground); }
