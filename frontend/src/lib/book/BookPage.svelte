@@ -135,6 +135,8 @@
   .bp.d52 :global(.btn.primary) { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
   .bp.d52 :global(.ib:focus-visible), .bp.d52 :global(.btn:focus-visible), .bp.d52 :global(.chip:focus-visible) { outline-color: var(--ring); }
   .bp.d52 .acts :global(.ib) { background: transparent; border-color: transparent; }
+  /* Back arrow and the tools icon (series list/grid toggle): icon only, no button background. */
+  .bp .bar :global(.back), .bp .tl :global(.ib), .bp.d52 .bar :global(.back), .bp.d52 .tl :global(.ib) { background: transparent; border-color: transparent; }
   .bp.d52 .cover { border-radius: 12px; background: var(--card); }
   .bp.d52 .by { color: var(--muted-foreground); }
   .bp.d52 .ratio { background: var(--border); }
