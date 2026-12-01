@@ -18,6 +18,13 @@ const answers = new Map<string, { at: number; res: SearchResult }>();
 type SearchParams = Parameters<Api["search"]>[0];
 type SearchResult = Awaited<ReturnType<Api["search"]>>;
 
+// Counts the Discover batches: a new query, source set or forced re-run. See all adds it to its list key,
+// so a list opened for an older batch is never taken for the current one.
+let batchCount = $state(0);
+export function searchBatch(): number {
+  return batchCount;
+}
+
 export function clearSearchAnswers(): void {
   answers.clear();
   clearMergedAnswers();
@@ -85,6 +92,7 @@ export function createSearch(api: Api, opts?: { debounceMs?: number }) {
       return;
     }
     lastKey = key;
+    batchCount++;
 
     banner = null;
     clearTimer();
