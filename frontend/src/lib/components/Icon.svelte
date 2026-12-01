@@ -13,7 +13,7 @@
     | "skip-back" | "skip-forward" | "rewind" | "fast-forward" | "replay-10" | "forward-10"
     | "zoom-in" | "zoom-out" | "info" | "order" | "shield"
     | "wand-sparkles" | "mouse-pointer"
-    | "ban" | "octagon-x" | "triangle-alert" | "bug" | "copy" | "history" | "ellipsis";
+    | "ban" | "octagon-x" | "triangle-alert" | "bug" | "copy" | "history" | "ellipsis" | "pencil" | "folder-output";
 
   const paths: Record<IconName, string[]> = {
     "search": [
@@ -429,6 +429,15 @@
       "M5 12h.01",
       "M12 12h.01",
       "M19 12h.01",
+    ],
+    "pencil": [
+      "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      "m15 5 4 4",
+    ],
+    "folder-output": [
+      "M2 7.5V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1.5",
+      "M2 13h10",
+      "m5 10-3 3 3 3",
     ],
   };
 </script>

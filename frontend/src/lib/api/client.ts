@@ -25,6 +25,10 @@ export type TrashList = S["TrashList"];
 export type TrashEmptied = S["TrashEmptied"];
 export type TrashBatchResult = S["TrashBatchResult"];
 export type GroupRestoreResult = S["GroupRestoreResult"];
+export type MoveTargets = S["MoveTargets"];
+export type RemoveBooksBody = S["RemoveBooksBody"];
+export type RemoveBooksResult = S["RemoveBooksResult"];
+export type UndoMoveResult = S["UndoMoveResult"];
 export type TrashRoot = { index: number; stash_path: string; state: "ok" | "not_reachable" | "other_volume" };
 export type TrashStatus = { roots: TrashRoot[] };
 export type TrashFolder = {
@@ -158,6 +162,9 @@ export interface Api {
   restore(token: string, signal?: AbortSignal): Promise<RestoreResult>;
   trashItems(items: S["TrashBatchItem"][], signal?: AbortSignal): Promise<TrashBatchResult>;
   restoreGroup(group: string, signal?: AbortSignal): Promise<GroupRestoreResult>;
+  moveTargets(seriesId: string, p: { q?: string; limit?: number; bookIds?: string[] }, signal?: AbortSignal): Promise<MoveTargets>;
+  removeBooks(seriesId: string, body: RemoveBooksBody, signal?: AbortSignal): Promise<RemoveBooksResult>;
+  undoMove(group: string, signal?: AbortSignal): Promise<UndoMoveResult>;
   deleteForGood(token: string, signal?: AbortSignal): Promise<void>;
   trashStatus(signal?: AbortSignal): Promise<TrashStatus>;
   trashFolder(signal?: AbortSignal): Promise<TrashFolder>;
@@ -412,6 +419,32 @@ export function createApi(baseUrl = "", f: typeof fetch = (...a) => fetch(...a))
     restoreGroup(group, signal) {
       return request<GroupRestoreResult>(
         baseUrl + "/api/trash/group/" + encodeURIComponent(group) + "/restore",
+        { method: "POST" },
+        signal,
+      );
+    },
+    moveTargets(seriesId, p, signal) {
+      const qs = new URLSearchParams();
+      if (p.q) qs.set("q", p.q);
+      if (p.limit) qs.set("limit", String(p.limit));
+      if (p.bookIds?.length) qs.set("book_ids", p.bookIds.join(","));
+      const tail = qs.size > 0 ? "?" + qs.toString() : "";
+      return request<MoveTargets>(
+        baseUrl + "/api/library/stump/series/" + encodeURIComponent(seriesId) + "/move-targets" + tail,
+        undefined,
+        signal,
+      );
+    },
+    removeBooks(seriesId, body, signal) {
+      return request<RemoveBooksResult>(
+        baseUrl + "/api/library/stump/series/" + encodeURIComponent(seriesId) + "/remove-books",
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+        signal,
+      );
+    },
+    undoMove(group, signal) {
+      return request<UndoMoveResult>(
+        baseUrl + "/api/library/stump/moves/" + encodeURIComponent(group) + "/undo",
         { method: "POST" },
         signal,
       );
