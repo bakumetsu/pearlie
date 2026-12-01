@@ -48,4 +48,11 @@ describe("stub api", () => {
     expect(p3.next_page).toBeNull();
     expect(p3.items).toHaveLength(48);
   });
+
+  it("serves /api/connections with a connections list (T-514: Edit crashed on the {} catch-all)", async () => {
+    const body = await (await fetch(`${base}/api/connections`)).json();
+    expect(body.can_store).toBe(true);
+    expect(body.connections.map((c) => c.name)).toEqual(["danbooru", "gelbooru", "rule34", "nhentai", "stash", "stump"]);
+    for (const c of body.connections) expect(Array.isArray(c.fields)).toBe(true);
+  });
 });

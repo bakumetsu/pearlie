@@ -338,6 +338,29 @@ export function createStub() {
           return send(200, { key: "pdk_stub_not_a_secret", id: key.id, expires_at: key.expires_at });
         }
       }
+      // Connections (T-514): without this the catch-all {} left `connections` undefined and Edit crashed.
+      if (url.pathname === "/api/connections" && req.method === "GET") {
+        const conn = (name, address, set) => ({
+          name,
+          address,
+          key: set ? "set" : "missing",
+          address_fixed: false,
+          address_locked: false,
+          key_locked: false,
+          fields: [{ id: "api_key", label: "API key", state: set ? "set" : "missing", locked: false, primary: true }],
+        });
+        return send(200, {
+          can_store: true,
+          connections: [
+            conn("danbooru", "http://danbooru.stub.invalid", true),
+            conn("gelbooru", "http://gelbooru.stub.invalid", false),
+            conn("rule34", "http://rule34.stub.invalid", false),
+            conn("nhentai", "http://nhentai.stub.invalid", false),
+            conn("stash", "http://stash.stub.invalid", true),
+            conn("stump", "http://stump.stub.invalid", true),
+          ],
+        });
+      }
       // Jobs (T-466): one running, one failed, two done, for the Queue groups.
       if (url.pathname === "/api/jobs" && req.method === "GET") {
         const job = (n, state) => ({ id: `job-${n}`, source: "danbooru", post_id: String(n), title: `Job ${n}`, thumb_url: "/api/stub/thumb/" + n, target: "stash", state, progress: state === "done" ? 1 : 0.4, eta_s: null, pages_done: null, pages_total: null, error: state === "failed" ? "boom" : null, error_code: null, library_ref: null, created_at: new Date(Date.now() - n * 6e4).toISOString(), finished_at: state === "done" ? new Date(Date.now() - n * 3e4).toISOString() : null });
