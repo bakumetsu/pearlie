@@ -100,6 +100,7 @@ class TrashStore:
         self.default_dir = trash_dir
         self._lock = threading.Lock()
         self._owned_cache: tuple[float, set[str]] | None = None
+        self.scanned_ids: set[str] = set()  # trashed Stump ids the scan already dropped
         # called with a library id after a Stump record was purged (the StumpTrash sets it)
         self.on_stump_purge: Callable[[str], None] | None = None
 
@@ -311,6 +312,8 @@ class TrashStore:
             ).fetchall()
         finally:
             conn.close()
+        for sid, n in self._trash_deltas().items():
+            by_series[sid] = by_series.get(sid, 0) - n
         for r in rows:
             try:
                 scanned = bool(json.loads(r["meta"] or "{}").get("scanned"))
@@ -328,6 +331,29 @@ class TrashStore:
             else:
                 by_series[r["target"]] = by_series.get(r["target"], 0) - sign
         return by_series, by_lib
+
+    def _trash_deltas(self) -> dict[str, int]:
+        """Books in the trash that Stump still lists, per source series (until its scan)."""
+        conn = connect(self._db)
+        try:
+            rows = conn.execute(
+                f"SELECT entity_id, meta FROM trash_items WHERE {_BOOK_TARGET_SQL} "
+                "AND kind = 'book' AND state IN ('moving','trashed')",
+                BOOK_TARGETS,
+            ).fetchall()
+        finally:
+            conn.close()
+        out: dict[str, int] = {}
+        for r in rows:
+            if r["entity_id"] in self.scanned_ids:
+                continue
+            try:
+                sid = str(json.loads(r["meta"] or "{}").get("series_id") or "")
+            except ValueError:
+                continue
+            if sid:
+                out[sid] = out.get(sid, 0) + 1
+        return out
 
     def pending_moves(self) -> int:
         conn = connect(self._db)

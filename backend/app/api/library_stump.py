@@ -6,11 +6,15 @@ from app.fixtures.store import store
 from app.models import (
     LibraryItem,
     LibraryItemDetail,
+    MoveTargets,
     Page,
     PatchBody,
     ProgressBody,
     ProgressResult,
+    RemoveBooksBody,
+    RemoveBooksResult,
     TrashResult,
+    UndoMoveResult,
 )
 
 router = APIRouter(prefix="/api", dependencies=[Depends(slow_dependency)])
@@ -86,6 +90,31 @@ for _kind in ("series", "books"):
 def set_progress(id: str, body: ProgressBody) -> ProgressResult:
     """Update reading progress for a book."""
     result = store.set_progress(id, body.page)
+    if result is None:
+        raise ApiError(404, "not_found", "Item not found")
+    return result
+
+
+@router.post("/library/stump/series/{id}/remove-books", response_model=RemoveBooksResult)
+def remove_books(id: str, body: RemoveBooksBody) -> dict:
+    """Move books out of a series (demo data)."""
+    result = store.remove_books(id, body.book_ids, body.to.model_dump())
+    if result is None:
+        raise ApiError(404, "not_found", "Item not found")
+    return result
+
+
+@router.post("/library/stump/moves/{group}/undo")
+def undo_move(group: str) -> UndoMoveResult:
+    result = store.undo_move(group)
+    if result is None:
+        raise ApiError(404, "not_found", "Move not found or expired")
+    return result
+
+
+@router.get("/library/stump/series/{id}/move-targets")
+def move_targets(id: str, q: str = "", limit: int = Query(30, ge=1, le=50)) -> MoveTargets:
+    result = store.move_targets(id, q, limit)
     if result is None:
         raise ApiError(404, "not_found", "Item not found")
     return result

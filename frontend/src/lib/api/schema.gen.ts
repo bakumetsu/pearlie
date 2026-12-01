@@ -220,6 +220,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/stump/series/{id}/remove-books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Books
+         * @description Move books out of a series (demo data).
+         */
+        post: operations["remove_books_api_library_stump_series__id__remove_books_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/stump/moves/{group}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Move */
+        post: operations["undo_move_api_library_stump_moves__group__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/stump/series/{id}/move-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Move Targets */
+        get: operations["move_targets_api_library_stump_series__id__move_targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/stash/images": {
         parameters: {
             query?: never;
@@ -2155,6 +2209,18 @@ export interface components {
             /** Source Url Text */
             source_url_text?: string | null;
             /**
+             * Can Edit
+             * @description Stump series detail only. True when books can be removed from the series.
+             * @default false
+             */
+            can_edit: boolean;
+            /**
+             * Pending Moves
+             * @description Stump series detail only. Book moves the library scan has not finished.
+             * @default 0
+             */
+            pending_moves: number;
+            /**
              * Page Url
              * @description Book detail only. URL template with a literal {n} placeholder for the 1-based page number, e.g. /api/media/stump/books/7/pages/{n}. Replace {n} to get a page image.
              */
@@ -2249,6 +2315,74 @@ export interface components {
              * @enum {string}
              */
             state: "ok" | "down" | "not_configured";
+        };
+        /** MoveFailed */
+        MoveFailed: {
+            /** Book Id */
+            book_id: string;
+            /** Code */
+            code: string;
+        };
+        /** MoveTarget */
+        MoveTarget: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Thumb Url */
+            thumb_url?: string | null;
+            /**
+             * Book Count
+             * @default 0
+             */
+            book_count: number;
+            /**
+             * Matched
+             * @default true
+             */
+            matched: boolean;
+        };
+        /** MoveTargets */
+        MoveTargets: {
+            oneshots: components["schemas"]["OneshotsTarget"];
+            /** Series */
+            series: components["schemas"]["MoveTarget"][];
+            /**
+             * Suggested
+             * @default false
+             */
+            suggested: boolean;
+            /**
+             * Pending Moves
+             * @default 0
+             */
+            pending_moves: number;
+        };
+        /** MoveTo */
+        MoveTo: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "oneshot" | "series";
+            /** Series Id */
+            series_id?: string | null;
+        };
+        /** MovedBook */
+        MovedBook: {
+            /** Book Id */
+            book_id: string;
+            /** New Series Id */
+            new_series_id: string;
+            /** Title */
+            title: string;
+        };
+        /** OneshotsTarget */
+        OneshotsTarget: {
+            /** Available */
+            available: boolean;
+            /** Name */
+            name?: string | null;
         };
         /** Options */
         Options: {
@@ -2547,6 +2681,23 @@ export interface components {
             /** Tag */
             tag: string;
         };
+        /** RemoveBooksBody */
+        RemoveBooksBody: {
+            /** Book Ids */
+            book_ids: string[];
+            to: components["schemas"]["MoveTo"];
+        };
+        /** RemoveBooksResult */
+        RemoveBooksResult: {
+            /** Group */
+            group: string;
+            /** Moved */
+            moved: components["schemas"]["MovedBook"][];
+            /** Failed */
+            failed: components["schemas"]["MoveFailed"][];
+            /** Series Emptied */
+            series_emptied: boolean;
+        };
         /** RestartIn */
         RestartIn: {
             /**
@@ -2566,6 +2717,13 @@ export interface components {
         /** RestoreResult */
         RestoreResult: {
             item: components["schemas"]["LibraryItem"];
+        };
+        /** RestoredBook */
+        RestoredBook: {
+            /** Book Id */
+            book_id: string;
+            /** Series Id */
+            series_id: string;
         };
         /** RollbackIn */
         RollbackIn: {
@@ -3001,6 +3159,13 @@ export interface components {
             /** Retention Days */
             retention_days: number;
             item: components["schemas"]["TrashItem"];
+        };
+        /** UndoMoveResult */
+        UndoMoveResult: {
+            /** Restored */
+            restored: components["schemas"]["RestoredBook"][];
+            /** Failed */
+            failed: components["schemas"]["MoveFailed"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -3619,6 +3784,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgressResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_books_api_library_stump_series__id__remove_books_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveBooksBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoveBooksResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_move_api_library_stump_moves__group__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoMoveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_targets_api_library_stump_series__id__move_targets_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveTargets"];
                 };
             };
             /** @description Validation Error */

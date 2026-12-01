@@ -153,7 +153,8 @@ class StumpMover:
     def prune(self) -> None:
         cut = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat()
         self._write(
-            "DELETE FROM book_moves WHERE created_at < ? AND state NOT IN ('moving','moved','undoing')",
+            "DELETE FROM book_moves WHERE created_at < ? "
+            "AND state NOT IN ('moving','moved','undoing')",
             (cut,),
         )
 

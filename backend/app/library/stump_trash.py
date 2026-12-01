@@ -390,6 +390,7 @@ class StumpTrash:
             logger.warning("trash stump scan failed code=%s: items stay hidden", e.code)
             return
         self._settle(items)
+        self._store.scanned_ids.update(i for k, i in items if k == "book" and self._settled(k, i))
         self._store.clear_purged([i for k, i in items if self._settled(k, i)])
         self._drop_walks()  # a walk taken before the scan still lists the items
         self.empty_if_ours(library_id)
