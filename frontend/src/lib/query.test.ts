@@ -99,6 +99,9 @@ describe("sectionsFor", () => {
     expect(sectionsFor("images", [])).toEqual(["stash_images"]);
     expect(sectionsFor("videos", [])).toEqual(["stash_videos"]);
     expect(sectionsFor("books", [])).toEqual(["stump_books"]);
+    expect(sectionsFor("images", ["danbooru", "nhentai"])).toEqual(["stash_images", "danbooru", "nhentai"]);
+    expect(sectionsFor("videos", ["gelbooru"])).toEqual(["stash_videos", "gelbooru"]);
+    expect(sectionsFor("books", ["rule34"])).toEqual(["stump_books", "rule34"]);
     expect(sectionsFor("web", ["gelbooru", "rule34"])).toEqual(["gelbooru", "rule34"]);
   });
 });

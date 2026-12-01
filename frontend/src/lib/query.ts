@@ -145,18 +145,18 @@ export const LIBRARY_SECTIONS: SectionId[] = [
   "stump_books",
 ];
 
-/** Resolve the active section ids for a pill and site selection. An empty query leaves the library rows out (the Library page has them). */
+/** Resolve the active section ids for a pill and site selection. A library pill shows its library row first, then the ticked sites. An empty query leaves the library rows out (the Library page has them). */
 export function sectionsFor(pill: Pill, sites: SiteId[], emptyQuery = false): SectionId[] {
   switch (pill) {
     case "all":
       // The selected sites' rows come first, with or without chips; library rows below.
       return emptyQuery ? [...sites] : [...sites, ...LIBRARY_SECTIONS];
     case "images":
-      return ["stash_images"];
+      return ["stash_images", ...sites];
     case "videos":
-      return ["stash_videos"];
+      return ["stash_videos", ...sites];
     case "books":
-      return ["stump_books"];
+      return ["stump_books", ...sites];
     case "web":
       return sites;
   }
