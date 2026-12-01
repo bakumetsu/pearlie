@@ -15,6 +15,14 @@ function tile(id: string) {
   };
 }
 
+describe("SeeAll batch", () => {
+  it("web lists are keyed by the Discover batch, library lists are not", () => {
+    expect(seeAllSrc).toContain("searchBatch()");
+    expect(seeAllSrc).toContain("[batchKey, source,");
+    expect(seeAllSrc).toContain('sourceToKind(source) ? "" : String(searchBatch())');
+  });
+});
+
 describe("SeeAll title", () => {
   it("hides an unknown total", () => {
     expect(seeAllSrc).toContain("grid.total != null");

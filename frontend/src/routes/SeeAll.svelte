@@ -30,7 +30,7 @@
   import WallOverlay from "../lib/browse/WallOverlay.svelte";
   import Toolbar from "../lib/browse/Toolbar.svelte";
   import SeeAllSearch from "../lib/browse/SeeAllSearch.svelte";
-  import { cachedSearch, clearSearchAnswers } from "../lib/stores/search.svelte";
+  import { cachedSearch, clearSearchAnswers, searchBatch } from "../lib/stores/search.svelte";
   import { nextAutohide } from "../lib/browse/autohide";
   import { parseOrder, parseRating } from "../lib/browse/filters";
   import type { SourceFilters } from "../lib/api/client";
@@ -196,8 +196,10 @@
   const sortValue = $derived(isLibrary ? sort : order);
   const favoritesAvail = $derived(isLibrary && (caps?.favorite ?? true));
 
+  // Web lists belong to the Discover batch that was current when they opened; library lists have no batch.
+  const batchKey = $derived(sourceToKind(source) ? "" : String(searchBatch()));
   const listKey = $derived(
-    [source, q, sort, favorite ? "1" : "0", order, ratingKey, seed ?? "", String(vs.per_page), infinite ? "inf" : "pg", sfw?.on ? "safe" : "open"].join("|"),
+    [batchKey, source, q, sort, favorite ? "1" : "0", order, ratingKey, seed ?? "", String(vs.per_page), infinite ? "inf" : "pg", sfw?.on ? "safe" : "open"].join("|"),
   );
 
   $effect(() => {
