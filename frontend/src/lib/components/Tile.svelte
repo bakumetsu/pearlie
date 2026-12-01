@@ -227,7 +227,7 @@
         <span class="site-badge" aria-hidden="true">{#if badgeIcon && !badgeBroken}<img class="site-badge-img" src={`/api/site-icons/${badgeIcon}`} alt="" width="22" height="22" onerror={() => (badgeBroken = true)} />{:else}{badge}{/if}</span>
       {/if}
       {#if w.media_kind === "video"}
-        <span class="play-badge" aria-hidden="true"><Icon name="play" size={14} /></span>
+        <span class="play-badge" aria-hidden="true"><Icon name="play" size={18} /></span>
       {/if}
       {#if saveState === "in_library" || w.saved}
         {#if savedHref}
@@ -519,10 +519,12 @@
     z-index: 3;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     color: #fff;
     pointer-events: none;
   }
