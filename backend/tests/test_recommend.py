@@ -301,3 +301,96 @@ def test_small_seed_floor_is_lower() -> None:
         _cand(f"n{i}", set()) for i in range(30)
     ]
     assert [c.key for c in rec.rank({"a", "b", "c", "d"}, set(), pool)] == ["hit"]
+
+
+# --- copies of one work (T-511) ---
+
+
+def _copy(key: str, title: str, tags: set[str], people: set[str] | None = None) -> rec.Cand:
+    c = _cand(key, tags, people)
+    c.title = title
+    c.lang = rec.lang_of(tags, title)
+    return c
+
+
+def test_core_title_strips_marks_and_keeps_volume() -> None:
+    assert rec.core_title("(C99) [Grp (Mei)] Ｓｕｍｍｅｒ  Day {Tl} [English] [Digital]") == (
+        "summer day"
+    )
+    assert rec.core_title("Title (Vol. 2) [English]") == "title vol 2"
+    assert rec.core_title("Title [Part 2]") != rec.core_title("Title [Part 1]")
+    assert rec.core_title("Title Vol 1") != rec.core_title("Title Vol 2")
+
+
+def test_same_work_rules() -> None:
+    mei = {"mei"}
+    assert rec.same_work(
+        _copy("a", "[Mei] Summer Day", set(), mei), _copy("b", "Summer Day", set())
+    )
+    assert not rec.same_work(
+        _copy("a", "[Mei] Summer Day", set(), mei), _copy("b", "[Rin] Summer Day", set(), {"rin"})
+    )
+    assert not rec.same_work(
+        _copy("a", "[Mei] Love", set(), mei), _copy("b", "[Rin] Love", set(), {"rin"})
+    )
+    a, b = _copy("a", "Love", set()), _copy("b", "Love", set())
+    assert not rec.same_work(a, b)  # short generic title, no people on both sides
+    a.md5 = b.md5 = "abc"
+    assert rec.same_work(a, b)  # the same MD5 always merges
+
+
+def test_dedupe_drops_seed_copies_and_keeps_one_per_work() -> None:
+    seed = _copy("s", "[Mei] Summer Day [English]", {"language:english"}, {"mei"})
+    ranked = [
+        _copy("jp1", "[Mei] Summer Day", {"language:japanese"}, {"mei"}),
+        _copy("other_zh", "[Rin] Winter Night [Chinese]", {"language:chinese"}, {"rin"}),
+        _copy("other_jp", "[Rin] Winter Night", {"language:japanese"}, {"rin"}),
+        _copy("other_en", "[Rin] Winter Night [English]", {"language:english"}, {"rin"}),
+        _copy("v1", "[Ken] Saga Vol 1", set(), {"ken"}),
+        _copy("v2", "[Ken] Saga Vol 2", set(), {"ken"}),
+    ]
+    assert [c.key for c in rec.dedupe_copies(seed, ranked)] == ["other_en", "v1", "v2"]
+    seed.lang = "ja"  # the seed's language wins over English
+    assert [c.key for c in rec.dedupe_copies(seed, ranked)][0] == "other_jp"
+    seed.lang = ""
+    plain = [_copy("a", "Winter Night", set(), {"rin"}), _copy("b", "Winter Night", set(), {"rin"})]
+    assert [c.key for c in rec.dedupe_copies(seed, plain)] == ["a"]  # else the top ranked
+
+
+def test_stump_recommend_hides_copies_and_refills(tmp_path) -> None:
+    books = [
+        _book(1, SHARED, "[Grp (Mei)] Seed [English]"),
+        _book(2, SHARED, "[Grp (Mei)] Seed [Japanese]"),
+        _book(3, SHARED, "[Grp (Mei)] Seed [Chinese]"),
+        _book(4, SHARED, "[Rin] Other [Chinese]"),
+        _book(5, SHARED, "[Rin] Other [English]"),
+        _book(6, SHARED, "[Ken] Love"),
+        _book(7, SHARED, "[Zed] Love"),
+        _book(8, SHARED, "[Ken] Saga Vol 1"),
+        _book(9, SHARED, "[Ken] Saga Vol 2"),
+    ]
+    client = _app(tmp_path, books)
+    r = client.get("/api/recommend", params={"source": "stump", "id": "b1", "limit": 6})
+    assert r.status_code == 200, r.text
+    ids = [i["id"] for i in r.json()["items"]]
+    assert not {"b2", "b3"} & set(ids)  # copies of the seed
+    assert "b5" in ids and "b4" not in ids  # one copy per other work: English
+    assert {"b6", "b7", "b8", "b9"} <= set(ids)  # Love by 2 authors, Vol 1 and Vol 2 stay
+    assert len(ids) == 5
+
+
+def test_nhentai_recommend_hides_copies(tmp_path) -> None:
+    pairs = [("tag", f"t{i}") for i in range(8)]
+    rows = [
+        _gallery(1, [("artist", "mei"), ("language", "english"), *pairs]),
+        _gallery(2, [("artist", "mei"), ("language", "japanese"), *pairs]),
+        _gallery(3, [("artist", "mei"), ("language", "chinese"), *pairs]),
+        _gallery(4, [("artist", "rin"), ("language", "chinese"), *pairs]),
+        _gallery(5, [("artist", "rin"), ("language", "japanese"), *pairs]),
+    ]
+    for row, title in zip(rows, ["Seed Story"] * 3 + ["Other Tale"] * 2, strict=True):
+        row["title"] = {"english": title, "pretty": title}
+    client = _app(tmp_path, nh=_handler([], rows))
+    r = client.get("/api/recommend", params={"source": "nhentai", "id": "1"})
+    assert r.status_code == 200, r.text
+    assert [i["id"] for i in r.json()["items"]] == ["4"]  # copies of the seed gone, one Other Tale

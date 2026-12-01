@@ -9,8 +9,11 @@ from __future__ import annotations
 import logging
 import math
 import random
+import re
 import typing
+import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Literal
 
 from fastapi import APIRouter, Query, Request
@@ -71,6 +74,9 @@ class Cand:
     payload: object
     score: float = 0.0
     same_author: bool = False
+    title: str = ""
+    md5: str = ""
+    lang: str = ""
     extra: dict[str, object] = field(default_factory=dict)
 
 
@@ -111,6 +117,103 @@ def rank(seed_tags: set[str], seed_people: set[str], pool: list[Cand]) -> list[C
     return kept
 
 
+# --- copies of the same work (T-511) ---
+
+_GROUP_RE = re.compile(
+    r"^(?:\[([^\]]*)\]|\(([^)]*)\)|\{([^}]*)\}|【([^】]*)】|「([^」]*)」|『([^』]*)』)"
+)
+_END_GROUP_RE = re.compile(
+    r"(?:\[([^\]]*)\]|\(([^)]*)\)|\{([^}]*)\}|【([^】]*)】|「([^」]*)」|『([^』]*)』)$"
+)
+# A bracket group that names a volume or part is part of the title: Vol 1 and Vol 2 differ.
+_VOLUME_RE = re.compile(
+    r"^(?:(?:vol(?:ume)?|v|part|pt|chapter|ch|ep(?:isode)?|no|book|#)\.?\s*\d+"
+    r"|第?\s*\d+\s*[巻話章部卷集]|[上中下]巻?|前編|後編|前篇|後篇|完結?)$"
+)
+_LANGS = {
+    "english": "en",
+    "japanese": "ja",
+    "chinese": "zh",
+}
+_TITLE_LANGS = (
+    ("en", ("english", "英語", "英訳", "英文")),
+    ("zh", ("chinese", "中国翻訳", "中国語", "中文", "汉化", "漢化", "汉化组")),
+    ("ja", ("japanese", "日本語")),
+)
+_MIN_CORE = 3  # chars; a shorter core title never merges (only the MD5 can)
+_LONG_CORE = 8  # chars, or 2 words: the least a core title needs when neither side has people
+
+
+def _group_text(m: re.Match[str]) -> str:
+    return next((g for g in m.groups() if g is not None), "").strip()
+
+
+@lru_cache(maxsize=4096)
+def core_title(title: str) -> str:
+    """The title without leading and trailing [artist], (event), {translator}, [language] groups.
+
+    A group that holds a volume or part marker stays. Width and case are folded.
+    """
+    s = unicodedata.normalize("NFKC", title or "").casefold().strip()
+    while (m := _GROUP_RE.match(s)) and not _VOLUME_RE.match(_group_text(m)):
+        s = s[m.end() :].strip()
+    while (m := _END_GROUP_RE.search(s)) and not _VOLUME_RE.match(_group_text(m)):
+        s = s[: m.start()].strip()
+    return " ".join(re.sub(r"[\W_]+", " ", s).split())
+
+
+def lang_of(tags: typing.Iterable[str], title: str) -> str:
+    """Language code (en, ja, zh) from a language tag or a title bracket; "" if unknown."""
+    for t in tags:
+        name = _fold(t).removeprefix("language:").strip()
+        if name in _LANGS:
+            return _LANGS[name]
+    s = unicodedata.normalize("NFKC", title or "").casefold()
+    for m in re.finditer(r"\[([^\]]*)\]|\(([^)]*)\)|\{([^}]*)\}", s):
+        text = _group_text(m)
+        for code, words in _TITLE_LANGS:
+            if any(w in text for w in words):
+                return code
+    return ""
+
+
+def same_work(a: Cand, b: Cand) -> bool:
+    """True when two candidates are copies of one work (other language, re-upload)."""
+    if a.md5 and a.md5 == b.md5:
+        return True
+    core = core_title(a.title)
+    if len(core) < _MIN_CORE or core != core_title(b.title):
+        return False
+    if a.people and b.people:
+        return bool(a.people & b.people)
+    if a.people or b.people:
+        return True
+    return len(core.split()) >= 2 or len(core) >= _LONG_CORE
+
+
+def dedupe_copies(seed: Cand, ranked: list[Cand]) -> list[Cand]:
+    """Drop copies of the seed; keep one copy per other work, in rank order.
+
+    The copy kept: the seed's language, else English, else the best ranked.
+    """
+    groups: list[list[Cand]] = []
+    for c in ranked:
+        if same_work(seed, c):
+            continue
+        for g in groups:
+            if same_work(g[0], c):
+                g.append(c)
+                break
+        else:
+            groups.append([c])
+    out: list[Cand] = []
+    for g in groups:
+        pick = next((c for c in g if seed.lang and c.lang == seed.lang), None)
+        pick = pick or next((c for c in g if c.lang == "en"), g[0])
+        out.append(pick)
+    return out
+
+
 def _passes(tags: dict[str, list[str]], rules: RuleSet, safe: bool, allow: bool) -> bool:
     """Reject rules and safe mode, as search rows are checked."""
     verdict = evaluate(tags, rules)
@@ -130,6 +233,8 @@ def _book_cand(b: BookDTO) -> Cand:
         tags={_fold(t) for t in b.tags},
         people=_people(artist, group, *b.authors),
         payload=b,
+        title=b.title,
+        lang=lang_of(b.tags, b.title),
     )
 
 
@@ -155,21 +260,28 @@ def _stump_walk(request: Request) -> list[BookDTO]:
     return [b for b in books if not b.deleted and b.id not in owned]
 
 
-def _stump_seed(request: Request, id: str, kind: str) -> tuple[set[str], set[str], set[str]]:
-    """(tags, people, ids to drop) of a book, or of a series with its own books' tags."""
+def _stump_seed(request: Request, id: str, kind: str) -> tuple[Cand, set[str]]:
+    """(seed candidate, ids to drop) of a book, or of a series with its own books' tags."""
     server = book_server_of(request.app)
     try:
         if kind == "series":
             series = server.get_series(id)
             books, _truncated = server.series_books(id)
-            tags = {_fold(t) for t in series.tags} | {_fold(t) for b in books for t in b.tags}
+            raw = [*series.tags, *(t for b in books for t in b.tags)]
             artist, group = title_people(series.title)
-            return tags, _people(artist, group), {b.id for b in books}
+            seed = Cand(
+                key=id,
+                tags={_fold(t) for t in raw},
+                people=_people(artist, group),
+                payload=series,
+                title=series.title,
+                lang=lang_of(raw, series.title),
+            )
+            return seed, {b.id for b in books}
         book = server.get_book(id)
     except BookServerError as e:
         raise ApiError(e.status, e.code, e.message) from None
-    artist, group = title_people(book.title)
-    return {_fold(t) for t in book.tags}, _people(artist, group, *book.authors), {book.id}
+    return _book_cand(book), {book.id}
 
 
 def _stump_rows(
@@ -199,7 +311,15 @@ def _post_author(p: Post) -> str:
 
 def _post_cand(p: Post) -> Cand:
     names = {_fold(n) for scope, ns in p.tags.items() if scope not in _GENERIC_SCOPES for n in ns}
-    return Cand(key=p.post_id, tags=names, people=_post_people(p), payload=p)
+    return Cand(
+        key=p.post_id,
+        tags=names,
+        people=_post_people(p),
+        payload=p,
+        title=p.title or "",
+        md5=p.md5 or "",
+        lang=lang_of(p.tags.get("language", []), p.title or ""),
+    )
 
 
 def _seed_query(post: Post) -> list[str]:
@@ -290,9 +410,9 @@ def recommend(
     rules = load_rules(request.app.state.settings.db_path)
     flags = resolve_safe(request, safe)
     if source == "stump":
-        tags, people, drop = _stump_seed(request, id, kind)
+        seed, drop = _stump_seed(request, id, kind)
         pool = _stump_rows([_book_cand(b) for b in _stump_walk(request)], rules, drop, flags)
-        top = rank(tags, people, pool)[:n]
+        top = dedupe_copies(seed, rank(seed.tags, seed.people, pool))[:n]
         return RecommendResponse(items=[_stump_row(typing.cast(BookDTO, c.payload)) for c in top])
     src = _web_source(request, source)
     seed = _authorize(request, src, id)
@@ -302,7 +422,7 @@ def recommend(
     rows = [p for p in _search_page(request, src, terms, 1)[:SEARCH_ROWS] if p.post_id != id]
     pool = [_post_cand(p) for p in rows if _passes(p.tags, rules, *flags)]
     seed_cand = _post_cand(seed)
-    top = rank(seed_cand.tags, seed_cand.people, pool)[:n]
+    top = dedupe_copies(seed_cand, rank(seed_cand.tags, seed_cand.people, pool))[:n]
     return RecommendResponse(
         items=_web_rows(request, source, [typing.cast(Post, c.payload) for c in top], rules)
     )
