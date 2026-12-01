@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { errorText, getApi } from "../api/client";
-  import type { LibraryItem, LibraryItemDetail } from "../api/client";
+  import type { LibraryItem, LibraryItemDetail, WebItem } from "../api/client";
   import { createSelection } from "../library/selection.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import SeriesEditBar from "./SeriesEditBar.svelte";
@@ -13,6 +13,12 @@
   import SeriesGrid from "./SeriesGrid.svelte";
   import RatingStars from "./RatingStars.svelte";
   import { pickContinue } from "./seriesProgress";
+
+  // The series list grid: its cards show book_count, so a move or Undo patches them in place.
+  type CardGrid = {
+    items: readonly (LibraryItem | WebItem)[];
+    updateById(id: string, patch: Partial<LibraryItem>): boolean;
+  };
 
   let {
     detail: detailProp,
@@ -26,6 +32,7 @@
     onaddtag,
     onremovetag,
     onrejecttag,
+    grid,
   }: {
     detail: LibraryItemDetail;
     tags: string[];
@@ -38,6 +45,7 @@
     onaddtag: (text: string) => void;
     onremovetag: (tag: string) => void;
     onrejecttag?: (tag: string) => void;
+    grid?: CardGrid;
   } = $props();
 
   const api = getApi();
@@ -107,6 +115,12 @@
     const count = Math.max(0, (before.book_count ?? before.books?.length ?? 0) - ids.size);
     return { ...before, books: rest, book_count: count, pending_moves: Math.max(before.pending_moves ?? 0, 1) };
   }
+  // A card the grid does not hold (another list page) is skipped quietly.
+  function bumpCard(id: string, by: number): void {
+    const card = grid?.items.find((i): i is LibraryItem => "kind" in i && i.id === id);
+    if (!card || card.book_count == null) return;
+    grid?.updateById(id, { book_count: Math.max(0, card.book_count + by) });
+  }
   function bringBack(before: LibraryItemDetail, ids: Set<string>): void {
     const cur = live;
     const have = new Set((cur.books ?? []).map((b) => b.id));
@@ -114,6 +128,11 @@
     const count = (cur.book_count ?? cur.books?.length ?? 0) + (rest.length - (cur.books?.length ?? 0));
     live = { ...cur, books: rest, book_count: count, pending_moves: Math.max(cur.pending_moves ?? 0, 1) };
     restoring = new Set([...restoring, ...ids]);
+  }
+  // Card counts follow a move (sign -1) or its Undo (sign +1); series_id is the destination, null for Oneshots or Trash.
+  function bumpCards(n: number, sign: 1 | -1, destId: string | null): void {
+    bumpCard(live.id, sign * n);
+    if (destId) bumpCard(destId, -sign * n);
   }
 
   async function commit(dest: Dest): Promise<void> {
@@ -134,6 +153,7 @@
           return;
         }
         live = without(before, movedIds);
+        bumpCards(movedIds.size, -1, null);
         leaveEdit();
         const noun = movedIds.size === 1 ? "1 book" : `${movedIds.size} books`;
         toasts.push({
@@ -145,6 +165,7 @@
             api.restoreGroup(res.group).then(
               (r) => {
                 bringBack(before, movedIds);
+                bumpCards(movedIds.size, 1, null);
                 if (r.failed.length > 0) toasts.push({ kind: "error", message: `${r.failed.length} could not be restored` });
               },
               (e) => toasts.push({ kind: "error", message: errorText(e) }),
@@ -162,6 +183,8 @@
         return;
       }
       live = without(before, movedIds);
+      const destId = dest.kind === "series" ? dest.series_id : null;
+      bumpCards(movedIds.size, -1, destId);
       const emptied = res.series_emptied;
       leaveEdit();
       const noun = movedIds.size === 1 ? "1 book" : `${movedIds.size} books`;
@@ -175,7 +198,9 @@
         onAction: () => {
           api.undoMove(res.group).then(
             (r) => {
-              bringBack(before, new Set(r.restored.map((x) => x.book_id)));
+              const restored = new Set(r.restored.map((x) => x.book_id));
+              bringBack(before, restored);
+              bumpCards(restored.size, 1, destId);
               if (r.failed.length > 0) toasts.push({ kind: "error", message: `${r.failed.length} could not be restored` });
             },
             (e) => toasts.push({ kind: "error", message: errorText(e) }),
@@ -204,8 +229,10 @@
       live = { ...live };
     }
   }
+  // A destination whose count is ahead of its listed books is waiting for the rescan too.
+  const isWaiting = (d: LibraryItemDetail) => (d.pending_moves ?? 0) > 0 || (d.book_count ?? 0) > (d.books?.length ?? 0);
   $effect(() => {
-    if ((live.pending_moves ?? 0) <= 0) {
+    if (!isWaiting(live)) {
       pollSince = 0;
       return;
     }
