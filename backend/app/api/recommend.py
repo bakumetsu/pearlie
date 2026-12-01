@@ -197,15 +197,24 @@ def dedupe_copies(seed: Cand, ranked: list[Cand]) -> list[Cand]:
     The copy kept: the seed's language, else English, else the best ranked.
     """
     groups: list[list[Cand]] = []
+    by_core: dict[str, list[list[Cand]]] = {}  # people can split one core title into 2 works
+    by_md5: dict[str, list[Cand]] = {}
     for c in ranked:
         if same_work(seed, c):
             continue
-        for g in groups:
-            if same_work(g[0], c):
-                g.append(c)
-                break
+        core = core_title(c.title)
+        bucket = by_core.setdefault(core, []) if len(core) >= _MIN_CORE else []
+        group = by_md5.get(c.md5) if c.md5 else None
+        if group is None:
+            group = next((g for g in bucket if same_work(g[0], c)), None)
+        if group is None:
+            group = [c]
+            groups.append(group)
+            bucket.append(group)
         else:
-            groups.append([c])
+            group.append(c)
+        if c.md5:
+            by_md5.setdefault(c.md5, group)
     out: list[Cand] = []
     for g in groups:
         pick = next((c for c in g if seed.lang and c.lang == seed.lang), None)

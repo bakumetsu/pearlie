@@ -394,3 +394,22 @@ def test_nhentai_recommend_hides_copies(tmp_path) -> None:
     r = client.get("/api/recommend", params={"source": "nhentai", "id": "1"})
     assert r.status_code == 200, r.text
     assert [i["id"] for i in r.json()["items"]] == ["4"]  # copies of the seed gone, one Other Tale
+
+
+def test_dedupe_uses_the_index_not_a_pairwise_scan(monkeypatch) -> None:
+    seed = _copy("s", "[Mei] Seed Story", set(), {"mei"})
+    ranked = [_copy(f"c{i}", f"[Rin] Work number {i}", set(), {"rin"}) for i in range(2000)]
+    ranked += [_copy("dup", "[Rin] Work number 5 [English]", set(), {"rin"})]
+    ranked[7].md5 = ranked[8].md5 = "same"
+    calls = 0
+    real = rec.same_work
+
+    def counting(a: rec.Cand, b: rec.Cand) -> bool:
+        nonlocal calls
+        calls += 1
+        return real(a, b)
+
+    monkeypatch.setattr(rec, "same_work", counting)
+    got = rec.dedupe_copies(seed, ranked)
+    assert len(got) == 1999  # "dup" joins work 5, c8 joins c7 by MD5
+    assert calls <= 2 * len(ranked)
