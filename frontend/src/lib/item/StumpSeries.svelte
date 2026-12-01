@@ -34,7 +34,15 @@
   } = $props();
 
   const books = $derived(detail.books ?? []);
-  const next = $derived(pickContinue(books));
+  // The book being read: the last book in list order with progress. If it is finished, the first unfinished book after it; else the first unfinished book.
+  const next = $derived.by(() => {
+    let last = -1;
+    books.forEach((b, i) => {
+      if ((b.read_page ?? 0) > 0) last = i;
+    });
+    if (last < 0) return pickContinue(books);
+    return pickContinue(books.slice(last)) ?? pickContinue(books);
+  });
   // Continue only when something was read (a finished or a partly read book) and an unfinished book is left; otherwise Read opens book 1.
   const resume = $derived(next !== null && books.some((b) => (b.read_page ?? 0) > 0));
   const target = $derived(resume ? next : (books[0] ?? null));

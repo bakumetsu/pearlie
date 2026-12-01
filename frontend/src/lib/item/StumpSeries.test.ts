@@ -132,4 +132,16 @@ describe("StumpSeries", () => {
     expect(getByText("Read")).toBeTruthy();
     expect(container.querySelector("button.tile.cont")).toBeNull();
   });
+
+  it("outline and Continue follow a later book being read, not book 1", async () => {
+    const { getByText, onopen, container } = setup({ read_count: 0, books: [book("b1"), book("b2"), book("b3", 4), book("b4")] });
+    expect(container.querySelector("button.tile.cont")?.getAttribute("aria-label")).toBe("Book b3");
+    await fireEvent.click(getByText("Continue"));
+    expect(onopen.mock.calls[0][0].id).toBe("b3");
+  });
+
+  it("a finished later book moves the outline to the next unfinished book", () => {
+    const { container } = setup({ read_count: 1, books: [book("b1"), book("b2", 10), book("b3")] });
+    expect(container.querySelector("button.tile.cont")?.getAttribute("aria-label")).toBe("Book b3");
+  });
 });
