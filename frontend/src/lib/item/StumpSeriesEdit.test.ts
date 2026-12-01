@@ -41,7 +41,7 @@ function detailOf(over: Partial<LibraryItemDetail> = {}): LibraryItemDetail {
   } as unknown as LibraryItemDetail;
 }
 
-function setup(over: Partial<LibraryItemDetail> = {}, apiOver: Record<string, unknown> = {}) {
+function setup(over: Partial<LibraryItemDetail> = {}, apiOver: Record<string, unknown> = {}, grid?: unknown) {
   const api = {
     recommend: vi.fn(async () => ({ items: [] })),
     recommendRandom: vi.fn(async () => ({ items: [] })),
@@ -65,7 +65,7 @@ function setup(over: Partial<LibraryItemDetail> = {}, apiOver: Record<string, un
     onrate: vi.fn(), onaddtag: vi.fn(), onremovetag: vi.fn(),
   };
   const context = new Map<unknown, unknown>([[API_CONTEXT_KEY, api as unknown as Api]]);
-  const r = render(StumpSeries, { props: { detail: detailOf(over), tags: [], ...fns }, context });
+  const r = render(StumpSeries, { props: { detail: detailOf(over), tags: [], ...fns, grid: grid as never }, context });
   return { ...r, api, ...fns };
 }
 
@@ -211,5 +211,81 @@ describe("StumpSeries edit mode", () => {
     await fireEvent.click(screen.getByLabelText("Book b1"));
     expect(onopen).not.toHaveBeenCalled();
     expect(pushed().some((t) => t.message.startsWith("Restoring"))).toBe(true);
+  });
+
+  function cards() {
+    const items = [
+      { kind: "series", id: "s1", book_count: 3 },
+      { kind: "series", id: "s9", book_count: 4 },
+    ];
+    const grid = {
+      items,
+      updateById: vi.fn((id: string, patch: { book_count: number }) => {
+        const c = items.find((i) => i.id === id);
+        if (c) c.book_count = patch.book_count;
+        return !!c;
+      }),
+    };
+    return { grid, count: (id: string) => items.find((i) => i.id === id)?.book_count };
+  }
+  async function moveFirst(label: string, pick: () => Promise<void>) {
+    await enterEdit();
+    await fireEvent.click(screen.getByLabelText("Book b1"));
+    await fireEvent.click(screen.getByLabelText("Remove from series"));
+    await pick();
+    await waitFor(() => expect(pushed().length).toBeGreaterThan(0));
+    expect(pushed()[0].message).toContain(label);
+  }
+
+  it("series move patches the source and destination cards, Undo puts them back", async () => {
+    const { grid, count } = cards();
+    const { api } = setup({}, {}, grid);
+    await moveFirst("Dragon Tales", async () => {
+      await waitFor(() => expect(api.moveTargets).toHaveBeenCalled());
+      await fireEvent.click(screen.getByText("Another series..."));
+      await fireEvent.click(await screen.findByText("Dragon Tales"));
+    });
+    expect([count("s1"), count("s9")]).toEqual([2, 5]);
+    pushed()[0].onAction?.();
+    await waitFor(() => expect(api.undoMove).toHaveBeenCalled());
+    await waitFor(() => expect([count("s1"), count("s9")]).toEqual([3, 4]));
+  });
+
+  it("oneshot move lowers the source card and skips a missing destination card", async () => {
+    const { grid, count } = cards();
+    const { api } = setup({}, {}, grid);
+    await moveFirst("Oneshots", async () => {
+      await waitFor(() => expect((screen.getByText("Oneshots").closest("button") as HTMLButtonElement).disabled).toBe(false));
+      await fireEvent.click(screen.getByText("Oneshots"));
+    });
+    expect([count("s1"), count("s9")]).toEqual([2, 4]);
+    pushed()[0].onAction?.();
+    await waitFor(() => expect(api.undoMove).toHaveBeenCalled());
+    await waitFor(() => expect(count("s1")).toBe(3));
+  });
+
+  it("a destination card missing from the grid is skipped quietly", async () => {
+    const grid = { items: [] as { id: string; book_count: number }[], updateById: vi.fn(() => false) };
+    const { api } = setup({}, {}, grid);
+    await moveFirst("Dragon Tales", async () => {
+      await waitFor(() => expect(api.moveTargets).toHaveBeenCalled());
+      await fireEvent.click(screen.getByText("Another series..."));
+      await fireEvent.click(await screen.findByText("Dragon Tales"));
+    });
+    expect(grid.updateById).not.toHaveBeenCalled();
+    expect(pushed().some((t) => t.kind === "error")).toBe(false);
+  });
+
+  it("polls while book_count is ahead of the listed books, stops 30 s after open", async () => {
+    const getItem = vi.fn(async () => detailOf({ pending_moves: 0, book_count: 4 }));
+    setup({ pending_moves: 0, book_count: 4 }, { getItem });
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(getItem).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(40000);
+    const n = getItem.mock.calls.length;
+    expect(n).toBeGreaterThan(5);
+    expect(n).toBeLessThanOrEqual(16);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(getItem.mock.calls.length).toBe(n);
   });
 });

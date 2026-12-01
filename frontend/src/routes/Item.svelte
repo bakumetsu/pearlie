@@ -268,6 +268,7 @@
       onaddtag={(t) => view.addTagInput(t)}
       onremovetag={(t) => view.removeTagByName(t)}
       onrejecttag={(t) => void rejectTag(api, toasts, t)}
+      {grid}
     />
   </div>
 {:else if oneshot}
