@@ -264,8 +264,79 @@ class TrashStore:
             if meta.get("series_gone_id"):
                 ids.add(str(meta["series_gone_id"]))
         ids.update(r["id"] for r in self._purged_rows())
+        ids.update(self._move_owned_ids())
         self._owned_cache = (time.monotonic(), ids)
         return set(ids)
+
+    def forget_owned(self) -> None:
+        self._owned_cache = None
+
+    def _move_owned_ids(self) -> set[str]:
+        """Ids of series moves: the old book while it moves, the new id mid-undo, and the
+        old series when the move (or its undo) emptied or rebuilds the folder."""
+        conn = connect(self._db)
+        try:
+            rows = conn.execute(
+                "SELECT old_id, new_id, old_series_id, meta, state FROM book_moves "
+                "WHERE state IN ('moving','moved','undoing')"
+            ).fetchall()
+        finally:
+            conn.close()
+        ids: set[str] = set()
+        for r in rows:
+            if r["state"] in ("moving", "moved"):
+                ids.add(r["old_id"])
+            elif r["new_id"]:
+                ids.add(r["new_id"])
+            try:
+                emptied = json.loads(r["meta"] or "{}").get("series_emptied")
+            except ValueError:
+                emptied = False
+            if emptied and r["old_series_id"]:
+                ids.add(r["old_series_id"])
+        return ids
+
+    def move_deltas(self, settled: set[str] | None = None) -> tuple[dict[str, int], dict[str, int]]:
+        """Count corrections until Stump's rescan: (by series id, by library for the Oneshots).
+
+        A book hidden but still listed by Stump counts -1 at its source; the destination counts
+        +1 until the scan saw the new book. `scanned` rows are already right in Stump."""
+        by_series: dict[str, int] = {}
+        by_lib: dict[str, int] = {}
+        conn = connect(self._db)
+        try:
+            rows = conn.execute(
+                "SELECT target, library_id, old_series_id, meta, state FROM book_moves "
+                "WHERE state IN ('moving','moved','undoing')"
+            ).fetchall()
+        finally:
+            conn.close()
+        for r in rows:
+            try:
+                scanned = bool(json.loads(r["meta"] or "{}").get("scanned"))
+            except ValueError:
+                scanned = False
+            if r["state"] == "undoing":
+                sign = 1 if scanned else 0  # back in the source, out of the destination
+            else:
+                sign = 0 if scanned else -1  # still listed in the source, not yet in the target
+            if not sign:
+                continue
+            by_series[r["old_series_id"]] = by_series.get(r["old_series_id"], 0) + sign
+            if r["target"] == "oneshot":
+                by_lib[r["library_id"]] = by_lib.get(r["library_id"], 0) - sign
+            else:
+                by_series[r["target"]] = by_series.get(r["target"], 0) - sign
+        return by_series, by_lib
+
+    def pending_moves(self) -> int:
+        conn = connect(self._db)
+        try:
+            return conn.execute(
+                "SELECT COUNT(*) FROM book_moves WHERE state IN ('moving','moved','undoing')"
+            ).fetchone()[0]
+        finally:
+            conn.close()
 
     def _purged_rows(self) -> list[dict]:
         conn = connect(self._db)

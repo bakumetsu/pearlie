@@ -35,6 +35,125 @@ SETTLE_POLL_S = 2.0
 RESTORE_TIMEOUT_S = 60.0
 
 
+# -- helpers shared with the series move (stump_move.py) ----------------------
+
+_LIB_LOCKS: dict[str, threading.Lock] = {}
+_LIB_LOCKS_GUARD = threading.Lock()
+
+
+def library_lock(library_id: str) -> threading.Lock:
+    """ONE lock per library: the trash and the series move both move files and scan it."""
+    with _LIB_LOCKS_GUARD:
+        return _LIB_LOCKS.setdefault(library_id, threading.Lock())
+
+
+def to_local(s: Settings, server_path: str) -> Path:
+    p = destinations.to_pearlie_path(
+        server_path.replace("\\", "/"), s.stump_path_prefix_pearlie, s.stump_path_prefix_stump
+    )
+    return Path(p)
+
+
+def to_server(s: Settings, local: Path) -> str:
+    return destinations.to_stash_path(
+        local.as_posix(), s.stump_path_prefix_pearlie, s.stump_path_prefix_stump
+    )
+
+
+def library_roots(s: Settings, server: BookServer) -> list[str]:
+    return [os.path.realpath(to_local(s, lib.root)) for lib in server.list_libraries()]
+
+
+def check_under_library(s: Settings, server: BookServer, trash_dir: Path, local: Path) -> None:
+    real = os.path.realpath(local)
+    trash = os.path.realpath(trash_dir)
+    roots = library_roots(s, server)
+    for root in roots:
+        if trash == root or trash.startswith(root + os.sep):
+            raise TrashError(503, "trash_unavailable", "Trash folder is inside a library")
+    if real in roots or not any(real.startswith(r + os.sep) for r in roots):
+        raise TrashError(422, "path_outside_library", "Item is outside the library")
+
+
+def drop_walks(server: BookServer) -> None:
+    """The series and deleted-items walks of the book server are stale after a move."""
+    drop = getattr(server, "invalidate_walks", None)
+    if drop is not None:
+        drop()
+
+
+def remove_empty_series_dir(
+    s: Settings, server: BookServer, folder: Path, series_dir: Path | None
+) -> None:
+    """The last book left: drop the series folder so the scan drops the series.
+
+    Only the series folder itself, only when truly empty (rmdir, no recursion), never a
+    library root or a folder above it.
+    """
+    if series_dir is None or os.path.realpath(folder) != os.path.realpath(series_dir):
+        return
+    try:
+        real = os.path.realpath(folder)
+        roots = library_roots(s, server)
+        if real in roots or not any(real.startswith(r + os.sep) for r in roots):
+            return
+        os.rmdir(folder)
+    except (OSError, BookServerError) as e:
+        logger.info("stump series folder kept: %s", type(e).__name__)
+
+
+def metadata_patch(meta: dict, dto: BookDTO | SeriesDTO) -> MetadataPatch | None:
+    """Tags, title and summary saved at delete time; only fields the scan lost."""
+    tags = list(meta["tags"]) if meta.get("tags") else None
+    title, summary = meta.get("title"), meta.get("summary")
+    title = title if title and title != dto.title else None
+    summary = summary if summary and summary != dto.summary else None
+    if tags is None and title is None and summary is None:
+        return None
+    return MetadataPatch(tags=tags, title=title, summary=summary)
+
+
+def wait_found(
+    server: BookServer,
+    plural: Kind,
+    old_id: str,
+    library_id: str,
+    server_path: str,
+    name: str,
+    timeout_s: float,
+    poll_s: float,
+) -> BookDTO | SeriesDTO:
+    """The item at the path: the same id revived by the scan, or a new id at the path."""
+    deadline = time.monotonic() + timeout_s
+    want = posixpath.normpath(server_path)
+    while True:
+        try:
+            dto = server.get_book(old_id) if plural == "books" else server.get_series(old_id)
+            if not dto.deleted and posixpath.normpath(dto.path.replace("\\", "/")) == want:
+                return dto
+        except BookServerError as e:
+            if e.status != 404:
+                raise
+        found = server.find_by_path(plural, library_id, server_path, posixpath.splitext(name)[0])
+        if found is not None:
+            return found
+        if time.monotonic() >= deadline:
+            raise RuntimeError("not indexed")
+        time.sleep(poll_s)
+
+
+def relink_saved(s: Settings, kind: str, old_id: str, new_id: str) -> None:
+    conn = connect(s.db_path)
+    try:
+        conn.execute(
+            "UPDATE saved_items SET library_id = ? WHERE target = ? AND library_id = ?",
+            (new_id, kind, old_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 class StumpTrash:
     label = "Stump"  # the book server named in messages
 
@@ -58,35 +177,52 @@ class StumpTrash:
         self._lock = threading.Lock()
         self._pending: dict[str, set[tuple[str, str]]] = {}
         self._timers: dict[str, threading.Timer] = {}
+        self._after: dict[str, list[Callable[[], None]]] = {}
+        self._mover = None
         store.on_stump_purge = self._purged
 
     # -- paths ----------------------------------------------------------------
 
     def _to_local(self, server_path: str) -> Path:
-        s = self._s
-        p = destinations.to_pearlie_path(
-            server_path.replace("\\", "/"), s.stump_path_prefix_pearlie, s.stump_path_prefix_stump
-        )
-        return Path(p)
+        return to_local(self._s, server_path)
 
     def _to_server(self, local: Path) -> str:
-        s = self._s
-        return destinations.to_stash_path(
-            local.as_posix(), s.stump_path_prefix_pearlie, s.stump_path_prefix_stump
-        )
+        return to_server(self._s, local)
 
     def _roots(self) -> list[str]:
-        return [os.path.realpath(self._to_local(lib.root)) for lib in self._c.list_libraries()]
+        return library_roots(self._s, self._c)
 
     def _check_under_library(self, local: Path) -> None:
-        real = os.path.realpath(local)
-        trash = os.path.realpath(self._store.dir)
-        roots = self._roots()
-        for root in roots:
-            if trash == root or trash.startswith(root + os.sep):
-                raise TrashError(503, "trash_unavailable", "Trash folder is inside a library")
-        if real in roots or not any(real.startswith(r + os.sep) for r in roots):
-            raise TrashError(422, "path_outside_library", "Item is outside the library")
+        check_under_library(self._s, self._c, self._store.dir, local)
+
+    @property
+    def server(self) -> BookServer:
+        return self._c
+
+    @property
+    def settings(self) -> Settings:
+        return self._s
+
+    @property
+    def store(self) -> TrashStore:
+        return self._store
+
+    @property
+    def poll_s(self) -> float:
+        return self._poll_s
+
+    @property
+    def restore_timeout_s(self) -> float:
+        return self._restore_timeout_s
+
+    @property
+    def mover(self):  # noqa: ANN201
+        """The series move that shares this trash's lock, scan timer and helpers."""
+        if self._mover is None:
+            from app.library.stump_move import StumpMover
+
+            self._mover = StumpMover(self)
+        return self._mover
 
     # -- delete ---------------------------------------------------------------
 
@@ -131,17 +267,15 @@ class StumpTrash:
             self._queue(library_id, kind, id)
 
         try:
-            return self._store.delete(spec, forget)
+            with library_lock(library_id):
+                return self._store.delete(spec, forget)
         except BookServerError:
             raise TrashError(
                 502, "upstream_error", f"{self.label} did not accept the delete"
             ) from None
 
     def _drop_walks(self) -> None:
-        """The series and deleted-items walks of the book server are stale after a move."""
-        drop = getattr(self._c, "invalidate_walks", None)
-        if drop is not None:
-            drop()
+        drop_walks(self._c)
 
     def _series_local(self, dto: BookDTO | SeriesDTO) -> Path | None:
         """The local folder of the book's series, or None when it cannot be told."""
@@ -153,21 +287,7 @@ class StumpTrash:
             return None
 
     def _remove_empty_series_dir(self, folder: Path, series_dir: Path | None) -> None:
-        """The last book left: drop the series folder so the scan drops the series.
-
-        Only the series folder itself, only when truly empty (rmdir, no recursion), never a
-        library root or a folder above it.
-        """
-        if series_dir is None or os.path.realpath(folder) != os.path.realpath(series_dir):
-            return
-        try:
-            real = os.path.realpath(folder)
-            roots = self._roots()
-            if real in roots or not any(real.startswith(r + os.sep) for r in roots):
-                return
-            os.rmdir(folder)
-        except (OSError, BookServerError) as e:
-            logger.info("trash stump series folder kept: %s", type(e).__name__)
+        remove_empty_series_dir(self._s, self._c, folder, series_dir)
 
     def _meta(self, kind: str, dto: BookDTO | SeriesDTO) -> dict:
         meta: dict = {
@@ -207,8 +327,19 @@ class StumpTrash:
     # -- debounced scan, then empty-trash -------------------------------------
 
     def _queue(self, library_id: str, kind: str, id: str) -> None:
+        self.queue_many(library_id, {(kind, id)})
+
+    def queue_many(
+        self,
+        library_id: str,
+        items: set[tuple[str, str]],
+        after: Callable[[], None] | None = None,
+    ) -> None:
+        """Debounced scan of the library; `after` runs once the scan and the clean are done."""
         with self._lock:
-            self._pending.setdefault(library_id, set()).add((kind, id))
+            self._pending.setdefault(library_id, set()).update(items)
+            if after is not None:
+                self._after.setdefault(library_id, []).append(after)
             old = self._timers.pop(library_id, None)
             if old is not None:
                 old.cancel()
@@ -231,6 +362,13 @@ class StumpTrash:
             self._queue(lib, kind, id)
         if pending:
             logger.info("trash stump scan queued at start: %d items", len(pending))
+        self.mover.repair()
+
+    def cancel_pending(self, library_id: str, ids: set[str]) -> None:
+        """Forget pending scan items that are being moved back."""
+        with self._lock:
+            items = self._pending.get(library_id, set())
+            items.difference_update({(k, i) for k, i in items if i in ids})
 
     def cancel(self, library_id: str, id: str) -> None:
         """Forget a pending item (it is being restored)."""
@@ -242,6 +380,7 @@ class StumpTrash:
         with self._lock:
             self._timers.pop(library_id, None)
             items = self._pending.pop(library_id, set())
+            after = self._after.pop(library_id, [])
         if not items:
             return
         logger.info("trash stump scan requested: %d items", len(items))
@@ -254,6 +393,11 @@ class StumpTrash:
         self._store.clear_purged([i for k, i in items if self._settled(k, i)])
         self._drop_walks()  # a walk taken before the scan still lists the items
         self.empty_if_ours(library_id)
+        for fn in after:
+            try:
+                fn()
+            except Exception:
+                logger.warning("stump scan follow-up failed", exc_info=True)
 
     def _settled(self, kind: str, id: str) -> bool:
         try:
@@ -321,7 +465,7 @@ class StumpTrash:
         self._c.scan_library(library_id)
         dto = self._wait_found(plural, row["entity_id"], library_id, server_path, new_path.name)
         new_id = dto.id
-        patch = self._metadata_patch(meta, dto)
+        patch = metadata_patch(meta, dto)
         if patch is not None:
             self._c.set_metadata(plural, new_id, patch)
         progress = meta.get("progress")
@@ -347,50 +491,22 @@ class StumpTrash:
                 return lib.id
         raise RuntimeError("library not found")
 
-    @staticmethod
-    def _metadata_patch(meta: dict, dto: BookDTO | SeriesDTO) -> MetadataPatch | None:
-        """Tags, title and summary saved at delete time; only fields the scan lost."""
-        tags = list(meta["tags"]) if meta.get("tags") else None
-        title, summary = meta.get("title"), meta.get("summary")
-        title = title if title and title != dto.title else None
-        summary = summary if summary and summary != dto.summary else None
-        if tags is None and title is None and summary is None:
-            return None
-        return MetadataPatch(tags=tags, title=title, summary=summary)
-
     def _wait_found(
         self, plural: Kind, old_id: str, library_id: str, server_path: str, name: str
     ) -> BookDTO | SeriesDTO:
-        """The restored item: the same id revived by the scan, or a new id at the path."""
-        deadline = time.monotonic() + self._restore_timeout_s
-        want = posixpath.normpath(server_path)
-        while True:
-            try:
-                dto = self._c.get_book(old_id) if plural == "books" else self._c.get_series(old_id)
-                if not dto.deleted and posixpath.normpath(dto.path.replace("\\", "/")) == want:
-                    return dto
-            except BookServerError as e:
-                if e.status != 404:
-                    raise
-            found = self._c.find_by_path(
-                plural, library_id, server_path, posixpath.splitext(name)[0]
-            )
-            if found is not None:
-                return found
-            if time.monotonic() >= deadline:
-                raise RuntimeError("not indexed")
-            time.sleep(self._poll_s)
+        return wait_found(
+            self._c,
+            plural,
+            old_id,
+            library_id,
+            server_path,
+            name,
+            self._restore_timeout_s,
+            self._poll_s,
+        )
 
     def _relink_saved(self, old_id: str, new_id: str) -> None:
-        conn = connect(self._s.db_path)
-        try:
-            conn.execute(
-                "UPDATE saved_items SET library_id = ? WHERE target = ? AND library_id = ?",
-                (new_id, self._c.kind, old_id),
-            )
-            conn.commit()
-        finally:
-            conn.close()
+        relink_saved(self._s, self._c.kind, old_id, new_id)
 
 
 def _loads(raw: str | None) -> dict:
