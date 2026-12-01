@@ -441,6 +441,7 @@ SNAPSHOTS[12] = {
         "created_at",
     ],
 }
+SNAPSHOTS[13] = {**SNAPSHOTS[12], "move_recent": ["series_id", "chosen_at"]}
 
 
 def test_init_db_creates_tables(tmp_path: Path) -> None:

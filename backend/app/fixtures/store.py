@@ -210,7 +210,9 @@ class Store:
                 restored.append({"book_id": bid, "series_id": old})
         return UndoMoveResult(restored=restored, failed=[])
 
-    def move_targets(self, series_id: str, q: str, limit: int) -> MoveTargets | None:
+    def move_targets(
+        self, series_id: str, q: str, limit: int, book_ids: list[str] | None = None
+    ) -> MoveTargets | None:
         if series_id not in self.series:
             return None
         needle = q.strip().casefold()
@@ -220,6 +222,30 @@ class Store:
             if r["id"] != series_id and needle in r["title"].casefold()
         ]
         rows.sort(key=lambda r: r["title"].casefold())
+        if not needle:  # demo suggestions: series sharing a title word with the picked books
+            words = {
+                w
+                for bid in book_ids or []
+                for w in re.findall(
+                    r"[^\W\d_]+", str(self.books.get(bid, {}).get("title", "")).casefold()
+                )
+            }
+            hit = [r for r in rows if words & set(re.findall(r"[^\W\d_]+", r["title"].casefold()))]
+            rest = [r for r in rows if r not in hit]
+            return MoveTargets(
+                oneshots=OneshotsTarget(available=False),
+                series=[
+                    MoveTarget(
+                        id=r["id"],
+                        title=r["title"],
+                        thumb_url=r.get("thumb_url"),
+                        book_count=r.get("book_count") or 0,
+                        matched=r in hit,
+                    )
+                    for r in (hit + rest)[:limit]
+                ],
+                suggested=True,
+            )
         return MoveTargets(
             oneshots=OneshotsTarget(available=False),
             series=[

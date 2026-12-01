@@ -113,8 +113,13 @@ def undo_move(group: str) -> UndoMoveResult:
 
 
 @router.get("/library/stump/series/{id}/move-targets")
-def move_targets(id: str, q: str = "", limit: int = Query(30, ge=1, le=50)) -> MoveTargets:
-    result = store.move_targets(id, q, limit)
+def move_targets(
+    id: str,
+    q: str = "",
+    limit: int = Query(30, ge=1, le=50),
+    book_ids: str = Query("", max_length=1000),
+) -> MoveTargets:
+    result = store.move_targets(id, q, limit, [b for b in book_ids.split(",") if b])
     if result is None:
         raise ApiError(404, "not_found", "Item not found")
     return result

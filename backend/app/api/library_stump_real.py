@@ -23,6 +23,7 @@ from app.bookserver.map import book_detail, book_item, series_detail, series_ite
 from app.db import connect
 from app.filters.rules import load_rules
 from app.filters.safe_mode import resolve_safe, visible_tags
+from app.library.move_suggest import SeriesMetaCache, recent_ids, suggest
 from app.library.stump_move import MoveError, is_oneshots_series, oneshots_server_path
 from app.library.trash import TrashError
 from app.models import (
@@ -479,15 +480,34 @@ def move_targets(
     id: str,
     q: str = Query("", max_length=200),
     limit: int = Query(30, ge=1, le=50),
+    book_ids: str = Query("", max_length=1000),
 ) -> MoveTargets:
     _check_id(request, id)
     server = book_server_of(request.app)
+    picked = [b for b in book_ids.split(",") if _ID_RE.fullmatch(b)][:50]
+    ranked: list[tuple[SeriesDTO, bool]] | None = None
     try:
         source = server.get_series(id)
         libs = server.list_libraries()
         lib = next((x for x in libs if x.id == source.library_id), None)
         found: list[SeriesDTO] = []
-        for page in range(1, 6):
+        if not q.strip():
+            cache = getattr(request.app.state, "series_meta", None)
+            if cache is None:
+                cache = request.app.state.series_meta = SeriesMetaCache()
+            oneshot_ids = {
+                d.id for d in cache.get(server, source.library_id) if is_oneshots_series(d, libs)
+            }
+            ranked = suggest(
+                server,
+                cache,
+                source,
+                picked,
+                limit,
+                request.app.state.trash.stump_owned_ids() | oneshot_ids,
+                recent_ids(request.app.state.settings.db_path),
+            )
+        for page in range(1, 6) if ranked is None else ():
             reply = server.list_series(page, 100, q.strip(), SORT_CREATED_DESC, source.library_id)
             found += [
                 d
@@ -500,14 +520,26 @@ def move_targets(
         raise _up(e) from None
     found.sort(key=lambda d: d.title.casefold())
     name = oneshots_server_path(lib) if lib else None
+    if ranked is not None:
+        items = _series_items(request, [s for s, _ in ranked])
+        matched = [m for _, m in ranked]
+    else:
+        items = _series_items(request, found[:limit])
+        matched = [True] * len(items)
     return MoveTargets(
         oneshots=OneshotsTarget(
             available=bool(name), name=name.rsplit("/", 1)[-1] if name else None
         ),
         series=[
-            MoveTarget(id=i.id, title=i.title, thumb_url=i.thumb_url, book_count=i.book_count or 0)
-            for i in _series_items(request, found[:limit])
+            MoveTarget(
+                id=i.id,
+                title=i.title,
+                thumb_url=i.thumb_url,
+                book_count=i.book_count or 0,
+                matched=m,
+            )
+            for i, m in zip(items, matched, strict=True)
         ],
-        suggested=False,
+        suggested=ranked is not None,
         pending_moves=request.app.state.trash.pending_moves(),
     )
