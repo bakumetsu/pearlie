@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from app.db import connect
 from app.library.stump_trash import library_lock
@@ -53,13 +53,17 @@ def setup(tmp_path):
     return lib, a, b, m
 
 
+def app_state(c) -> Any:
+    return cast(Any, c.app).state
+
+
 def client(tmp_path, wait: float = 0.0):
     lib, a, b, m = setup(tmp_path)
     return make(tmp_path, m, wait=wait), lib, a, b, m
 
 
 def rows(c) -> list[dict]:
-    state: Any = c.app.state
+    state: Any = app_state(c)
     conn = connect(state.settings.db_path)
     try:
         return [dict(r) for r in conn.execute("SELECT * FROM book_moves ORDER BY created_at")]
@@ -79,7 +83,7 @@ def remove(c, ids, to, series="s1"):
 
 def test_move_to_oneshot_moves_file_and_finishes(tmp_path):
     c, lib, a, _, m = client(tmp_path)
-    state: Any = c.app.state
+    state: Any = app_state(c)
     conn = connect(state.settings.db_path)
     conn.execute(
         "INSERT INTO saved_items (target, library_id, source, post_id, md5) "
@@ -121,7 +125,7 @@ def test_all_books_remove_the_series_folder(tmp_path):
 
 def test_undo_restores_path_meta_progress_and_saved_items(tmp_path):
     c, _, a, _, m = client(tmp_path)
-    state: Any = c.app.state
+    state: Any = app_state(c)
     group = remove(c, ["B1"], {"kind": "oneshot"}).json()["group"]
     assert wait_for(lambda: state_of(c) == "done")
     conn = connect(state.settings.db_path)
@@ -213,7 +217,7 @@ def test_trash_adjusts_source_count_until_the_scan(tmp_path):
     c, *_ = client(tmp_path, wait=1000.0)
     assert c.delete("/api/library/books/B1").status_code == 200
     assert c.get("/api/library/series/s1").json()["book_count"] == 1
-    state: Any = c.app.state
+    state: Any = app_state(c)
     state.trash.scanned_ids.add("B1")  # the scan ran: Stump itself counts one less
     assert c.get("/api/library/series/s1").json()["book_count"] == 2  # mock still counts 2
 
@@ -240,7 +244,7 @@ def test_move_targets_leave_out_the_source_and_filter_by_q(tmp_path):
 
 def test_hidden_ids_cover_moved_undoing_and_emptied_series(tmp_path):
     c, *_ = client(tmp_path, wait=1000.0)
-    state: Any = c.app.state
+    state: Any = app_state(c)
     remove(c, ["B1", "B2"], {"kind": "oneshot"})
     owned = state.trash.stump_owned_ids()
     assert {"B1", "B2", "s1"} <= owned  # moved books and the emptied series
@@ -256,7 +260,7 @@ def test_hidden_ids_cover_moved_undoing_and_emptied_series(tmp_path):
 
 def test_repair_finishes_a_moving_row_whose_file_moved(tmp_path):
     c, lib, a, _, m = client(tmp_path)
-    state: Any = c.app.state
+    state: Any = app_state(c)
     dest = lib / "oneshots"
     dest.mkdir()
     (a / "one.cbz").rename(dest / "one.cbz")  # a crash right after the file move
@@ -279,7 +283,7 @@ def test_repair_finishes_a_moving_row_whose_file_moved(tmp_path):
 
 def test_repair_drops_a_moving_row_when_nothing_moved(tmp_path):
     c, _, a, _, _ = client(tmp_path)
-    state: Any = c.app.state
+    state: Any = app_state(c)
     conn = connect(state.settings.db_path)
     conn.execute(
         "INSERT INTO book_moves (id, group_id, target, library_id, old_id, old_path, new_path, "
