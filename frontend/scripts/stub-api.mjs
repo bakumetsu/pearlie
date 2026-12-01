@@ -118,6 +118,8 @@ export function createStub() {
   let mergedMode = "ok";
   let mergedCalls = 0;
   let libMode = "ok";
+  let moveGroups = 0;
+  const movedBooks = new Map();
   let readerMode = "ok"; // reader only: ok, empty (0 pages), pagefail (every page image 404)
   let rulesState = null;
   const rulesBody = () =>
@@ -196,6 +198,32 @@ export function createStub() {
         res.writeHead(200, { "content-type": "image/svg+xml" });
         return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#2a5a45"/><text x="100" y="160" font-size="40" text-anchor="middle" fill="#fff" opacity=".6">${pg[1]}</text></svg>`);
       }
+      // Remove from series (T-501): stateful stub. Moved book ids are hidden from the series detail until Undo.
+      const mt = url.pathname.match(/^\/api\/library\/stump\/series\/([\w-]+)\/move-targets$/);
+      if (mt && req.method === "GET") {
+        const q = (url.searchParams.get("q") ?? "").toLowerCase();
+        const all = Array.from({ length: 12 }, (_, i) => ({ id: `s-${i + 20}`, title: `Series ${i + 20} Stub`, thumb_url: libThumb("#3fb97f", `S${i + 20}`, 72, 104), book_count: 3 + (i % 4), matched: i < 4 }));
+        const series = q ? all.filter((t) => t.title.toLowerCase().includes(q)).map((t) => ({ ...t, matched: true })) : all;
+        return send(200, { oneshots: { available: true, name: "Oneshots" }, series, suggested: !q, pending_moves: 0 });
+      }
+      const rb = url.pathname.match(/^\/api\/library\/stump\/series\/([\w-]+)\/remove-books$/);
+      if (rb && req.method === "POST") {
+        let raw = "";
+        req.on("data", (c) => (raw += c));
+        req.on("end", () => {
+          const body = JSON.parse(raw || "{}");
+          const group = `g-${++moveGroups}`;
+          movedBooks.set(group, { series: rb[1], ids: body.book_ids });
+          send(200, { group, moved: body.book_ids.map((id) => ({ book_id: id, new_series_id: body.to.series_id ?? "oneshots", title: id })), failed: [], series_emptied: false });
+        });
+        return;
+      }
+      const um = url.pathname.match(/^\/api\/library\/stump\/moves\/([\w-]+)\/undo$/);
+      if (um && req.method === "POST") {
+        const rec = movedBooks.get(um[1]);
+        movedBooks.delete(um[1]);
+        return send(200, { restored: (rec?.ids ?? []).map((id) => ({ book_id: id, series_id: rec.series })), failed: [] });
+      }
       // Item detail (T-447): one fixture per kind, ids as in the list above. Flat placeholder media.
       const det = url.pathname.match(/^\/api\/library\/(images|videos|series|books)\/([\w-]+)$/);
       if (det && req.method === "GET") {
@@ -219,7 +247,9 @@ export function createStub() {
           mime: kind === "video" ? "video/mp4" : null,
           fallback_streams: [],
           stash_link: null,
-          books: kind === "series" ? Array.from({ length: item.book_count ?? 3 }, (_, i) => ({ ...libItem("book", color, i + 1), id: `book-${i + 1}`, read_page: i === 0 ? 20 : i === 1 ? 7 : null })) : [],
+          books: kind === "series" ? Array.from({ length: item.book_count ?? 3 }, (_, i) => ({ ...libItem("book", color, i + 1), id: `book-${i + 1}`, read_page: i === 0 ? 20 : i === 1 ? 7 : null })).filter((b) => ![...movedBooks.values()].some((m) => m.series === id && m.ids.includes(b.id))) : [],
+          can_edit: kind === "series",
+          pending_moves: 0,
           notice: null,
           source_url_text: null,
           page_url: kind === "book" ? "/api/stub/page/{n}.svg" : null,
