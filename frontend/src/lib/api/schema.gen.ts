@@ -3868,6 +3868,7 @@ export interface operations {
             query?: {
                 q?: string;
                 limit?: number;
+                book_ids?: string;
             };
             header?: never;
             path: {
