@@ -3,6 +3,7 @@
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
   import Button from "../ui/Button.svelte";
+  import { dragScroll } from "../dragScroll";
 
   // Flag on (D-50): N whole tiles + half a tile (tile 130-200 px) from container queries. Breakpoint k
   // is 96 + 208 (k - 1) px: N = ceil((width - 96) / 208). Rules sit on the strip wrap as Tailwind
@@ -120,8 +121,9 @@
         onclick={() => scrollBy(-1)}><Icon name="chevron-left" size={20} /></button
       >
       <div
-        class="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex min-w-0 snap-x snap-proximity items-start gap-2 overflow-x-auto py-1 *:[content-visibility:visible]! *:shrink-0 *:grow-0 *:basis-[var(--tw)] *:snap-start"
+        class={"strip-drag [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex min-w-0 snap-x snap-proximity items-start gap-2 overflow-x-auto py-1 *:[content-visibility:visible]! *:shrink-0 *:grow-0 *:basis-[var(--tw)] *:snap-start" + (canLeft || canRight ? " pointer-fine:cursor-grab" : "")}
         bind:this={strip}
+        use:dragScroll
         onscroll={updateMetrics}
       >
         {@render children()}
@@ -143,6 +145,11 @@
 </section>
 
 <style>
+  .strip-drag:global(.dragging),
+  .strip-drag:global(.dragging) :global(*) {
+    user-select: none;
+    cursor: grabbing;
+  }
   .row {
     display: flex;
     flex-direction: column;
