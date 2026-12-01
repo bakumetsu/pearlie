@@ -86,6 +86,17 @@ describe("SeeAll toolbar", () => {
     expect(screen.getByTestId("shown").textContent).toBe("2 shown");
   });
 
+  it("shows the range on top and N shown under it, none under the pager", async () => {
+    await ready();
+    const range = screen.getByTestId("range");
+    const shown = screen.getByTestId("shown");
+    expect(range.textContent).toBe("1-2");
+    expect(range.parentElement).toBe(shown.parentElement);
+    expect(range.nextElementSibling).toBe(shown);
+    expect(range.closest("header")).not.toBeNull();
+    expect(screen.getAllByText("1-2").length).toBe(1);
+  });
+
   it("desktop: Sort radio is one request with order=score", async () => {
     await ready();
     expect(searches.length).toBe(1);
