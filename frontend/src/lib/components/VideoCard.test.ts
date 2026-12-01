@@ -74,6 +74,14 @@ describe("VideoCard", () => {
     expect(sub!.textContent).toBe("S - 2024-05-01");
   });
 
+  it("renders one centered play badge without the old above-res variant", () => {
+    const { container } = render(VideoCard, baseProps);
+    const badge = container.querySelector(".play-badge");
+    expect(badge).not.toBeNull();
+    expect(badge!.classList.contains("above-res")).toBe(false);
+    expect(badge!.querySelector("svg")!.getAttribute("width")).toBe("18");
+  });
+
   it("shows 4K badge for height 2160", () => {
     const item4k: LibraryItem = { ...item, height: 2160 };
     const { container } = render(VideoCard, { ...baseProps, item: item4k });
