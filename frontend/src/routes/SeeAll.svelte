@@ -298,6 +298,13 @@
     router.navigate(match.path + (search ? `?${search}` : ""), { replace: true });
   });
 
+  // The browser would put its own saved Y back after ours (a layout that grew since is another place); the grid restores by tile.
+  $effect(() => {
+    const prev = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    return () => { history.scrollRestoration = prev; };
+  });
+
   // Leaving for a tile and coming back reuses the kept grid; remember the scroll place for it.
   $effect(() => {
     let y = 0;
@@ -352,11 +359,10 @@
         const y = grid.scrollY;
         const key = grid.scrollKey;
         const offset = grid.scrollOffset;
-        const sig = grid.scrollSig;
         grid.setScrollY(0);
         whenGridReady(() => {
-          if (key && sig !== gridEl?.getSig()) gridEl?.scrollToKey(key, offset);
-          else window.scrollTo(0, y);
+          // By tile, not by Y: the remounted layout lacks the aspect fix-ups of loaded images, so the same Y is another place.
+          if (!key || !gridEl?.scrollToKey(key, offset)) window.scrollTo(0, y);
         });
         return;
       }

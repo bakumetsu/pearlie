@@ -190,6 +190,14 @@ describe("SeeAll infinite scroll", () => {
     expect(requested).toEqual([1, 2, 3]);
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1234);
   });
+  it("on: the browser's own scroll restore is off while the list is shown, back on after", async () => {
+    history.scrollRestoration = "auto";
+    const { container, unmount } = await firstPage();
+    expect(container.querySelectorAll("a.tile").length).toBe(2);
+    expect(history.scrollRestoration).toBe("manual");
+    unmount();
+    expect(history.scrollRestoration).toBe("auto");
+  });
   it("on: nhentai, open a tile and go back, no new search request", async () => {
     history.replaceState({}, "", "/see-all?source=nhentai&q=cat");
     const searched: number[] = [];
