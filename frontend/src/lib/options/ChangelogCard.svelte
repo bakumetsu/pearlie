@@ -3,7 +3,7 @@
 	import { getApi } from "../api/client";
 	import { createUpdate } from "../stores/update.svelte";
 	import Icon from "../components/Icon.svelte";
-	import ChangeGroups from "./ChangeGroups.svelte";
+	import ChangelogList from "./ChangelogList.svelte";
 
 	// Options search renders this card too: fetch only when its section is open.
 	let { active = true }: { active?: boolean } = $props();
@@ -14,32 +14,23 @@
 	});
 	onDestroy(() => update.dispose());
 
+	const FILTERS: ["main" | "dev" | "both", string][] = [["main", "Main"], ["dev", "Dev"], ["both", "Both"]];
 	const cl = $derived(update.changelog);
 	const checkOff = $derived(update.status != null && !update.status.check_enabled);
-
-	function fmtDate(iso: string): string {
-		const d = new Date(`${iso}T00:00:00Z`);
-		if (Number.isNaN(d.getTime())) return iso;
-		return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-	}
 </script>
 
 <section class="card cl">
 	<div class="cl-top">
 		<h2>Changelog</h2>
 		<span class="cl-seg">
-			<button
-				class="seg"
-				aria-label="Changelog Main"
-				aria-pressed={update.viewChannel === "main"}
-				onclick={() => update.setView("main")}
-			>Main</button>
-			<button
-				class="seg"
-				aria-label="Changelog Dev"
-				aria-pressed={update.viewChannel === "dev"}
-				onclick={() => update.setView("dev")}
-			>Dev</button>
+			{#each FILTERS as [f, label] (f)}
+				<button
+					class="seg"
+					aria-label="Changelog {label}"
+					aria-pressed={update.filter === f}
+					onclick={() => update.setFilter(f)}
+				>{label}</button>
+			{/each}
 		</span>
 	</div>
 
@@ -61,17 +52,11 @@
 			</button>
 		</div>
 	{:else if cl}
-		{#each update.releases as b, i (b.title)}
-			<details class="cl-block" open={i === 0}>
-				<summary>
-					<span class="ver">{b.version ?? b.title}</span>
-					{#if b.date}<span class="muted date">{fmtDate(b.date)}</span>{/if}
-					<span class="pill" class:dev={b.version == null}>{b.version == null ? "Dev" : "Main"}</span>
-					<small class="muted count">{b.total} {b.total === 1 ? "change" : "changes"}</small>
-				</summary>
-				<ChangeGroups {b} />
-			</details>
-		{/each}
+		{#if update.visibleEntries.length === 0}
+			<p class="muted note">No {update.filter === "dev" ? "Dev" : "Main"} changes yet.</p>
+		{:else}
+			<ChangelogList entries={update.visibleEntries} />
+		{/if}
 		{#if update.hasMore}
 			<div class="more">
 				<button class="btn" disabled={update.loadingMore} onclick={() => update.loadMore()}>
@@ -86,10 +71,11 @@
 
 <style>
 	.cl {
-		font-size: 13px;
+		font-size: 15px;
 	}
 	.cl-top {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
@@ -103,40 +89,8 @@
 	.note {
 		margin: 8px 0;
 	}
-	.cl-block {
-		border-top: 1px solid var(--border);
-	}
-	.cl-block summary {
-		min-height: 44px;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		cursor: pointer;
-	}
-	.ver {
-		font-weight: 600;
-	}
-	.count {
-		margin-left: auto;
-	}
-	@media (max-width: 520px) {
-		.count {
-			display: none;
-		}
-	}
-	.pill {
-		background: var(--o-accent);
-		color: var(--accent);
-		font-size: 12px;
-		border-radius: 999px;
-		padding: 2px 8px;
-	}
-	.pill.dev {
-		background: var(--ok-bg);
-		color: var(--ok-fg);
-	}
 	.muted {
-		color: var(--muted);
+		color: var(--muted-foreground);
 	}
 	.seg {
 		background: transparent;

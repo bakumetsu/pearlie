@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onDestroy, onMount } from "svelte";
-	import { entriesToBlock, getApi } from "../api/client";
+	import { getApi } from "../api/client";
 	import { createUpdate } from "../stores/update.svelte";
 	import Icon from "../components/Icon.svelte";
 	import Switch from "./OptSwitch.svelte";
-	import ChangeGroups from "./ChangeGroups.svelte";
+	import ChangelogList from "./ChangelogList.svelte";
 	import UiAlertDialog from "../ui/AlertDialog.svelte";
 	import UiCheckbox from "../ui/Checkbox.svelte";
 
@@ -17,7 +17,7 @@
 	$effect(() => {
 		if (update.status?.available) void update.loadChangelog();
 	});
-	const whatsNew = $derived(update.status?.available ? (update.changelog?.whats_new ? entriesToBlock(update.changelog.whats_new, "What's new") : null) : null);
+	const whatsNew = $derived(update.status?.available ? update.whatsNew : null);
 
 	let confirming = $state(false);
 	let sheet: "restart" | "rollback" | null = $state(null);
@@ -228,10 +228,8 @@
 	<section class="card">
 		<h2>What's new since your version</h2>
 		<div class="wn">
-			<div class="cl-new">
-				<b>{whatsNew.range ?? `${update.status?.installed.version} → ${update.latest?.version}`}</b>
-				<ChangeGroups b={whatsNew} />
-			</div>
+			<p class="range">{update.status?.installed.version} → {update.latest?.version}</p>
+			<ChangelogList entries={whatsNew} mode="compact" />
 		</div>
 	</section>
 {/if}
@@ -295,13 +293,12 @@
 
 	.wn {
 		margin: 8px 16px 12px;
-		font-size: 13px;
+		font-size: 15px;
 	}
 
-	.cl-new {
-		background: var(--o-accent);
-		border-radius: 8px;
-		padding: 12px;
+	.range {
+		margin: 0 0 4px;
+		color: var(--muted-foreground);
 	}
 
 	.pill {

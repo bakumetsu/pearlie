@@ -67,8 +67,7 @@ describe("ChangelogCard", () => {
     const { container } = render(ChangelogCard);
     await screen.findByText("v1.2.4 item");
     expect(screen.getAllByText("Main").length).toBeGreaterThan(2);
-    expect(screen.getAllByText(/2026/).length).toBe(2);
-    const details = [...container.querySelectorAll("details")];
+        const details = [...container.querySelectorAll("details")];
     expect(details.map((d) => d.open)).toEqual([true, false]);
   });
 
@@ -82,14 +81,37 @@ describe("ChangelogCard", () => {
     expect([...container.querySelectorAll("details")].map((d) => d.open)).toEqual([true, false]);
   });
 
-  it("toggle switches the viewed channel without changing the update channel", async () => {
+  const devEntry = () => block("0.12.0-dev.3", { kind: "dev", version: "0.12.0-dev.3", source: "commits" });
+
+  it("filter starts on default_filter and Main/Dev/Both change the list with no request", async () => {
+    hoisted.api.getUpdateChangelog.mockResolvedValue(page({ default_filter: "dev", entries: [devEntry(), block("v1.2.4")] }));
+    render(ChangelogCard);
+    await screen.findByText("0.12.0-dev.3 item");
+    expect(screen.getByRole("button", { name: "Changelog Dev" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("v1.2.4 item")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Changelog Main" }));
+    expect(screen.getByText("v1.2.4 item")).toBeTruthy();
+    expect(screen.queryByText("0.12.0-dev.3 item")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Changelog Both" }));
+    expect(screen.getByText("v1.2.4 item")).toBeTruthy();
+    expect(screen.getByText("0.12.0-dev.3 item")).toBeTruthy();
+    expect(hoisted.api.getUpdateChangelog).toHaveBeenCalledTimes(1);
+    expect(hoisted.api.putUpdateSettings).not.toHaveBeenCalled();
+  });
+
+  it("says so when the filter leaves nothing", async () => {
     render(ChangelogCard);
     await screen.findByText("v1.2.4 item");
     await fireEvent.click(screen.getByRole("button", { name: "Changelog Dev" }));
-    await vi.waitFor(() =>
-      expect(hoisted.api.getUpdateChangelog).toHaveBeenLastCalledWith({ refresh: false, offset: 0, limit: 10 }),
-    );
-    expect(hoisted.api.putUpdateSettings).not.toHaveBeenCalled();
+    expect(screen.getByText("No Dev changes yet.")).toBeTruthy();
+  });
+
+  it("shows ISO dates, no counts and no Show all", async () => {
+    render(ChangelogCard);
+    await screen.findByText("v1.2.4 item");
+    expect(screen.getAllByText("2026-11-13").length).toBe(2);
+    expect(screen.queryByText(/\d+ changes?/)).toBeNull();
+    expect(screen.queryByText(/Show all/i)).toBeNull();
   });
 
   it("Load more appends, dedupes a repeated tag and hides at the end", async () => {
