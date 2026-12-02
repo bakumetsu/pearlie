@@ -11,7 +11,15 @@ from app.api.errors import ApiError
 from app.filters.rules import evaluate, load_rules
 from app.jobs.store import JobStore
 from app.jobs.worker import JobWorker
-from app.models import Job, JobList, PlacementSuggestion, SaveAccepted, SaveBody, WebSource
+from app.models import (
+    Job,
+    JobList,
+    PlacementSuggestion,
+    PossibleSeries,
+    SaveAccepted,
+    SaveBody,
+    WebSource,
+)
 from app.sources.base import Post, Source, SourceError
 from app.targets.servers import SaveError
 
@@ -136,7 +144,16 @@ def save_placement(
         plan = target.suggest(post)
     except SaveError as e:
         raise ApiError(e.status, e.code, e.message) from None
-    joins = plan.via in ("folder", "absorb", "oneshot_pair")
+    joins = plan.via in ("folder", "absorb", "oneshot_pair", "fuzzy")
+    possible = (
+        PossibleSeries(
+            title=plan.possible.folder.split("] ", 1)[-1],
+            folder=plan.possible.folder,
+            score=round(plan.possible.score, 2),
+        )
+        if plan.possible
+        else None
+    )
     return PlacementSuggestion(
         kind="series" if plan.kind == "series" else "oneshot",
         series=plan.series,
@@ -144,6 +161,7 @@ def save_placement(
         joins_existing=joins,
         moves_first=bool(plan.move_from),
         reason=plan.via,
+        possible=possible,
     )
 
 

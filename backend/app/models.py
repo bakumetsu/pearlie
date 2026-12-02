@@ -496,6 +496,12 @@ class SaveBody(BaseModel):
     placement: PlacementBody | None = None
 
 
+class PossibleSeries(BaseModel):
+    title: str
+    folder: str
+    score: float
+
+
 class PlacementSuggestion(BaseModel):
     kind: PlacementKind
     series: str | None
@@ -503,6 +509,7 @@ class PlacementSuggestion(BaseModel):
     joins_existing: bool
     moves_first: bool
     reason: str
+    possible: PossibleSeries | None = None
 
 
 class SaveAccepted(BaseModel):

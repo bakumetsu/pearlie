@@ -2624,11 +2624,21 @@ export interface components {
             moves_first: boolean;
             /** Reason */
             reason: string;
+            possible?: components["schemas"]["PossibleSeries"] | null;
         };
         /** PlayerSettings */
         PlayerSettings: {
             /** Autoplay */
             autoplay: boolean;
+        };
+        /** PossibleSeries */
+        PossibleSeries: {
+            /** Title */
+            title: string;
+            /** Folder */
+            folder: string;
+            /** Score */
+            score: number;
         };
         /** Problem */
         Problem: {

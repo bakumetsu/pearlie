@@ -2,7 +2,7 @@ import sqlite3
 from pathlib import Path
 
 # Bump on every new column or table (test_db.py snapshot guard fails otherwise).
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 
 SCHEMA = """\
 CREATE TABLE IF NOT EXISTS jobs (
@@ -116,6 +116,40 @@ CREATE TABLE IF NOT EXISTS stump_ratings (
     rating INTEGER NOT NULL,
     PRIMARY KEY (kind, item_id)
 );
+CREATE TABLE IF NOT EXISTS series_signals (
+    source TEXT NOT NULL,
+    post_id TEXT NOT NULL,
+    root TEXT NOT NULL DEFAULT '',
+    root_fold TEXT NOT NULL DEFAULT '',
+    number TEXT NOT NULL DEFAULT '',
+    sub_number TEXT NOT NULL DEFAULT '',
+    part_word TEXT NOT NULL DEFAULT '',
+    is_range INTEGER NOT NULL DEFAULT 0,
+    page_count INTEGER,
+    series_tag INTEGER NOT NULL DEFAULT 0,
+    circle_json TEXT NOT NULL DEFAULT '[]',
+    parody_json TEXT NOT NULL DEFAULT '[]',
+    characters_json TEXT NOT NULL DEFAULT '[]',
+    series_folder TEXT NOT NULL DEFAULT '',
+    saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (source, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_series_signals_folder ON series_signals (series_folder);
+CREATE TABLE IF NOT EXISTS series_suggestions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    book_key TEXT NOT NULL,
+    book_id TEXT NOT NULL DEFAULT '',
+    target_kind TEXT NOT NULL DEFAULT 'series',
+    target_id TEXT NOT NULL DEFAULT '',
+    target_folder TEXT NOT NULL DEFAULT '',
+    score REAL NOT NULL DEFAULT 0,
+    verdict TEXT NOT NULL DEFAULT 'UNSURE',
+    signals_json TEXT NOT NULL DEFAULT '{}',
+    state TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    decided_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_series_suggestions_book ON series_suggestions (book_key, state);
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL

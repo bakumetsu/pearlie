@@ -17,6 +17,7 @@ from app.bookserver.base import SORT_CREATED_DESC, BookDTO, BookServerError
 from app.bookserver.stump import StumpBookServer
 from app.config import Settings
 from app.db import connect
+from app.library import series_suggest
 from app.library.trash import TrashStore
 from app.models import Problem
 from app.sources.base import Post, Source
@@ -35,6 +36,7 @@ from app.targets.placement import (
     series_folder_name,
 )
 from app.targets.placement_name import parse_name
+from app.targets.series_match import BookFacts, book_facts
 from app.targets.stash import PendingScan, SaveError, SaveResult, _md5_of
 from app.targets.stump_library import scan_failed_notice as scan_failed_notice
 from app.targets.stump_library import waiting_for_stump_notice as waiting_for_stump_notice
@@ -173,8 +175,15 @@ class StumpTarget:
             index = NameIndex()
         mode = self._place_mode()
         prefix_ok = mode == "suggest" and (absorb or override is not None)
+        db_path = self._settings.db_path
         plan = make_plan(
-            index, parsed, "suggest" if prefix_ok else "auto", oneshots.name is not None
+            index,
+            parsed,
+            "suggest" if prefix_ok else "auto",
+            oneshots.name is not None,
+            facts=self._facts(post, parsed.authors),
+            extra=series_suggest.series_books(db_path),
+            rejected=series_suggest.rejected_pairs(db_path),
         )
         if override == "oneshot" and plan.kind == "series":
             plan = Plan("oneshot", None, "", None, "oneshot")
@@ -190,7 +199,37 @@ class StumpTarget:
             plan.via,
             "override" if override else mode,
         )
+        if plan.via in ("fuzzy", "possible"):
+            sig = plan.possible.signals if plan.possible else {}
+            logger.info(
+                "STUMP %s placement via=%s signals=%s",
+                tag,
+                plan.via,
+                ",".join(k for k, v in sig.items() if v),
+            )
         return plan
+
+    @staticmethod
+    def _facts(post: Post, authors: tuple[str, ...]) -> BookFacts:
+        tags = post.tags
+        return book_facts(
+            post.title or "",
+            authors=authors,
+            parody=tags.get("parody", []),
+            characters=tags.get("character", []),
+            series_tag=any("multi-work series" in v for v in tags.values()),
+            page_count=post.page_count,
+            key=f"{post.source}:{post.post_id}",
+        )
+
+    def _store_signals(self, post: Post, plan: Plan) -> None:
+        """Keep the grouping facts of the saved book; a oneshot with a verdict gets a row."""
+        parsed = parse_name(post.title or "", post.tags.get("artist", []))
+        facts = self._facts(post, parsed.authors)
+        db_path = self._settings.db_path
+        series_suggest.write_signals(db_path, post.source, post.post_id, facts, plan.folder)
+        if plan.possible is not None:
+            series_suggest.add_pending(db_path, facts.key, plan.possible)
 
     def _lib_dir(self, dest_dir: Path) -> str:
         mapped = destinations.to_stash_path(dest_dir.as_posix(), *self._prefixes())
@@ -297,6 +336,8 @@ class StumpTarget:
         finally:
             shutil.rmtree(work, ignore_errors=True)
         self._insert(post, md5)
+        if not same:
+            self._store_signals(post, plan)
         if same:
             logger.info("STUMP %s duplicate via=same file md5=%s", tag, md5)
             return self._duplicate("same file already in the folder")
