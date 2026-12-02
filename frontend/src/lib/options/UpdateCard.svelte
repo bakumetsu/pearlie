@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from "svelte";
-	import { getApi } from "../api/client";
+	import { entriesToBlock, getApi } from "../api/client";
 	import { createUpdate } from "../stores/update.svelte";
 	import Icon from "../components/Icon.svelte";
 	import Switch from "./OptSwitch.svelte";
@@ -17,7 +17,7 @@
 	$effect(() => {
 		if (update.status?.available) void update.loadChangelog();
 	});
-	const whatsNew = $derived(update.status?.available ? (update.changelog?.whats_new ?? null) : null);
+	const whatsNew = $derived(update.status?.available ? (update.changelog?.whats_new ? entriesToBlock(update.changelog.whats_new, "What's new") : null) : null);
 
 	let confirming = $state(false);
 	let sheet: "restart" | "rollback" | null = $state(null);

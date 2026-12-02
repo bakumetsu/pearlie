@@ -66,7 +66,45 @@ export type UpdateRestartIn = S["RestartIn"];
 export type UpdateRestarted = S["RestartOut"];
 export type UpdateRollbackIn = S["RollbackIn"];
 export type UpdateChangelog = S["ChangelogOut"];
-export type ChangeBlock = S["ChangeBlockOut"];
+export type ChangeEntry = S["ChangeEntryOut"];
+/** Old flat view of an entry, kept until the readable list (T-516) replaces the cards. */
+export type ChangeBlock = {
+  title: string;
+  range: string | null;
+  version: string | null;
+  date: string | null;
+  groups: { kind: string; items: string[] }[];
+  total: number;
+  more: number;
+  more_url: string | null;
+};
+
+export function entriesToBlock(entries: ChangeEntry[], title: string, range: string | null = null): ChangeBlock {
+  const kinds = new Map<string, string[]>();
+  for (const e of entries)
+    for (const g of e.groups) {
+      const kind = g.type.charAt(0).toUpperCase() + g.type.slice(1);
+      const list = kinds.get(kind) ?? [];
+      for (const it of g.items) list.push(it.area ? `${it.area}: ${it.text}` : it.text);
+      kinds.set(kind, list);
+    }
+  const groups = [...kinds].map(([kind, items]) => ({ kind, items }));
+  const first = entries[0];
+  return {
+    title,
+    range,
+    version: entries.length === 1 && first.kind === "main" ? first.version : null,
+    date: first?.date ?? null,
+    groups,
+    total: groups.reduce((n, g) => n + g.items.length, 0),
+    more: entries.reduce((n, e) => n + e.more, 0),
+    more_url: first?.more_url ?? null,
+  };
+}
+
+export function entryToBlock(e: ChangeEntry): ChangeBlock {
+  return entriesToBlock([e], e.kind === "main" ? `v${e.version}` : e.version);
+}
 export type Destinations = S["Destinations"];
 export type DebugKeyStatus = S["DebugKeyStatus"];
 export type CreatedDebugKey = S["CreatedKey"];
@@ -204,7 +242,7 @@ export interface Api {
   applyUpdate(signal?: AbortSignal): Promise<UpdateApplied>;
   restartServer(body: UpdateRestartIn, signal?: AbortSignal): Promise<UpdateRestarted>;
   rollbackUpdate(body: UpdateRollbackIn, signal?: AbortSignal): Promise<UpdateApplied>;
-  getUpdateChangelog(p?: { channel?: "main" | "dev"; refresh?: boolean; offset?: number; limit?: number }, signal?: AbortSignal): Promise<UpdateChangelog>;
+  getUpdateChangelog(p?: { refresh?: boolean; offset?: number; limit?: number }, signal?: AbortSignal): Promise<UpdateChangelog>;
   getLogs(signal?: AbortSignal): Promise<LogFiles>;
   getLogLines(date: string, p: { level: LogLevel; cursor?: string | null; limit?: number }, signal?: AbortSignal): Promise<LogPage>;
   putLogDebug(debug: boolean, signal?: AbortSignal): Promise<{ debug: boolean }>;
@@ -673,7 +711,6 @@ export function createApi(baseUrl = "", f: typeof fetch = (...a) => fetch(...a))
     getUpdateChangelog(p, signal) {
       return request<UpdateChangelog>(
         buildUrl("/api/update/changelog", {
-          channel: p?.channel,
           refresh: p?.refresh ? "1" : undefined,
           offset: p?.offset ? String(p.offset) : undefined,
           limit: p?.limit ? String(p.limit) : undefined,

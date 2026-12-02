@@ -1,11 +1,11 @@
-"""Changelog for Options > Update, built from commit subjects on api.github.com."""
+"""Readable changelog for Options > Update, built from GitHub Release text and commits."""
 
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -13,101 +13,32 @@ from typing import Any
 import httpx
 
 from app.db import connect
+from app.update.release_notes import (
+    Entry,
+    clean_commits,
+    commit_date,
+    make_entry,
+    release_entry,
+)
 from app.update.repo import (
+    RELEASES_API_URL,
     SHA_RE,
     TAG_RE,
-    TAGS_URL,
     compare_page_url,
     compare_url,
     release_page_url,
     tag_commits_url,
 )
-from app.update.version import parse_semver
+from app.update.version import dev_version, parse_semver
 
 _TIMEOUT = 5.0
 _SETTINGS_KEY = "update.changelog"
-_MAX_ITEMS = 50
 PAGE_SIZE = 10
-_CACHE_VERSION = 2
-_KINDS = {"feat": "Added", "fix": "Fixed", "refactor": "Reworked", "perf": "Reworked"}
-_ORDER = ("Added", "Fixed", "Reworked")
-_KIND_TYPE = {"Added": "feat", "Fixed": "fix", "Reworked": "refactor"}
-_SUBJECT_RE = re.compile(r"^(feat|fix|refactor|perf)(?:\([^)]*\))?!?:\s*(\S.*)$")
-
-Block = dict[str, Any]
+_CACHE_VERSION = 3
 
 
 class _Unavailable(Exception):
     pass
-
-
-def parse_subject(message: str) -> tuple[str, str] | None:
-    """Return (kind, text) for a conventional subject worth showing, else None."""
-    subject = message.split("\n", 1)[0].strip()
-    m = _SUBJECT_RE.match(subject)
-    if m is None:
-        return None
-    text = m.group(2).strip()
-    return _KINDS[m.group(1)], text[0].upper() + text[1:]
-
-
-def build_block(
-    title: str,
-    commits: list[dict[str, Any]],
-    more_url: str | None,
-    *,
-    range_label: str | None = None,
-    version: str | None = None,
-    date: str | None = None,
-) -> Block:
-    """Group commits (newest first) into Added/Fixed/Reworked, capped at 50 items."""
-    items: list[tuple[str, str]] = []
-    plain: list[str] = []
-    for c in commits:
-        parents = c.get("parents")
-        if isinstance(parents, list) and len(parents) > 1:
-            continue
-        commit = c.get("commit")
-        message = commit.get("message") if isinstance(commit, dict) else None
-        if not isinstance(message, str):
-            continue
-        parsed = parse_subject(message)
-        if parsed is not None:
-            items.append(parsed)
-            continue
-        subject = message.split("\n", 1)[0].strip()
-        if subject and not subject.startswith(("Merge ", "WIP")):
-            plain.append(subject[0].upper() + subject[1:])
-    if not items:
-        items = [("Changed", t) for t in plain]
-    shown = items[:_MAX_ITEMS]
-    groups = [
-        {"kind": kind, "items": [t for k, t in shown if k == kind]}
-        for kind in (*_ORDER, "Changed")
-        if any(k == kind for k, _ in shown)
-    ]
-    return {
-        "title": title,
-        "range": range_label,
-        "version": version,
-        "date": date,
-        "groups": groups,
-        "total": len(items),
-        "more": len(items) - len(shown),
-        "more_url": more_url,
-    }
-
-
-def commit_date(commits: list[dict[str, Any]]) -> str | None:
-    """ISO date (UTC) of the newest commit (first in the list), before any filter."""
-    if not commits:
-        return None
-    commit = commits[0].get("commit")
-    committer = commit.get("committer") if isinstance(commit, dict) else None
-    raw = committer.get("date") if isinstance(committer, dict) else None
-    if not isinstance(raw, str) or not re.match(r"^\d{4}-\d{2}-\d{2}", raw):
-        return None
-    return raw[:10]
 
 
 class Changelog:
@@ -124,122 +55,76 @@ class Changelog:
         installed_version: str,
         installed_commit: str | None,
         installed_known: bool,
-        latest_ref: str | None,
+        latest_main: str | None,
+        dev_head: str | None,
+        dev_label: str | None,
         enabled: bool,
         force: bool,
         offset: int = 0,
         limit: int = PAGE_SIZE,
     ) -> dict[str, Any]:
-        """One page of the changelog; fetches only when allowed (see _part, _page)."""
+        """One page of the changelog; fetches only when allowed (see _part, _releases).
+
+        channel is the user's update channel (the default filter and the What's new
+        mode). latest_main is the newest Main version without "v"; dev_head and
+        dev_label are the Dev head sha and its <next>-dev.N label.
+        """
         limit = max(1, min(limit, PAGE_SIZE))
         offset = max(0, offset)
         with self._lock:
             store = self._load()
             ok = True
-            rb = self._release_blocks(store)
-            rel_key = f"v{latest_ref}" if channel == "main" and latest_ref else None
-            stale_tags = not rb["tags"] or (rel_key is not None and rb["tags"][0] != rel_key)
-            refresh_tags = force or (enabled and stale_tags)
-            tags_done: list[bool] = []
+            rel = store["releases"]
+            want_tag = f"v{latest_main}" if latest_main else None
+            stale_tags = not rel["tags"] or (want_tag is not None and want_tag not in rel["tags"])
+            if force or (enabled and stale_tags):
+                try:
+                    self._refresh_releases(rel, want_tag)
+                except _Unavailable:
+                    ok = False
+            tags: list[str] = rel["tags"]
+            entries: dict[str, Entry] = rel["entries"]
+            page = [entries[t] for t in tags[offset : offset + limit] if t in entries]
+            has_more = len(tags) > offset + limit
 
-            def tags() -> list[str]:
-                if refresh_tags and not tags_done:
-                    tags_done.append(True)
-                    rb["tags"] = self._tags()
-                return rb["tags"]
-
-            try:
-                tags()
-            except _Unavailable:
-                ok = False
-            names: list[str] = rb["tags"]
-            releases, more_tags, next_cached, page_ok = self._page(
-                rb, names, offset, limit, force or enabled
-            )
-            ok = ok and page_ok
-            has_more = (
-                more_tags
-                and page_ok
-                and (force or enabled or next_cached)
-                and len(releases) == len(names[offset : offset + limit])
-            )
-            dev: Block | None = None
-            whats_new: Block | None = None
+            dev: Entry | None = None
+            whats_new: list[Entry] | None = None
             if offset == 0:
-                if channel == "dev":
-                    head = latest_ref if latest_ref and SHA_RE.match(latest_ref) else None
-                    try:
-                        dev = self._part(
-                            store, "dev", head, force, enabled, lambda: self._dev_block(names)
-                        )
-                    except _Unavailable:
-                        dev, ok = store.get("dev", {}).get("data"), False
-                whats_new = self._whats_new(
+                try:
+                    dev = self._part(
+                        store,
+                        "dev",
+                        dev_head if dev_head and SHA_RE.match(dev_head) else None,
+                        force,
+                        enabled,
+                        lambda: self._dev_entry(tags),
+                    )
+                except _Unavailable:
+                    dev, ok = store.get("dev", {}).get("data"), False
+                whats_new, wn_ok = self._whats_new(
                     store,
                     channel,
-                    releases,
+                    entries,
                     installed_version,
                     installed_commit,
                     installed_known,
-                    latest_ref,
+                    latest_main,
+                    dev_head,
+                    dev_label,
                     enabled,
                     force,
                 )
+                ok = ok and wn_ok
             self._save(store)
-        history: list[Block] = ([dev] if dev else []) + releases
+        shown: list[Entry] = ([dev] if dev else []) + page
         return {
-            "channel": channel,
-            "unavailable": not history and whats_new is None,
+            "default_filter": channel if channel in ("main", "dev") else "main",
+            "unavailable": not shown and not whats_new,
             "stale": not ok,
+            "entries": shown,
             "whats_new": whats_new,
-            "history": history,
             "has_more": has_more,
         }
-
-    @staticmethod
-    def _release_blocks(store: dict[str, Any]) -> dict[str, Any]:
-        """The per-tag block cache; an old-format cache is dropped (blocks lack a date)."""
-        store.pop("releases", None)
-        rb = store.get("release_blocks")
-        valid = (
-            isinstance(rb, dict)
-            and rb.get("version") == _CACHE_VERSION
-            and isinstance(rb.get("tags"), list)
-            and isinstance(rb.get("blocks"), dict)
-        )
-        if not valid:
-            rb = {"version": _CACHE_VERSION, "tags": [], "blocks": {}}
-        store["release_blocks"] = rb
-        return rb  # type: ignore[no-any-return]
-
-    def _page(
-        self, rb: dict[str, Any], names: list[str], offset: int, limit: int, fetch: bool
-    ) -> tuple[list[Block], bool, bool, bool]:
-        """Blocks for names[offset:offset+limit]: (blocks, more_tags, next_cached, ok).
-
-        A tag block never changes, so a cached one is never refetched. Without
-        permission to fetch, the page stops at the first uncached tag.
-        """
-        blocks: dict[str, Block] = rb["blocks"]
-        picked = names[offset : offset + limit]
-        out: list[Block] = []
-        ok = True
-        for i, tag in enumerate(picked):
-            block = blocks.get(tag)
-            if block is None:
-                if not fetch:
-                    break
-                prev = names[offset + i + 1] if offset + i + 1 < len(names) else None
-                try:
-                    block = self._release(tag, prev)
-                except _Unavailable:
-                    ok = False
-                    break
-                blocks[tag] = block
-            out.append(block)
-        more_tags = len(names) > offset + limit
-        next_cached = more_tags and names[offset + limit] in blocks
-        return out, more_tags, next_cached, ok
 
     # -- cache ---------------------------------------------------------------
 
@@ -265,6 +150,8 @@ class Changelog:
         return data
 
     def _load(self) -> dict[str, Any]:
+        """The v3 store; any other shape (old caches) is dropped."""
+        data: Any = {}
         try:
             with connect(self._db_path) as conn:
                 row = conn.execute(
@@ -272,8 +159,21 @@ class Changelog:
                 ).fetchone()
             data = json.loads(row["value"]) if row else {}
         except (sqlite3.Error, json.JSONDecodeError, ValueError, TypeError):
-            return {}
-        return data if isinstance(data, dict) else {}
+            data = {}
+        rel = data.get("releases") if isinstance(data, dict) else None
+        valid = (
+            isinstance(data, dict)
+            and data.get("version") == _CACHE_VERSION
+            and isinstance(rel, dict)
+            and isinstance(rel.get("tags"), list)
+            and isinstance(rel.get("entries"), dict)
+        )
+        if not valid:
+            return {
+                "version": _CACHE_VERSION,
+                "releases": {"fetched": 0, "tags": [], "entries": {}},
+            }
+        return data  # type: ignore[no-any-return]
 
     def _save(self, store: dict[str, Any]) -> None:
         try:
@@ -298,124 +198,163 @@ class Changelog:
         except (httpx.HTTPError, ValueError) as e:
             raise _Unavailable from e
 
-    def _compare(self, base: str, head: str) -> list[dict[str, Any]]:
+    def _compare(self, base: str, head: str) -> tuple[list[dict[str, Any]], int]:
+        """Commits newest first, and the compare's ahead_by."""
         data = self._get(compare_url(base, head))
         commits = data.get("commits") if isinstance(data, dict) else None
         if not isinstance(commits, list):
             raise _Unavailable
-        return [c for c in reversed(commits) if isinstance(c, dict)]  # newest first
+        found = [c for c in reversed(commits) if isinstance(c, dict)]
+        ahead = data.get("ahead_by")
+        return found, ahead if isinstance(ahead, int) and ahead >= 0 else len(found)
 
-    def _tags(self) -> list[str]:
-        """Release tags, newest first."""
-        data = self._get(TAGS_URL)
+    def _refresh_releases(self, rel: dict[str, Any], want_tag: str | None) -> None:
+        """One releases call rebuilds every Main entry; tags without text use commits."""
+        data = self._get(RELEASES_API_URL + "?per_page=100")
         if not isinstance(data, list):
             raise _Unavailable
-        found: list[tuple[tuple[int, int, int], str]] = []
+        found: dict[str, tuple[str | None, Any]] = {}
         for item in data:
-            name = item.get("name") if isinstance(item, dict) else None
-            if isinstance(name, str) and TAG_RE.match(name):
-                ver = parse_semver(name[1:])
-                if ver is not None:
-                    found.append((ver, name))
-        found.sort(reverse=True)
-        return [name for _, name in found]
+            if not isinstance(item, dict) or item.get("draft") or item.get("prerelease"):
+                continue
+            tag = item.get("tag_name")
+            if not isinstance(tag, str) or TAG_RE.match(tag) is None:
+                continue
+            published = item.get("published_at")
+            date = published[:10] if isinstance(published, str) else None
+            found[tag] = (date, item.get("body"))
+        if want_tag and want_tag not in found and TAG_RE.match(want_tag):
+            found[want_tag] = (None, None)
+        tags = sorted(found, key=lambda t: parse_semver(t[1:]) or (0, 0, 0), reverse=True)
+        old: dict[str, Entry] = rel["entries"]
+        entries: dict[str, Entry] = {}
+        for i, tag in enumerate(tags):
+            date, body = found[tag]
+            prev = tags[i + 1] if i + 1 < len(tags) else None
+            more_url = compare_page_url(prev, tag) if prev else release_page_url(tag)
+            entry = release_entry(tag, date, body, more_url)
+            if entry is None and old.get(tag, {}).get("source") == "commits":
+                entry = old[tag]
+            if entry is None:
+                try:
+                    entry = self._commit_entry(tag, prev, date, more_url)
+                except _Unavailable:
+                    continue
+            if entry is not None:
+                entries[tag] = entry
+        rel["fetched"] = int(time.time())
+        rel["tags"] = tags
+        rel["entries"] = entries
 
-    def _release(self, tag: str, prev: str | None) -> Block:
+    def _commit_entry(
+        self, tag: str, prev: str | None, date: str | None, more_url: str
+    ) -> Entry | None:
         if prev is not None:
-            commits = self._compare(prev, tag)
-            more_url = compare_page_url(prev, tag)
+            commits, _ = self._compare(prev, tag)
         else:
             data = self._get(tag_commits_url(tag))
             if not isinstance(data, list):
                 raise _Unavailable
             commits = [c for c in data if isinstance(c, dict)]
-            more_url = release_page_url(tag)
-        return build_block(tag, commits, more_url, version=tag[1:], date=commit_date(commits))
+        return make_entry(
+            "main",
+            tag[1:],
+            date or commit_date(commits),
+            clean_commits(commits),
+            more_url,
+            "commits",
+        )
 
-    def _dev_block(self, tags: list[str]) -> Block:
+    def _dev_entry(self, tags: list[str]) -> Entry | None:
         if not tags:
             raise _Unavailable
         last = tags[0]
-        commits = self._compare(last, "dev")
-        return build_block(f"Since {last}", commits, compare_page_url(last, "dev"))
+        commits, ahead = self._compare(last, "dev")
+        return make_entry(
+            "dev",
+            dev_version(ahead),
+            commit_date(commits),
+            clean_commits(commits),
+            compare_page_url(last, "dev"),
+            "commits",
+        )
 
     def _whats_new(
         self,
         store: dict[str, Any],
         channel: str,
-        releases: list[Block] | None,
+        entries: dict[str, Entry],
         installed_version: str,
         installed_commit: str | None,
         installed_known: bool,
-        latest_ref: str | None,
+        latest_main: str | None,
+        dev_head: str | None,
+        dev_label: str | None,
         enabled: bool,
         force: bool,
-    ) -> Block | None:
-        """Installed -> latest block; None for a local/unknown build or nothing newer."""
-        if not installed_known or not latest_ref:
-            return None
+    ) -> tuple[list[Entry] | None, bool]:
+        """(entries newer than the install, ok); None for a local/unknown build or nothing new."""
+        if not installed_known:
+            return None, True
         if channel == "main":
-            base = installed_version.split("-", 1)[0]
-            have, want = parse_semver(base), parse_semver(latest_ref)
+            if not latest_main:
+                return None, True
+            have = parse_semver(installed_version.split("-", 1)[0])
+            want = parse_semver(latest_main)
             if have is None or want is None or want <= have:
-                return None
-            picked = [
-                b
-                for b in releases or []
-                if (v := parse_semver(b.get("version") or "")) is not None and have < v <= want
-            ]
-            if not picked:
-                return None
-            merged = [
-                {"commit": {"message": f"{_KIND_TYPE[g['kind']]}: {text}"}}
-                for b in picked
-                for g in b["groups"]
-                for text in g["items"]
-            ]
-            return build_block(
-                "What's new",
-                merged,
-                compare_page_url(f"v{base}", f"v{latest_ref}"),
-                range_label=f"{installed_version} → {latest_ref}",
-            )
-        if installed_commit is None or not SHA_RE.match(latest_ref):
-            return None
-        if installed_commit == latest_ref or not SHA_RE.match(installed_commit):
-            return None
-        try:
-            block: Block | None = self._part(
-                store,
-                "whats_new",
-                f"{installed_commit}...{latest_ref}",
-                force,
-                enabled,
-                lambda: build_block(
-                    "What's new",
-                    self._compare(installed_commit, latest_ref),
-                    compare_page_url(installed_commit, latest_ref),
-                    range_label=f"{installed_commit[:7]} → {latest_ref[:7]}",
+                return None, True
+            picked = sorted(
+                (
+                    (v, e)
+                    for e in entries.values()
+                    if (v := parse_semver(e["version"])) is not None and have < v <= want
                 ),
+                key=lambda p: p[0],
+                reverse=True,
+            )
+            return ([e for _, e in picked] or None), True
+        if installed_commit is None or not dev_head or not SHA_RE.match(dev_head):
+            return None, True
+        if installed_commit == dev_head or not SHA_RE.match(installed_commit):
+            return None, True
+
+        def build() -> Entry | None:
+            commits, ahead = self._compare(installed_commit, dev_head)
+            return make_entry(
+                "dev",
+                dev_label or dev_version(ahead),
+                commit_date(commits),
+                clean_commits(commits),
+                compare_page_url(installed_commit, dev_head),
+                "commits",
+            )
+
+        try:
+            entry: Entry | None = self._part(
+                store, "whats_new", f"{installed_commit}...{dev_head}", force, enabled, build
             )
         except _Unavailable:
-            return None
-        return block
+            return None, False
+        return ([entry] if entry else None), True
 
 
 class FakeChangelog:
     """Fixture-mode stand-in: canned data, no network."""
 
     def get(self, channel: str, **_: Any) -> dict[str, Any]:
-        block = build_block(
-            "v0.0.1",
-            [{"commit": {"message": "feat(demo): sample change"}}],
+        entry = make_entry(
+            "main",
+            "0.0.1",
             None,
-            version="0.0.1",
+            {"added": [{"area": "Demo", "text": "Sample change.", "commits": []}]},
+            None,
+            "release",
         )
         return {
-            "channel": channel,
+            "default_filter": channel if channel in ("main", "dev") else "main",
             "unavailable": False,
             "stale": False,
+            "entries": [entry] if entry else [],
             "whats_new": None,
-            "history": [block],
             "has_more": False,
         }

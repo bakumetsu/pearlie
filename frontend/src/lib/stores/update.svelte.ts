@@ -1,5 +1,5 @@
 import { isOffline, errorText, ApiError } from "../api/client";
-import type { Api, ChangeBlock, UpdateChangelog, UpdateStatus } from "../api/client";
+import { entryToBlock, type Api, type ChangeBlock, type UpdateChangelog, type UpdateStatus } from "../api/client";
 import { toasts } from "./toasts.svelte";
 
 export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: number; maxMs?: number; retryMs?: number; restartMs?: number; reload?: () => void } = {}) {
@@ -53,18 +53,17 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
   }
 
   async function loadChangelog(refresh = false) {
-    const want = viewChannel;
     const gen = ++changelogGen;
     changelogLoading = true;
     changelogFailed = false;
     moreError = false;
     loadingMore = false;
     try {
-      const c = await api.getUpdateChangelog({ channel: want, refresh, offset: 0, limit: PAGE });
+      const c = await api.getUpdateChangelog({ refresh, offset: 0, limit: PAGE });
       if (gen !== changelogGen) return;
       changelog = c;
       releases = [];
-      appendReleases(c.history);
+      appendReleases(c.entries.map(entryToBlock));
       hasMore = c.has_more;
     } catch {
       if (gen !== changelogGen) return;
@@ -82,18 +81,17 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
 
   async function loadMore() {
     if (loadingMore || !hasMore) return;
-    const want = viewChannel;
     const gen = changelogGen;
     const offset = releases.filter((r) => r.version != null).length;
     loadingMore = true;
     moreError = false;
     try {
-      const c = await api.getUpdateChangelog({ channel: want, offset, limit: PAGE });
+      const c = await api.getUpdateChangelog({ offset, limit: PAGE });
       if (gen !== changelogGen) return;
-      if (c.history.length === 0 && (c.unavailable || c.stale)) {
+      if (c.entries.length === 0 && (c.unavailable || c.stale)) {
         moreError = true;
       } else {
-        appendReleases(c.history);
+        appendReleases(c.entries.map(entryToBlock));
         hasMore = c.has_more;
       }
     } catch {

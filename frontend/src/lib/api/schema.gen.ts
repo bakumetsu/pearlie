@@ -1597,49 +1597,63 @@ export interface components {
             /** Tag */
             tag: string;
         };
-        /** ChangeBlockOut */
-        ChangeBlockOut: {
-            /** Title */
-            title: string;
-            /** Range */
-            range: string | null;
-            /** Version */
-            version: string | null;
-            /** Date */
-            date: string | null;
-            /** Groups */
-            groups: components["schemas"]["ChangeGroupOut"][];
-            /** Total */
-            total: number;
-            /** More */
-            more: number;
-            /** More Url */
-            more_url: string | null;
-        };
-        /** ChangeGroupOut */
-        ChangeGroupOut: {
+        /** ChangeEntryOut */
+        ChangeEntryOut: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "Added" | "Fixed" | "Reworked";
+            kind: "main" | "dev";
+            /** Version */
+            version: string;
+            /** Date */
+            date: string | null;
+            /** Groups */
+            groups: components["schemas"]["ChangeGroupOut"][];
+            /** More */
+            more: number;
+            /** More Url */
+            more_url: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "release" | "commits";
+        };
+        /** ChangeGroupOut */
+        ChangeGroupOut: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "added" | "changed" | "deprecated" | "removed" | "fixed" | "security";
             /** Items */
-            items: string[];
+            items: components["schemas"]["ChangeItemOut"][];
+        };
+        /** ChangeItemOut */
+        ChangeItemOut: {
+            /** Area */
+            area: string | null;
+            /** Text */
+            text: string;
+            /** Commits */
+            commits: string[];
         };
         /** ChangelogOut */
         ChangelogOut: {
             /**
-             * Channel
+             * Default Filter
              * @enum {string}
              */
-            channel: "main" | "dev";
+            default_filter: "main" | "dev";
             /** Unavailable */
             unavailable: boolean;
             /** Stale */
             stale: boolean;
-            whats_new: components["schemas"]["ChangeBlockOut"] | null;
-            /** History */
-            history: components["schemas"]["ChangeBlockOut"][];
+            /** Entries */
+            entries: components["schemas"]["ChangeEntryOut"][];
+            /** Whats New */
+            whats_new: components["schemas"]["ChangeEntryOut"][] | null;
             /** Has More */
             has_more: boolean;
         };
@@ -6157,7 +6171,6 @@ export interface operations {
     get_changelog_api_update_changelog_get: {
         parameters: {
             query?: {
-                channel?: ("main" | "dev") | null;
                 refresh?: boolean;
                 offset?: number;
                 limit?: number;

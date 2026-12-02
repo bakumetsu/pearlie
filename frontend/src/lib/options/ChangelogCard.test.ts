@@ -32,23 +32,22 @@ const status = (o: object = {}) => ({
 });
 
 const block = (title: string, extra: object = {}) => ({
-  title,
-  range: null,
-  version: title.startsWith("v") ? title.slice(1) : null,
+  kind: "main",
+  version: title.startsWith("v") ? title.slice(1) : title,
   date: "2026-11-13",
-  groups: [{ kind: "Added", items: [`${title} item`] }],
-  total: 1,
+  groups: [{ type: "added", items: [{ area: null, text: `${title} item`, commits: [] }] }],
   more: 0,
   more_url: null,
+  source: "release",
   ...extra,
 });
 
 const page = (o: object = {}) => ({
-  channel: "main",
+  default_filter: "main",
   unavailable: false,
   stale: false,
   whats_new: null,
-  history: [block("v1.2.4"), block("v1.2.3")],
+  entries: [block("v1.2.4"), block("v1.2.3")],
   has_more: false,
   ...o,
 });
@@ -75,7 +74,7 @@ describe("ChangelogCard", () => {
 
   it("does not show a What's new box, and opens the newest release", async () => {
     hoisted.api.getUpdateChangelog.mockResolvedValue(
-      page({ whats_new: block("What's new", { version: null, range: "1.2.3 → 1.2.4" }) }),
+      page({ whats_new: [block("v1.2.4")] }),
     );
     const { container } = render(ChangelogCard);
     await screen.findByText("v1.2.4 item");
@@ -88,7 +87,7 @@ describe("ChangelogCard", () => {
     await screen.findByText("v1.2.4 item");
     await fireEvent.click(screen.getByRole("button", { name: "Changelog Dev" }));
     await vi.waitFor(() =>
-      expect(hoisted.api.getUpdateChangelog).toHaveBeenLastCalledWith({ channel: "dev", refresh: false, offset: 0, limit: 10 }),
+      expect(hoisted.api.getUpdateChangelog).toHaveBeenLastCalledWith({ refresh: false, offset: 0, limit: 10 }),
     );
     expect(hoisted.api.putUpdateSettings).not.toHaveBeenCalled();
   });
@@ -96,12 +95,12 @@ describe("ChangelogCard", () => {
   it("Load more appends, dedupes a repeated tag and hides at the end", async () => {
     hoisted.api.getUpdateChangelog
       .mockResolvedValueOnce(page({ has_more: true }))
-      .mockResolvedValueOnce(page({ history: [block("v1.2.3"), block("v1.2.2")], has_more: false }));
+      .mockResolvedValueOnce(page({ entries: [block("v1.2.3"), block("v1.2.2")], has_more: false }));
     render(ChangelogCard);
     await fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
     await screen.findByText("v1.2.2 item");
     expect(screen.getAllByText("v1.2.3 item").length).toBe(1);
-    expect(hoisted.api.getUpdateChangelog).toHaveBeenLastCalledWith({ channel: "main", offset: 2, limit: 10 });
+    expect(hoisted.api.getUpdateChangelog).toHaveBeenLastCalledWith({ offset: 2, limit: 10 });
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
@@ -123,7 +122,7 @@ describe("ChangelogCard", () => {
   });
 
   it("shows Changelog unavailable with Retry", async () => {
-    hoisted.api.getUpdateChangelog.mockResolvedValue(page({ unavailable: true, history: [] }));
+    hoisted.api.getUpdateChangelog.mockResolvedValue(page({ unavailable: true, entries: [] }));
     render(ChangelogCard);
     expect(await screen.findByText(/Changelog unavailable/)).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Retry" }));

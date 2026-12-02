@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
@@ -75,34 +75,41 @@ class SettingsIn(BaseModel):
     check_enabled: StrictBool | None = None
 
 
+class ChangeItemOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    area: str | None
+    text: str
+    commits: list[str]
+
+
 class ChangeGroupOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["Added", "Fixed", "Reworked"]
-    items: list[str]
+    type: Literal["added", "changed", "deprecated", "removed", "fixed", "security"]
+    items: list[ChangeItemOut]
 
 
-class ChangeBlockOut(BaseModel):
+class ChangeEntryOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    title: str
-    range: str | None
-    version: str | None
+    kind: Literal["main", "dev"]
+    version: str
     date: str | None
     groups: list[ChangeGroupOut]
-    total: int
     more: int
     more_url: str | None
+    source: Literal["release", "commits"]
 
 
 class ChangelogOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    channel: Literal["main", "dev"]
+    default_filter: Literal["main", "dev"]
     unavailable: bool
     stale: bool
-    whats_new: ChangeBlockOut | None
-    history: list[ChangeBlockOut]
+    entries: list[ChangeEntryOut]
+    whats_new: list[ChangeEntryOut] | None
     has_more: bool
 
 
@@ -259,7 +266,6 @@ def get_status(
 @router.get("/changelog")
 def get_changelog(
     request: Request,
-    channel: Literal["main", "dev"] | None = Query(None),
     refresh: bool = Query(False),
     offset: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=10),
@@ -270,23 +276,25 @@ def get_changelog(
 
     raw_channel = _get(db_path, "update.channel")
     own: Literal["main", "dev"] = raw_channel if raw_channel in ("main", "dev") else "main"
-    view: Literal["main", "dev"] = channel or own
     enabled = _get(db_path, "update.check") != "off"
 
-    result = checker.cached(view)
-    if result is None and enabled:
-        result = checker.check(view)
-    latest_ref: str | None = None
-    if result and result.latest:
-        latest_ref = result.latest.version if view == "main" else result.latest.commit
+    def latest(view: str) -> Any:
+        """Latest of a channel: cached; a check only for the user's own channel."""
+        result = checker.cached(view)
+        if result is None and enabled and view == own:
+            result = checker.check(view)
+        return result.latest if result else None
 
+    main_latest, dev_latest = latest("main"), latest("dev")
     installed = update_version.current_version()
     data = app_state.update_changelog.get(
-        view,
+        own,
         installed_version=installed.version,
         installed_commit=installed.commit,
         installed_known=not (installed.channel == "dev" and installed.commit is None),
-        latest_ref=latest_ref,
+        latest_main=main_latest.version if main_latest else None,
+        dev_head=dev_latest.commit if dev_latest else None,
+        dev_label=dev_latest.version if dev_latest else None,
         enabled=enabled,
         force=refresh,
         offset=offset,

@@ -8,6 +8,7 @@ DEV_TREE_URL = "https://github.com/bakumetsu/pearlie/tree/dev"
 
 LATEST_RELEASE_URL = API_BASE + "/releases/latest"
 TAGS_URL = API_BASE + "/tags"
+RELEASES_API_URL = API_BASE + "/releases"
 DEV_HEAD_URL = API_BASE + "/commits/dev"
 
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+\Z")
