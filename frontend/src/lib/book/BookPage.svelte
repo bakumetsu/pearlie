@@ -76,20 +76,18 @@
             {#if progress !== undefined}
               <div class="ratio" aria-hidden="true"><i style:width={Math.round(Math.min(1, Math.max(0, progress)) * 100) + "%"}></i></div>
             {/if}
-            {#if actions || tools}
+            {#if actions}
               <div class="acts" bind:this={actsEl}>
-                {#if actions}
                 <button class="ib" type="button" aria-label="More actions" title="More actions" aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
                   <Icon name="ellipsis" size={20} />
                 </button>
                 {#if menuOpen}
                   <div class="menu" role="menu" tabindex="-1" onclick={() => (menuOpen = false)} onkeydown={(e) => { if (e.key === "Escape") menuOpen = false; }}>{@render actions()}</div>
                 {/if}
-                {/if}
-                {#if tools}<span class="tl">{@render tools()}</span>{/if}
               </div>
             {/if}
           </div>
+          {#if tools}<span class="tl">{@render tools()}</span>{/if}
         </section>
         {@render children?.()}
       </main>
@@ -111,7 +109,7 @@
   .bp :global(.ib:focus-visible), .bp :global(.btn:focus-visible), .bp :global(.chip:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   .cols { display: grid; grid-template-columns: 1fr; gap: 24px; }
   .main { min-width: 0; }
-  .hero { display: flex; align-items: stretch; gap: 16px; text-align: left; padding-top: 8px; }
+  .hero { position: relative; display: flex; align-items: stretch; gap: 16px; text-align: left; padding-top: 8px; }
   .lc { display: flex; flex-direction: column; gap: 8px; width: 160px; flex: none; }
   .lc :global(.btn) { width: 100%; justify-content: center; }
   .cover { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; background: var(--legacy-surface); }
@@ -123,7 +121,8 @@
   .ratio i { display: block; height: 100%; background: var(--progress); }
   .acts { position: relative; align-self: stretch; margin-top: auto; display: flex; align-items: center; gap: 8px; }
   .acts :global(.ib) { background: transparent; border-color: transparent; }
-  .tl { margin-left: auto; display: flex; gap: 8px; }
+  /* On the Continue row (bottom of the hero), at the right edge of the page content. */
+  .tl { position: absolute; right: 0; bottom: 0; display: flex; gap: 8px; }
   .menu { position: absolute; left: 0; bottom: 52px; z-index: 5; min-width: 220px; background: var(--legacy-surface); border: 1px solid var(--legacy-line-strong); border-radius: 10px; padding: 4px; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgb(0 0 0 / .5); }
   .menu :global(.mi) { min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--legacy-text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
   .menu :global(.mi:hover) { background: var(--legacy-bg); }
@@ -136,6 +135,8 @@
   .bp.d52 :global(.btn.primary) { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
   .bp.d52 :global(.ib:focus-visible), .bp.d52 :global(.btn:focus-visible), .bp.d52 :global(.chip:focus-visible) { outline-color: var(--ring); }
   .bp.d52 .acts :global(.ib) { background: transparent; border-color: transparent; }
+  /* Back arrow and the tools icon (series list/grid toggle): icon only, no button background. */
+  .bp .bar :global(.back), .bp .tl :global(.ib), .bp.d52 .bar :global(.back), .bp.d52 .tl :global(.ib) { background: transparent; border-color: transparent; }
   .bp.d52 .cover { border-radius: 12px; background: var(--card); }
   .bp.d52 .by { color: var(--muted-foreground); }
   .bp.d52 .ratio { background: var(--border); }

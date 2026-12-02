@@ -1,11 +1,15 @@
 <script lang="ts">
-	import { onDestroy, onMount } from "svelte";
+	import { onDestroy, onMount, tick } from "svelte";
 	import { errorText, getApi } from "../api/client";
-	import type { LogFileInfo, LogLevel, LogLine } from "../api/client";
+	import type { LogFileInfo, LogLevel, LogLine, LogQuery, LogSource } from "../api/client";
 	import Icon from "../components/Icon.svelte";
 	import type { IconName } from "../components/Icon.svelte";
 	import Switch from "./OptSwitch.svelte";
 	import { toasts } from "../stores/toasts.svelte";
+	import LogFilters from "./logs/LogFilters.svelte";
+	import LogRow from "./logs/LogRow.svelte";
+	import { LogFollow } from "./logs/logFollow.svelte";
+	import { MIN_QUERY, SOURCES, asText, badRange } from "./logs/logUtil";
 
 	const api = getApi();
 
@@ -15,7 +19,9 @@
 		{ id: "info", label: "Info", icon: "info" },
 		{ id: "debug", label: "Debug", icon: "bug" },
 	];
-	const LONG = 100;
+	const PAGE = 200;
+	const KEEP_LIVE = 1000;
+	const SEARCH_DELAY = 300;
 
 	let debug = $state(false);
 	let debugBusy = $state(false);
@@ -26,16 +32,53 @@
 	let level = $state<LogLevel>("info");
 	let lines = $state<LogLine[]>([]);
 	let cursor = $state<string | null>(null);
+	let tail = $state<number | null>(null);
+	let partial = $state(false);
+	let scannedTo = $state<string | null>(null);
 	let phase = $state<"loading" | "ready" | "error">("loading");
 	let more = $state(false);
 	let moreFailed = $state(false);
-	let expanded = $state<number[]>([]);
+	let open = $state<number[]>([]);
+	let pinned = false;
+
+	let q = $state("");
+	let qApplied = $state("");
+	let sources = $state<LogSource[]>([]);
+	let job = $state("");
+	let from = $state("");
+	let to = $state("");
+	let panel = $state(false);
+	let box = $state<HTMLDivElement>();
 
 	let seq = 0;
 	let alive = true;
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const follow = new LogFollow({
+		limit: PAGE,
+		hidden: () => typeof document !== "undefined" && document.hidden,
+		poll: async (after) => {
+			const mine = seq;
+			const page = await api.getLogLines(date, { ...params(), after });
+			// A filter changed while this poll ran: drop its lines, the reload sets the tail.
+			if (!alive || mine !== seq) return { ...page, lines: [], tail: after, reset: false, next_day: null };
+			return page;
+		},
+		onLines: appendLive,
+		onReset: () => void loadFirst(false),
+	});
+
 	onDestroy(() => {
 		alive = false;
+		clearTimeout(searchTimer);
+		follow.stop();
 	});
+
+	const isToday = $derived(date !== "" && date === files[0]?.date);
+	const timeBad = $derived(badRange(from, to));
+	const nFilters = $derived(sources.length + (job ? 1 : 0) + (from || to ? 1 : 0));
+	const filtered = $derived(qApplied !== "" || nFilters > 0);
+	const openSet = $derived(new Set(open));
 
 	function size(bytes: number): string {
 		if (bytes < 1024) return `${bytes} B`;
@@ -43,15 +86,27 @@
 		return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 	}
 
-	function time(ts: string): string {
-		return ts.slice(11, 19);
+	function shortClock(v: string): string {
+		return v.length === 8 && v.endsWith(":00") ? v.slice(0, 5) : v;
 	}
 
-	function asText(l: LogLine): string {
-		return l.ts ? `${l.ts} ${l.level.toUpperCase()}  ${l.logger}  ${l.text}` : l.text;
+	function params(): LogQuery {
+		const p: LogQuery = { level, limit: PAGE };
+		if (qApplied) p.q = qApplied;
+		if (sources.length) p.source = sources.join(",");
+		if (job) p.job = job;
+		if (from) p.from = from;
+		if (to) p.to = to;
+		return p;
+	}
+
+	async function toBottom() {
+		await tick();
+		if (box) box.scrollTop = box.scrollHeight;
 	}
 
 	async function loadFirst(refreshFiles: boolean) {
+		if (timeBad) return;
 		const mine = ++seq;
 		phase = "loading";
 		more = false;
@@ -69,16 +124,31 @@
 			if (!date) {
 				lines = [];
 				cursor = null;
-				expanded = [];
+				tail = null;
+				partial = false;
+				open = [];
 				phase = "ready";
 				return;
 			}
-			const page = await api.getLogLines(date, { level, limit: 200 });
+			const page = await api.getLogLines(date, params());
 			if (!alive || mine !== seq) return;
 			lines = page.lines;
 			cursor = page.next_cursor;
-			expanded = [];
+			tail = page.tail;
+			partial = page.partial;
+			scannedTo = page.scanned_to;
+			open = [];
+			pinned = false;
 			phase = "ready";
+			if (follow.on) {
+				if (isToday) {
+					follow.setTail(page.tail);
+					follow.resume();
+				} else {
+					follow.stop();
+				}
+			}
+			await toBottom();
 		} catch {
 			if (!alive || mine !== seq) return;
 			phase = "error";
@@ -91,16 +161,35 @@
 		more = true;
 		moreFailed = false;
 		try {
-			const page = await api.getLogLines(date, { level, cursor, limit: 200 });
+			const page = await api.getLogLines(date, { ...params(), cursor });
 			if (!alive || mine !== seq) return;
-			lines = [...lines, ...page.lines];
+			const before = box?.scrollHeight ?? 0;
+			const seen = new Set(lines.map((l) => l.pos));
+			lines = [...page.lines.filter((l) => !seen.has(l.pos)), ...lines];
 			cursor = page.next_cursor;
+			partial = page.partial;
+			scannedTo = page.scanned_to;
+			pinned = true;
+			await tick();
+			// Keep the first visible row where it was.
+			if (box) box.scrollTop += box.scrollHeight - before;
 		} catch {
 			if (!alive || mine !== seq) return;
 			moreFailed = true;
 		} finally {
 			more = false;
 		}
+	}
+
+	function appendLive(fresh: LogLine[]) {
+		const seen = new Set(lines.map((l) => l.pos));
+		const add = fresh.filter((l) => !seen.has(l.pos));
+		if (!add.length) return;
+		let next = [...lines, ...add];
+		if (follow.state === "live" && !pinned && next.length > KEEP_LIVE) next = next.slice(-KEEP_LIVE);
+		lines = next;
+		follow.added(add.length);
+		if (follow.state === "live") void toBottom();
 	}
 
 	async function toggleDebug() {
@@ -119,8 +208,20 @@
 		}
 	}
 
+	function resetFilters() {
+		clearTimeout(searchTimer);
+		q = "";
+		qApplied = "";
+		sources = [];
+		job = "";
+		from = "";
+		to = "";
+	}
+
 	function pickDate(e: Event) {
 		date = (e.currentTarget as HTMLSelectElement).value;
+		resetFilters();
+		if (follow.on && date !== files[0]?.date) follow.stop();
 		void loadFirst(false);
 	}
 
@@ -130,17 +231,112 @@
 		void loadFirst(false);
 	}
 
-	async function copy() {
+	function applyQuery() {
+		clearTimeout(searchTimer);
+		const next = q.length >= MIN_QUERY ? q : "";
+		if (next === qApplied) return;
+		qApplied = next;
+		void loadFirst(false);
+	}
+
+	function typing() {
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(applyQuery, SEARCH_DELAY);
+	}
+
+	function clearQuery() {
+		q = "";
+		applyQuery();
+	}
+
+	function toggleSource(id: LogSource) {
+		sources = sources.includes(id) ? sources.filter((x) => x !== id) : [...sources, id];
+		void loadFirst(false);
+	}
+
+	function setJob(id: string) {
+		if (job === id) return;
+		job = id;
+		void loadFirst(false);
+	}
+
+	function setFrom(v: string) {
+		from = v;
+		void loadFirst(false);
+	}
+
+	function setTo(v: string) {
+		to = v;
+		void loadFirst(false);
+	}
+
+	function clearFilters() {
+		resetFilters();
+		void loadFirst(false);
+	}
+
+	function removeChip(kind: string) {
+		if (kind === "job") job = "";
+		else if (kind === "time") {
+			from = "";
+			to = "";
+		} else sources = sources.filter((x) => x !== kind);
+		void loadFirst(false);
+	}
+
+	const chips = $derived([
+		...sources.map((s) => ({ kind: s as string, text: `Source: ${SOURCES.find((x) => x.id === s)?.label ?? s}` })),
+		...(job ? [{ kind: "job", text: `Job ${job}` }] : []),
+		...(from || to
+			? [{ kind: "time", text: `${from ? shortClock(from) : "start"} to ${to ? shortClock(to) : "end"}` }]
+			: []),
+	]);
+
+	function toggleFollow() {
+		if (follow.on) {
+			follow.stop();
+			pinned = false;
+			return;
+		}
+		if (!isToday) return;
+		follow.start(tail);
+		void toBottom();
+	}
+
+	function onScroll() {
+		if (!box || !follow.on) return;
+		follow.scrolled(box.scrollHeight - box.scrollTop - box.clientHeight);
+	}
+
+	function backToLive() {
+		follow.resume();
+		void toBottom();
+	}
+
+	async function goNextDay() {
+		const next = follow.nextDay;
+		if (!next) return;
+		follow.stop(false);
+		date = next;
+		resetFilters();
+		await loadFirst(true);
+	}
+
+	async function copyText(text: string) {
 		try {
-			await navigator.clipboard.writeText(lines.map(asText).join("\n"));
+			await navigator.clipboard.writeText(text);
 			toasts.push({ kind: "info", message: "Copied" });
 		} catch {
 			toasts.push({ kind: "error", message: "Could not copy" });
 		}
 	}
 
-	function toggle(i: number) {
-		expanded = expanded.includes(i) ? expanded.filter((x) => x !== i) : [...expanded, i];
+	function copy() {
+		return copyText(lines.map(asText).join("\n"));
+	}
+
+	function toggle(pos: number) {
+		open = open.includes(pos) ? open.filter((x) => x !== pos) : [...open, pos];
 	}
 
 	onMount(() => {
@@ -181,19 +377,6 @@
 				<option value={f.date}>{f.date} · {f.lines} lines · {size(f.size_bytes)}</option>
 			{/each}
 		</select>
-		<div class="seg-group" role="group" aria-label="Level">
-			{#each LEVELS as l (l.id)}
-				<button
-					class="seg"
-					aria-label={l.label}
-					title={l.label}
-					aria-pressed={level === l.id}
-					onclick={() => pickLevel(l.id)}
-				>
-					<Icon name={l.icon} size={18} />
-				</button>
-			{/each}
-		</div>
 		<div class="actions">
 			<button
 				class="iconbtn"
@@ -231,49 +414,173 @@
 		</div>
 	</div>
 
-	<div class="body">
-		{#if phase === "loading" && lines.length === 0}
-			<p class="state" role="status">Loading…</p>
-		{:else if phase === "error"}
-			<div class="state" role="alert">
-				<p>Could not load the log</p>
-				<button class="textbtn" onclick={() => loadFirst(true)}>Retry</button>
-			</div>
-		{:else if lines.length === 0}
-			<p class="state">
-				{files.length === 0 ? "No logs yet." : "No lines at this level for this day."}
-			</p>
-		{:else}
-			<ol class="lines" aria-label="Log lines">
-				{#each lines as l, i (i)}
-					{@const long = l.text.length > LONG}
-					<li class="line {l.level}" class:cont={!l.ts}>
-						{#snippet content()}
-							{#if l.ts}
-								<span class="ts">{time(l.ts)}</span>
-								<span class="tag"><Icon name={LEVELS.find((x) => x.id === l.level)?.icon ?? "info"} size={14} />{l.level}</span>
-							{/if}
-							<span class="text" class:clamp={long && !expanded.includes(i)}>{l.text}</span>
-						{/snippet}
-						{#if long}
-							<button class="linebtn" aria-expanded={expanded.includes(i)} onclick={() => toggle(i)}>
-								{@render content()}
-							</button>
-						{:else}
-							<div class="linebtn plain">{@render content()}</div>
-						{/if}
-					</li>
-				{/each}
-			</ol>
-			{#if cursor}
-				<div class="older">
-					{#if moreFailed}<span class="muted">Could not load older lines.</span>{/if}
-					<button class="textbtn" disabled={more} onclick={loadOlder}>
-						{more ? "Loading…" : "Load older"}
-					</button>
-				</div>
-			{/if}
+	<div class="search">
+		<span class="sic"><Icon name="search" size={18} /></span>
+		<input
+			type="search"
+			aria-label="Search this day"
+			placeholder="Search this day"
+			autocomplete="off"
+			disabled={!date}
+			bind:value={q}
+			oninput={typing}
+			onkeydown={(e) => {
+				if (e.key === "Enter") applyQuery();
+			}}
+		/>
+		{#if q}
+			<button class="clr" aria-label="Clear search" title="Clear search" onclick={clearQuery}>
+				<Icon name="x" size={18} />
+			</button>
 		{/if}
+	</div>
+
+	<div class="toolbar">
+		<div class="seg-group" role="group" aria-label="Level">
+			{#each LEVELS as l (l.id)}
+				<button
+					class="seg"
+					aria-label={l.label}
+					title={l.label}
+					aria-pressed={level === l.id}
+					onclick={() => pickLevel(l.id)}
+				>
+					<Icon name={l.icon} size={18} />
+				</button>
+			{/each}
+		</div>
+		<span class="spacer"></span>
+		<button
+			class="iconbtn"
+			aria-label="Filters"
+			title="Filters"
+			aria-expanded={panel}
+			aria-controls="log-filters"
+			onclick={() => (panel = !panel)}
+		>
+			<Icon name="sliders" size={18} />
+			{#if nFilters}<span class="badge">{nFilters}</span>{/if}
+		</button>
+		<button
+			class="iconbtn"
+			class:on={follow.on}
+			aria-label="Follow"
+			title={!isToday && !follow.on
+				? "Live view is only for today"
+				: follow.state === "paused"
+					? "Follow paused. Tap to stop"
+					: follow.on
+						? "Following. Tap to stop"
+						: "Follow (live view)"}
+			aria-pressed={follow.on}
+			disabled={!isToday && !follow.on}
+			onclick={toggleFollow}
+		>
+			<Icon name={follow.state === "paused" ? "pause" : "radio"} size={18} />
+		</button>
+	</div>
+
+	{#if chips.length}
+		<div class="chips" role="group" aria-label="Active filters">
+			{#each chips as c (c.kind)}
+				<button class="chip" aria-label={`Remove filter ${c.text}`} onclick={() => removeChip(c.kind)}>
+					{c.text}
+					<Icon name="x" size={16} />
+				</button>
+			{/each}
+		</div>
+	{/if}
+
+	{#if panel}
+		<LogFilters
+			{sources}
+			{from}
+			{to}
+			ontoggle={toggleSource}
+			onfrom={setFrom}
+			onto={setTo}
+			onclear={clearFilters}
+			onclose={() => (panel = false)}
+		/>
+	{/if}
+
+	<div class="body">
+		{#if follow.lost}
+			<div class="edge" role="alert">
+				<span>Live view lost. Retrying.</span>
+				<button class="textbtn" onclick={() => follow.retry()}>Retry</button>
+			</div>
+		{/if}
+		{#if follow.nextDay}
+			<div class="edge">
+				<span>A new day started.</span>
+				<button class="textbtn" onclick={goNextDay}>Go to {follow.nextDay}</button>
+			</div>
+		{/if}
+		<div class="scroll" bind:this={box} onscroll={onScroll}>
+			{#if phase === "loading" && lines.length === 0}
+				<p class="state" role="status">Loading…</p>
+			{:else if phase === "error"}
+				<div class="state" role="alert">
+					<p>Could not load the log</p>
+					<button class="textbtn" onclick={() => loadFirst(true)}>Retry</button>
+				</div>
+			{:else if files.length === 0}
+				<p class="state">No logs yet.</p>
+			{:else}
+				{#if partial || cursor}
+					<div class="edge">
+						{#if partial && scannedTo}
+							<span>Searched back to {scannedTo}.</span>
+						{:else if moreFailed}
+							<span>Could not load older lines.</span>
+						{/if}
+						{#if cursor}
+							<button class="textbtn" disabled={more} onclick={loadOlder}>
+								{more ? "Loading…" : filtered || partial ? "Search earlier" : "Load older"}
+							</button>
+						{/if}
+					</div>
+				{:else if lines.length > 0}
+					<div class="edge end">Start of {date}</div>
+				{/if}
+				{#if lines.length === 0}
+					<div class="state">
+						{#if filtered}
+							<p>
+								{qApplied
+									? `No lines match "${qApplied}" on ${date}.`
+									: `No lines match these filters on ${date}.`}
+							</p>
+							<p>Try a lower level or a wider time range.</p>
+							<button class="textbtn" onclick={clearFilters}>Clear filters</button>
+						{:else}
+							<p>No lines at this level for this day.</p>
+						{/if}
+					</div>
+				{:else}
+					<ol class="lines" class:dim={phase === "loading"} aria-label="Log lines">
+						{#each lines as l (l.pos)}
+							<LogRow
+								line={l}
+								open={openSet.has(l.pos)}
+								query={qApplied}
+								ontoggle={() => toggle(l.pos)}
+								onjob={setJob}
+								oncopy={(x) => copyText(asText(x))}
+							/>
+						{/each}
+					</ol>
+				{/if}
+			{/if}
+		</div>
+		{#if follow.state === "paused"}
+			<button class="live" onclick={backToLive}>
+				<Icon name="arrow-down" size={18} />
+				Back to live{follow.unseen ? ` · ${follow.unseen} new` : ""}
+			</button>
+		{/if}
+		<span class="sr" role="status">{follow.announced ? `${follow.announced} new lines` : ""}</span>
 	</div>
 </section>
 
@@ -312,16 +619,59 @@
 		gap: 8px;
 		margin-bottom: 8px;
 	}
+	.spacer {
+		flex: 1;
+	}
 	.day {
 		min-height: 44px;
 		min-width: 0;
-		flex: 1 1 220px;
+		flex: 1 1 200px;
 		background: var(--card);
 		color: var(--foreground);
 		border: 1px solid var(--border-strong);
 		border-radius: 8px;
 		padding: 0 8px;
 		font-size: 13px;
+	}
+	.search {
+		position: relative;
+		margin-bottom: 8px;
+	}
+	.search input {
+		width: 100%;
+		min-height: 44px;
+		box-sizing: border-box;
+		background: var(--background);
+		color: var(--foreground);
+		border: 1px solid var(--border-strong);
+		border-radius: 8px;
+		padding: 0 44px 0 40px;
+		font: inherit;
+	}
+	.search input::-webkit-search-cancel-button {
+		display: none;
+	}
+	.sic {
+		position: absolute;
+		left: 12px;
+		top: 13px;
+		color: var(--muted);
+		pointer-events: none;
+		display: inline-flex;
+	}
+	.clr {
+		position: absolute;
+		right: 0;
+		top: 0;
+		min-width: 44px;
+		min-height: 44px;
+		border: 0;
+		background: transparent;
+		color: var(--muted);
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 	}
 	.seg-group {
 		display: inline-flex;
@@ -366,13 +716,49 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		gap: 6px;
+		padding: 0 8px;
 		cursor: pointer;
 		text-decoration: none;
+	}
+	.iconbtn.on {
+		background: var(--o-accent);
+		color: var(--accent);
+		border-color: var(--accent);
 	}
 	.iconbtn:disabled,
 	.iconbtn.disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
+	}
+	.badge {
+		background: var(--accent);
+		color: var(--primary-foreground);
+		border-radius: 999px;
+		font-size: 11px;
+		min-width: 18px;
+		height: 18px;
+		display: inline-grid;
+		place-items: center;
+		font-variant-numeric: tabular-nums;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-bottom: 8px;
+	}
+	.chip {
+		min-height: 44px;
+		padding: 0 12px;
+		border: 1px solid var(--accent);
+		background: var(--o-accent);
+		color: var(--accent);
+		border-radius: 999px;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		cursor: pointer;
 	}
 	.spin :global(svg) {
 		animation: spin 1s linear infinite;
@@ -384,94 +770,76 @@
 	}
 
 	.body {
-		max-height: 60vh;
-		overflow: auto;
+		position: relative;
 		border: 1px solid var(--border);
 		border-radius: 8px;
+		overflow: hidden;
+	}
+	.scroll {
+		max-height: min(70dvh, 560px);
+		overflow: auto;
+		overscroll-behavior: contain;
 	}
 	.state {
 		margin: 0;
-		padding: 12px;
+		padding: 16px 12px;
 		color: var(--muted);
 		font-size: 13px;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 4px;
+		gap: 8px;
 	}
 	.state p {
 		margin: 0;
+	}
+	.edge {
+		padding: 10px 12px;
+		color: var(--muted);
+		font-size: 13px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		align-items: center;
+		justify-content: space-between;
+		border-bottom: 1px solid var(--border);
+	}
+	.edge.end {
+		justify-content: center;
 	}
 	.lines {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-		font-size: 12px;
 	}
-	.line {
-		border-left: 3px solid transparent;
-		border-bottom: 1px solid var(--border);
+	.lines.dim {
+		opacity: 0.5;
 	}
-	.line.error {
-		border-left-color: var(--accent);
-		border-left-width: 5px;
-	}
-	.line.warning {
-		border-left-color: var(--border-strong);
-	}
-	.linebtn {
-		display: flex;
-		align-items: baseline;
-		gap: 8px;
-		width: 100%;
-		box-sizing: border-box;
-		text-align: left;
-		background: transparent;
+	.live {
+		position: absolute;
+		left: 50%;
+		bottom: 10px;
+		transform: translateX(-50%);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+		background: var(--accent);
+		color: var(--primary-foreground);
 		border: 0;
-		color: var(--foreground);
-		font: inherit;
-		padding: 4px 8px;
-	}
-	button.linebtn {
+		border-radius: 999px;
 		min-height: 44px;
+		padding: 0 16px;
+		display: inline-flex;
+		gap: 8px;
+		align-items: center;
+		font-weight: 600;
 		cursor: pointer;
 	}
-	.line.cont .linebtn {
-		padding-left: 16px;
-		color: var(--muted);
-	}
-	.ts {
-		color: var(--muted);
-		flex: none;
-	}
-	.tag {
-		flex: none;
-		display: inline-flex;
-		align-items: center;
-		gap: 2px;
-		min-width: 76px;
-		text-transform: uppercase;
-	}
-	.text {
-		flex: 1;
-		min-width: 0;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	.text.clamp {
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		-webkit-box-orient: vertical;
+	.sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
 		overflow: hidden;
-	}
-	.older {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		padding: 4px;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.textbtn {
 		min-height: 44px;

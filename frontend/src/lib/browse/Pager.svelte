@@ -8,7 +8,6 @@
     pageOptions,
     rangeText,
     clampInput,
-    type PageStats,
   } from "./pager";
 
   let {
@@ -18,7 +17,6 @@
     perPage,
     shown,
     total,
-    stats,
     onpage,
     showStats = true,
     spaced = false,
@@ -30,7 +28,6 @@
     perPage: number;
     shown: number;
     total: number | null;
-    stats: PageStats | null;
     onpage: (p: number) => void;
     showStats?: boolean;
     spaced?: boolean;
@@ -42,7 +39,7 @@
   const ps = $derived(pagerState({ page, pages, hasNext }));
   const form = $derived(pagerForm(pages));
   const options = $derived(pages !== null ? pageOptions(pages) : null);
-  const range = $derived(rangeText({ page, perPage, shown, total, stats }));
+  const range = $derived(rangeText({ page, perPage, shown, total }));
 
   function commitField() {
     if (pages === null) return;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
-import { cachedSearch, clearSearchAnswers, createSearch } from "./search.svelte";
+import { cachedSearch, clearSearchAnswers, createSearch, searchBatch } from "./search.svelte";
 import type { Api } from "../api/client";
 
 function makeApi(res: unknown): Api & { search: Mock } {
@@ -68,5 +68,21 @@ describe("cachedSearch invalidation", () => {
     await createSearch(api).save({ source: "nhentai", post_id: "1" } as never);
     await cachedSearch(api, p);
     expect(api.search).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("searchBatch", () => {
+  it("counts a new query and a forced re-run, not an identical query", () => {
+    const api = makeApi(good);
+    const s = createSearch(api, { debounceMs: 0 });
+    const state = { pill: "web", sites: ["nhentai"], chips: [{ kind: "text", value: "a" }], all: false } as never;
+    const b0 = searchBatch();
+    s.run(state, { immediate: true });
+    expect(searchBatch()).toBe(b0 + 1);
+    s.run(state, { immediate: true });
+    expect(searchBatch()).toBe(b0 + 1);
+    s.run(state, { immediate: true, force: true });
+    expect(searchBatch()).toBe(b0 + 2);
+    s.cancel();
   });
 });

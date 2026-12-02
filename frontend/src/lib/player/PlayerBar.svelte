@@ -213,9 +213,15 @@
   }
   .d53-play,
   .d53-play:hover {
-    background: var(--primary);
-    color: var(--primary-foreground);
+    background: transparent;
     border-radius: 50%;
+  }
+  @media (hover: hover) {
+    .d53-play:not(:disabled):hover,
+    .d53-play:not(:disabled):focus-visible {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
   }
   .d53-ibtn:focus-visible,
   .d53-seek:focus-visible,

@@ -48,4 +48,26 @@ describe("stub api", () => {
     expect(p3.next_page).toBeNull();
     expect(p3.items).toHaveLength(48);
   });
+
+  it("serves /api/connections with a connections list (T-514: Edit crashed on the {} catch-all)", async () => {
+    const body = await (await fetch(`${base}/api/connections`)).json();
+    expect(body.can_store).toBe(true);
+    expect(body.connections.map((c) => c.name)).toEqual(["danbooru", "gelbooru", "rule34", "nhentai", "stash", "stump"]);
+    for (const c of body.connections) expect(Array.isArray(c.fields)).toBe(true);
+  });
+
+  it("serves the readable changelog shape (T-515): entries, whats_new, default_filter, no total", async () => {
+    const body = await (await fetch(`${base}/api/update/changelog`)).json();
+    expect(body.default_filter).toBe("dev");
+    expect(body.channel).toBeUndefined();
+    expect(body.history).toBeUndefined();
+    expect(body.entries.map((e) => e.kind)).toEqual(["dev", "main", "main", "main"]);
+    expect(body.whats_new.map((e) => e.version)).toEqual(["0.11.0", "0.10.0"]);
+    const types = new Set(body.entries.flatMap((e) => e.groups.map((g) => g.type)));
+    expect([...types].sort()).toEqual(["added", "changed", "deprecated", "fixed", "removed", "security"]);
+    for (const e of body.entries) {
+      expect(e.total).toBeUndefined();
+      for (const g of e.groups) for (const it of g.items) expect(Array.isArray(it.commits)).toBe(true);
+    }
+  });
 });

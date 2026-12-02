@@ -13,18 +13,18 @@ class ParsedName:
     root: str
     number: str
     is_series: bool
+    sub: str = ""
+    authors: tuple[str, ...] = ()
 
 
-_KW = r"(?:volume|vol|chapter|ch|episode|ep|issue|part|no|v|c|#)"
+_KW = r"(?i:volume|vol|chapter|ch|episode|ep|issue|part|no|v|c|#)"
 _VOL_RE = re.compile(
     rf"^(?P<root>.+?)(?:\s|#)\s*(?P<kw>{_KW})?\.?\s*"
     r"(?P<num>\d+(?:\.\d+)?|[IVX]{1,4})(?P<tail>[\s-].*)?$",
-    re.IGNORECASE,
 )
 _JA_EP_RE = re.compile(r"^(?P<root>.+?)\s*第\s*(?P<num>\d+)\s*[話巻章](?P<tail>[\s-].*)?$")
 _REST_VOL_RE = re.compile(
     rf"^(?:(?:{_KW})\.?\s*)?(\d+(?:\.\d+)?|[IVX]{{1,4}})$",
-    re.IGNORECASE,
 )
 _TRAIL_BRACKET_RE = re.compile(r"(\[[^\]]*\]|\([^()]*\))$")
 _SAVED_SUFFIX_RE = re.compile(r"\s+-\s+[A-Za-z0-9_]+-\d+$")  # Pearlie's " - <site>-<id>"
@@ -33,6 +33,20 @@ _ACTUAL_KWS = frozenset(
     ("volume", "vol", "chapter", "ch", "episode", "ep", "issue", "part", "no", "v", "c"),
 )
 _ROMAN_RE = re.compile(r"^[IVX]{1,4}$")
+_CIRCLE_ARTIST_RE = re.compile(r"^(?P<circle>.+?)\s*\((?P<artist>[^()]+)\)$")
+_SUB_CUT_RE = re.compile(r"~|〜| \| ")
+
+
+def _split_authors(author: str, artists: Sequence[str]) -> tuple[str, ...]:
+    """`[Circle (Artist)]` gives (circle, artist); `[Artist]` gives one name."""
+    if not author:
+        return ()
+    if author.startswith("[") and author.endswith("]"):
+        inner = author[1:-1].strip()
+        m = _CIRCLE_ARTIST_RE.match(inner)
+        names = (m.group("circle").strip(), m.group("artist").strip()) if m else (inner,)
+        return tuple(n for n in names if n)
+    return tuple(artists)
 
 
 def _roman_to_int(s: str) -> int:
@@ -99,6 +113,10 @@ def parse_name(
         author = f"[{artists[0]}]" if artists else ""
         title_part = s
 
+    authors = _split_authors(author, artists) if am else tuple(artists)
+    sm = _SUB_CUT_RE.search(title_part)
+    sub = title_part[sm.end() :].strip() if sm else ""
+
     # 3. Cut at first ~ or 〜
     cuts = [i for i in (title_part.find("~"), title_part.find("〜")) if i != -1]
     if cuts:
@@ -115,7 +133,7 @@ def parse_name(
     # 5. Volume on primary
     vol = _try_volume(primary, hardened)
     if vol is not None:
-        return ParsedName(author, vol[0], vol[1], True)
+        return ParsedName(author, vol[0], vol[1], True, sub, authors)
 
     # 6. Volume on rest
     if rest is not None:
@@ -124,12 +142,12 @@ def parse_name(
             num = rm.group(1)
             if _ROMAN_RE.match(num):
                 num = str(_roman_to_int(num))
-            return ParsedName(author, primary, num, True)
+            return ParsedName(author, primary, num, True, sub, authors)
         # "Romaji - English title 5": the number ends the English part, the root is the romaji
         tail_vol = _try_volume(rest, hardened)
         if tail_vol is not None:
-            return ParsedName(author, primary, tail_vol[1], True)
+            return ParsedName(author, primary, tail_vol[1], True, sub, authors)
 
     # 7. Fallback
     root = primary if primary else "Unknown_Title"
-    return ParsedName(author, root, "", False)
+    return ParsedName(author, root, "", False, sub, authors)

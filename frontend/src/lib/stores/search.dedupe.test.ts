@@ -38,7 +38,7 @@ describe("createSearch identical query", () => {
     s.run({ chips: [chip], pill: "all", sites: ["danbooru"] }, { immediate: true });
     expect(Object.keys(s.sections).sort()).toEqual(["danbooru", "stash_images", "stash_videos", "stump_books"]);
     s.run({ chips: [chip], pill: "videos", sites: ["danbooru"] }, { immediate: true });
-    expect(Object.keys(s.sections)).toEqual(["stash_videos"]);
+    expect(Object.keys(s.sections)).toEqual(["stash_videos", "danbooru"]);
     s.run({ chips: [chip], pill: "all", sites: ["danbooru"] }, { immediate: true });
     expect(Object.keys(s.sections).length).toBe(4);
   });

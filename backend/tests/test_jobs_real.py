@@ -416,7 +416,25 @@ def test_placement_endpoint(tmp_path: Path) -> None:
         "joins_existing": True,
         "moves_first": True,
         "reason": "folder",
+        "possible": None,
     }
+
+
+def test_placement_endpoint_possible(tmp_path: Path) -> None:
+    from app.library.series_suggest import Possible
+    from app.targets.placement import Plan
+
+    class _Unsure(_FakeStumpTarget):
+        def suggest(self, post: Post) -> Any:
+            poss = Possible("[A] Root Name", 0.7149, {"A1": 1.0})
+            return Plan("oneshot", None, "", None, "possible", possible=poss)
+
+    client, _ = _stump_client(tmp_path)
+    client.app.state.stump_target = _Unsure()  # type: ignore[attr-defined]
+    body = client.get("/api/save/placement", params={"source": "danbooru", "post_id": "1"}).json()
+    assert body["kind"] == "oneshot"
+    assert body["reason"] == "possible"
+    assert body["possible"] == {"title": "Root Name", "folder": "[A] Root Name", "score": 0.71}
 
 
 def _nhentai_client(tmp_path: Path) -> tuple[TestClient, FakeSource]:

@@ -11,24 +11,12 @@ import {
 } from "./pager";
 
 describe("rangeText", () => {
-  it("returns full string with stats and total", () => {
-    const result = rangeText({
-      page: 5,
-      perPage: 20,
-      shown: 40,
-      total: 757,
-      stats: { megapixels: 5149, size_bytes: 3435973836 },
-    });
-    expect(result).toBe("81-120 of 757 (5,149 Megapixels - 3.2 GiB)");
-  });
-
   it("returns total without stats", () => {
     const result = rangeText({
       page: 1,
       perPage: 50,
       shown: 50,
       total: 250,
-      stats: null,
     });
     expect(result).toBe("1-50 of 250");
   });
@@ -39,7 +27,6 @@ describe("rangeText", () => {
       perPage: 50,
       shown: 50,
       total: null,
-      stats: null,
     });
     expect(result).toBe("1-50");
   });
@@ -50,7 +37,6 @@ describe("rangeText", () => {
       perPage: 50,
       shown: 0,
       total: 250,
-      stats: null,
     });
     expect(result).toBe("");
   });
@@ -61,65 +47,10 @@ describe("rangeText", () => {
       perPage: 20,
       shown: 22,
       total: 100,
-      stats: null,
     });
     expect(result).toBe("21-42 of 100");
   });
 
-  it("drops null megapixels part", () => {
-    const result = rangeText({
-      page: 1,
-      perPage: 10,
-      shown: 10,
-      total: 50,
-      stats: { megapixels: null, size_bytes: 1073741824 },
-    });
-    expect(result).toBe("1-10 of 50 (1.0 GiB)");
-  });
-
-  it("drops null size_bytes part", () => {
-    const result = rangeText({
-      page: 1,
-      perPage: 10,
-      shown: 10,
-      total: 50,
-      stats: { megapixels: 5000, size_bytes: null },
-    });
-    expect(result).toBe("1-10 of 50 (5,000 Megapixels)");
-  });
-
-  it("appends nothing when both stats parts are null", () => {
-    const result = rangeText({
-      page: 1,
-      perPage: 10,
-      shown: 10,
-      total: 50,
-      stats: { megapixels: null, size_bytes: null },
-    });
-    expect(result).toBe("1-10 of 50");
-  });
-
-  it("formats megapixels with thousands separators", () => {
-    const result = rangeText({
-      page: 1,
-      perPage: 10,
-      shown: 10,
-      total: null,
-      stats: { megapixels: 1234567, size_bytes: null },
-    });
-    expect(result).toBe("1-10 (1,234,567 Megapixels)");
-  });
-
-  it("formats GiB with one decimal", () => {
-    const result = rangeText({
-      page: 1,
-      perPage: 10,
-      shown: 10,
-      total: null,
-      stats: { megapixels: null, size_bytes: 2147483648 },
-    });
-    expect(result).toBe("1-10 (2.0 GiB)");
-  });
 });
 
 describe("queueText", () => {

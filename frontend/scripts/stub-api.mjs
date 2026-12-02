@@ -5,6 +5,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { logsRoute } from "./stub-logs.mjs";
 
 const JSON_HEADERS = { "content-type": "application/json" };
 const TTL = { never: null, "1h": 3600e3, "24h": 86400e3, "7d": 7 * 86400e3 };
@@ -118,6 +119,8 @@ export function createStub() {
   let mergedMode = "ok";
   let mergedCalls = 0;
   let libMode = "ok";
+  let moveGroups = 0;
+  const movedBooks = new Map();
   let readerMode = "ok"; // reader only: ok, empty (0 pages), pagefail (every page image 404)
   let rulesState = null;
   const rulesBody = () =>
@@ -196,6 +199,32 @@ export function createStub() {
         res.writeHead(200, { "content-type": "image/svg+xml" });
         return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#2a5a45"/><text x="100" y="160" font-size="40" text-anchor="middle" fill="#fff" opacity=".6">${pg[1]}</text></svg>`);
       }
+      // Remove from series (T-501): stateful stub. Moved book ids are hidden from the series detail until Undo.
+      const mt = url.pathname.match(/^\/api\/library\/stump\/series\/([\w-]+)\/move-targets$/);
+      if (mt && req.method === "GET") {
+        const q = (url.searchParams.get("q") ?? "").toLowerCase();
+        const all = Array.from({ length: 12 }, (_, i) => ({ id: `s-${i + 20}`, title: `Series ${i + 20} Stub`, thumb_url: libThumb("#3fb97f", `S${i + 20}`, 72, 104), book_count: 3 + (i % 4), matched: i < 4 }));
+        const series = q ? all.filter((t) => t.title.toLowerCase().includes(q)).map((t) => ({ ...t, matched: true })) : all;
+        return send(200, { oneshots: { available: true, name: "Oneshots" }, series, suggested: !q, pending_moves: 0 });
+      }
+      const rb = url.pathname.match(/^\/api\/library\/stump\/series\/([\w-]+)\/remove-books$/);
+      if (rb && req.method === "POST") {
+        let raw = "";
+        req.on("data", (c) => (raw += c));
+        req.on("end", () => {
+          const body = JSON.parse(raw || "{}");
+          const group = `g-${++moveGroups}`;
+          movedBooks.set(group, { series: rb[1], ids: body.book_ids });
+          send(200, { group, moved: body.book_ids.map((id) => ({ book_id: id, new_series_id: body.to.series_id ?? "oneshots", title: id })), failed: [], series_emptied: false });
+        });
+        return;
+      }
+      const um = url.pathname.match(/^\/api\/library\/stump\/moves\/([\w-]+)\/undo$/);
+      if (um && req.method === "POST") {
+        const rec = movedBooks.get(um[1]);
+        movedBooks.delete(um[1]);
+        return send(200, { restored: (rec?.ids ?? []).map((id) => ({ book_id: id, series_id: rec.series })), failed: [] });
+      }
       // Item detail (T-447): one fixture per kind, ids as in the list above. Flat placeholder media.
       const det = url.pathname.match(/^\/api\/library\/(images|videos|series|books)\/([\w-]+)$/);
       if (det && req.method === "GET") {
@@ -219,7 +248,9 @@ export function createStub() {
           mime: kind === "video" ? "video/mp4" : null,
           fallback_streams: [],
           stash_link: null,
-          books: kind === "series" ? Array.from({ length: item.book_count ?? 3 }, (_, i) => ({ ...libItem("book", color, i + 1), id: `book-${i + 1}`, read_page: i === 0 ? 20 : i === 1 ? 7 : null })) : [],
+          books: kind === "series" ? Array.from({ length: item.book_count ?? 3 }, (_, i) => ({ ...libItem("book", color, i + 1), id: `book-${i + 1}`, read_page: i === 0 ? 20 : i === 1 ? 7 : null })).filter((b) => ![...movedBooks.values()].some((m) => m.series === id && m.ids.includes(b.id))) : [],
+          can_edit: kind === "series",
+          pending_moves: 0,
           notice: null,
           source_url_text: null,
           page_url: kind === "book" ? "/api/stub/page/{n}.svg" : null,
@@ -308,16 +339,50 @@ export function createStub() {
           return send(200, { key: "pdk_stub_not_a_secret", id: key.id, expires_at: key.expires_at });
         }
       }
+      // Connections (T-514): without this the catch-all {} left `connections` undefined and Edit crashed.
+      if (url.pathname === "/api/connections" && req.method === "GET") {
+        const conn = (name, address, set) => ({
+          name,
+          address,
+          key: set ? "set" : "missing",
+          address_fixed: false,
+          address_locked: false,
+          key_locked: false,
+          fields: [{ id: "api_key", label: "API key", state: set ? "set" : "missing", locked: false, primary: true }],
+        });
+        return send(200, {
+          can_store: true,
+          connections: [
+            conn("danbooru", "http://danbooru.stub.invalid", true),
+            conn("gelbooru", "http://gelbooru.stub.invalid", false),
+            conn("rule34", "http://rule34.stub.invalid", false),
+            conn("nhentai", "http://nhentai.stub.invalid", false),
+            conn("stash", "http://stash.stub.invalid", true),
+            conn("stump", "http://stump.stub.invalid", true),
+          ],
+        });
+      }
       // Jobs (T-466): one running, one failed, two done, for the Queue groups.
       if (url.pathname === "/api/jobs" && req.method === "GET") {
         const job = (n, state) => ({ id: `job-${n}`, source: "danbooru", post_id: String(n), title: `Job ${n}`, thumb_url: "/api/stub/thumb/" + n, target: "stash", state, progress: state === "done" ? 1 : 0.4, eta_s: null, pages_done: null, pages_total: null, error: state === "failed" ? "boom" : null, error_code: null, library_ref: null, created_at: new Date(Date.now() - n * 6e4).toISOString(), finished_at: state === "done" ? new Date(Date.now() - n * 3e4).toISOString() : null });
         return send(200, { items: [job(1, "running"), job(2, "failed"), job(3, "done"), job(4, "done")] });
       }
-      // Changelog (T-460): enough rows to scroll, every group kind.
+      // Log viewer (T-520, D-60): files, lines with filters, debug switch.
+      if (url.pathname.startsWith("/api/logs")) {
+        const out = logsRoute(url, req.method, body);
+        if (out) return send(200, out);
+      }
+      // Changelog (T-515, D-57): ChangelogOut with every group type, commit ids, a Dev entry and What's new.
       if (url.pathname === "/api/update/changelog" && req.method === "GET") {
-        const items = (n) => Array.from({ length: n }, (_, i) => `Change number ${i + 1} with a line long enough to wrap on a narrow phone screen`);
-        const block = (title, version) => ({ title, range: null, version, date: "2026-11-29", groups: [{ kind: "Added", items: items(3) }, { kind: "Fixed", items: items(8) }, { kind: "Reworked", items: items(3) }], total: 14, more: 0, more_url: null });
-        return send(200, { channel: "dev", unavailable: false, stale: false, whats_new: block("What's new", "0.10.0"), history: [block("v0.10.0", "0.10.0"), block("v0.9.0", "0.9.0")] });
+        const item = (i, area) => ({ area, text: `Change number ${i} with a line long enough to wrap on a narrow phone screen.`, commits: i % 2 ? ["abc1234"] : ["abc1234", "def5678"] });
+        const group = (type, n, area) => ({ type, items: Array.from({ length: n }, (_, i) => item(i + 1, i === 2 ? null : area)) });
+        const entry = (kind, version, date, groups) => ({ kind, version, date, groups, more: 0, more_url: null, source: kind === "dev" ? "commits" : "release" });
+        const full = [group("added", 3, "Discover"), group("changed", 2, "See all"), group("fixed", 4, "Trash"), group("security", 1, "Update")];
+        const dev = entry("dev", "0.12.0-dev.7", "2026-12-01", [group("added", 2, "Options"), group("fixed", 2, "Queue")]);
+        const v11 = entry("main", "0.11.0", "2026-11-30", full);
+        const v10 = entry("main", "0.10.0", "2026-11-29", [group("added", 2, "Search"), group("removed", 1, "Reader"), group("deprecated", 1, "Proxy")]);
+        const v9 = entry("main", "0.9.0", "2026-11-20", [group("fixed", 3, "Library")]);
+        return send(200, { default_filter: "dev", unavailable: false, stale: false, entries: [dev, v11, v10, v9], whats_new: [v11, v10], has_more: false });
       }
       // Rules (T-450): filled by default, STUB_RULES=empty for empty lists.
       if (url.pathname === "/api/rules" && req.method === "GET") return send(200, rulesBody());

@@ -6,13 +6,15 @@ import os
 import posixpath
 import re
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.bookserver.base import LibraryDTO
+from app.library.series_suggest import Possible
 from app.targets.destinations import to_stash_path
 from app.targets.placement_name import ParsedName, parse_name
+from app.targets.series_match import V_SURE, V_UNSURE, BookFacts, Candidate, book_facts, decide
 
 MAX_ENTRIES = 50_000
 CACHE_TTL_S = 30.0
@@ -73,6 +75,11 @@ class NameIndex:
     # author tag (lowercase) -> list of (sanitized root lowercase, file name)
     oneshots: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     too_large: bool = False
+    # engine candidates: series folders (key = folder name) and oneshots (key = "o:" + file name)
+    cands: tuple[Candidate, ...] = ()
+
+
+ONESHOT_KEY = "o:"
 
 
 def _scan(path: Path) -> list[os.DirEntry] | None:
@@ -106,6 +113,7 @@ def build_index(
     """
     series: dict[str, dict[str, str]] = {}
     oneshots: dict[str, list[tuple[str, str]]] = {}
+    cands: dict[str, Candidate] = {}
     entries = _scan(series_root)
     if entries is None:
         return NameIndex(too_large=True)
@@ -115,10 +123,11 @@ def build_index(
         author, root = _split_folder(e.name)
         # Two folders can clean to one key; the first by name wins, deterministically.
         series.setdefault(author.lower(), {}).setdefault(clean_folder_name(root).lower(), e.name)
+        cands[e.name] = Candidate(e.name, (book_facts(e.name, key=f"folder:{e.name}"),))
     if oneshots_name:
         files = _scan(series_root / oneshots_name)
         if files is None:
-            return NameIndex(series, {}, too_large=True)
+            return NameIndex(series, {}, too_large=True, cands=tuple(cands.values()))
         parsed = [(f.name, parse_name(Path(f.name).stem)) for f in files if f.is_file()]
         known: dict[str, list[str]] = {}
         bare = [name for name, p in parsed if not p.author]
@@ -131,7 +140,12 @@ def build_index(
                 keys += {f"[{a.strip()}]".lower() for a in known.get(name, []) if a.strip()}
             for key in keys:
                 oneshots.setdefault(key, []).append(entry)
-    return NameIndex(series, oneshots)
+            tag = next((k for k in keys if k), "")
+            ckey = ONESHOT_KEY + name
+            if ckey not in cands:
+                facts = book_facts(f"{tag} {Path(name).stem}".strip(), key=f"file:{name}")
+                cands[ckey] = Candidate(ckey, (facts,))
+    return NameIndex(series, oneshots, cands=tuple(cands.values()))
 
 
 class IndexCache:
@@ -168,6 +182,7 @@ class Plan:
     folder: str | None  # series folder name (series only)
     via: str  # folder | new | absorb | oneshot_pair | oneshot
     move_from: tuple[str, ...] = ()  # oneshot file names to move into the folder
+    possible: Possible | None = None  # UNSURE: the series folder this oneshot may belong to
 
 
 def make_plan(
@@ -175,8 +190,15 @@ def make_plan(
     parsed: ParsedName,
     mode: str = "auto",
     oneshots_available: bool = True,
+    facts: BookFacts | None = None,
+    extra: Mapping[str, Sequence[BookFacts]] | None = None,
+    rejected: Collection[tuple[str, str]] = frozenset(),
 ) -> Plan:
-    """Decide series or oneshot. Absorb by whole-word prefix runs in mode ``suggest`` only."""
+    """Decide series or oneshot. Absorb by whole-word prefix runs in mode ``suggest`` only.
+
+    With *facts* (no exact root matched) the series engine decides: SURE joins, UNSURE gives a
+    oneshot plus ``possible``. *extra* holds stored books by folder, *rejected* the V5 pairs.
+    """
     akey = parsed.author.lower()
     root = parsed.root
     rkey = clean_folder_name(root).lower()
@@ -196,11 +218,49 @@ def make_plan(
                 rkey, via = cand, "absorb"
                 break
 
+    if not via and facts is not None:
+        fuzzy = _fuzzy(index, parsed, facts, extra or {}, rejected, oneshots_available)
+        if fuzzy is not None:
+            return fuzzy
+
     if via or parsed.is_series:
         folder = folders.get(rkey) or series_folder_name(parsed.author, root)
         moves = tuple(name for r, name in ones if r == rkey)
         return Plan("series", root, parsed.number, folder, via or "new", moves)
     return Plan("oneshot", None, "", None, "oneshot")
+
+
+def _fuzzy(
+    index: NameIndex,
+    parsed: ParsedName,
+    facts: BookFacts,
+    extra: Mapping[str, Sequence[BookFacts]],
+    rejected: Collection[tuple[str, str]],
+    oneshots_available: bool,
+) -> Plan | None:
+    """The engine's answer as a Plan, or None when it has none (today's rules go on)."""
+    pool = [
+        Candidate(c.key, (*c.books, *extra[c.key])) if c.key in extra else c for c in index.cands
+    ]
+    match = decide(facts, pool, rejected)
+    if match is None:
+        return None
+    if match.verdict == V_SURE:
+        if match.candidate_key.startswith(ONESHOT_KEY):
+            name = match.candidate_key[len(ONESHOT_KEY) :]
+            folder = series_folder_name(parsed.author, parsed.root)
+            return Plan("series", parsed.root, parsed.number, folder, "oneshot_pair", (name,))
+        folder = match.candidate_key
+        root = _split_folder(folder)[1]
+        return Plan("series", root, parsed.number, folder, "fuzzy")
+    if (
+        match.verdict == V_UNSURE
+        and oneshots_available
+        and not match.candidate_key.startswith(ONESHOT_KEY)
+    ):
+        possible = Possible(match.candidate_key, match.score, match.signals, match.reasons)
+        return Plan("oneshot", None, "", None, "possible", possible=possible)
+    return None
 
 
 def oneshots_dir_of(

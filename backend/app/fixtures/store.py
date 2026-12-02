@@ -17,6 +17,9 @@ from app.models import (
     GroupRestoreResult,
     LibraryItem,
     LibraryItemDetail,
+    MoveTarget,
+    MoveTargets,
+    OneshotsTarget,
     Page,
     ProgressResult,
     RestoreResult,
@@ -29,6 +32,7 @@ from app.models import (
     TrashList,
     TrashRestoreFailure,
     TrashResult,
+    UndoMoveResult,
     WebItem,
 )
 from app.paging import clamp_page, pages_for
@@ -95,11 +99,66 @@ class Store:
             self.books: dict[str, dict] = {r["id"]: r for r in raw["books"]}
             self.web: dict[str, list[dict]] = raw["web"]
             self.trash: dict[str, dict] = {}
+            self.moves: dict[str, list[tuple[str, str]]] = {}
+            self.suggestions: list[dict] = self._canned_suggestions()
+            self.scan_state = "idle"
             self.retention_days = 7
             self.jobs = JobBoard(self.web)
             self.scenario = "default"
             rules.reset()
             self.jobs.reset()
+
+    # ── series check (demo data) ───────────────────────────────────
+
+    def _canned_suggestions(self) -> list[dict]:
+        """A few rows for the UI: two pending (one Sure, one Possible), one rejected, one stale."""
+        series = list(self.series.values())
+        books = list(self.books.values())
+        if len(series) < 2 or len(books) < 4:
+            return []
+        target = series[0]
+        rows = []
+        for i, (verdict, state, kind, score, reasons) in enumerate(
+            (
+                ("SURE", "pending", "merge_series", 0.94, ["same name", "same circle"]),
+                ("UNSURE", "pending", "move_book", 0.68, ["similar name", "no number"]),
+                ("UNSURE", "rejected", "move_book", 0.61, ["similar name"]),
+                ("SURE", "stale", "move_book", 0.88, ["same name", "same circle"]),
+            )
+        ):
+            picked = books[i : i + (2 if kind == "merge_series" else 1)]
+            rows.append(
+                {
+                    "id": i + 1,
+                    "verdict": verdict,
+                    "state": state,
+                    "kind": kind,
+                    "score": score,
+                    "reasons": reasons,
+                    "left": 0,
+                    "book_ids": [str(b["id"]) for b in picked],
+                    "titles": [b["title"] for b in picked],
+                    "target": {
+                        "id": str(target["id"]),
+                        "title": target["title"],
+                        "book_count": len([b for b in books if b.get("series_id") == target["id"]]),
+                    },
+                }
+            )
+        return rows
+
+    def suggestion_list(self, state: str) -> list[dict]:
+        with self._lock:
+            return [r for r in self.suggestions if r["state"] == state]
+
+    def suggestion_set(self, sid: int, allowed: tuple[str, ...], state: str) -> dict | None:
+        """Move one row to *state* when it is in an *allowed* state. None: no such row."""
+        with self._lock:
+            row = next((r for r in self.suggestions if r["id"] == sid), None)
+            if row is None or row["state"] not in allowed:
+                return None
+            row["state"] = state
+            return dict(row)
 
     # ── bucket helpers ─────────────────────────────────────────────
 
@@ -165,7 +224,94 @@ class Store:
             kwargs["page_thumb_url"] = (
                 f"/api/media/stump/books/{id}/pages/{{n}}/thumb{data.FIXTURE_SRC}"
             )
+        if kinds == "series":
+            kwargs["can_edit"] = bool(kwargs["books"])
+            kwargs["book_count"] = len(kwargs["books"])
         return LibraryItemDetail(**kwargs)
+
+    # ── series moves ───────────────────────────────────────────────
+
+    def remove_books(self, series_id: str, book_ids: list[str], to: dict) -> dict | None:
+        """Move books to another series (the oneshot target is the series id 0 here)."""
+        if series_id not in self.series:
+            return None
+        dest = "0" if to.get("kind") == "oneshot" else str(to.get("series_id") or "")
+        if dest not in self.series:
+            return None
+        group = uuid.uuid4().hex
+        moved: list[dict] = []
+        failed: list[dict] = []
+        with self._lock:
+            for bid in dict.fromkeys(book_ids):
+                raw = self.books.get(bid)
+                if raw is None or str(raw.get("series_id")) != series_id:
+                    failed.append({"book_id": bid, "code": "not_in_series"})
+                    continue
+                raw["series_id"] = int(dest)
+                self.moves.setdefault(group, []).append((bid, series_id))
+                moved.append({"book_id": bid, "new_series_id": dest, "title": raw["title"]})
+            left = any(str(b.get("series_id")) == series_id for b in self.books.values())
+        return {"group": group, "moved": moved, "failed": failed, "series_emptied": not left}
+
+    def undo_move(self, group: str) -> UndoMoveResult | None:
+        with self._lock:
+            rows = self.moves.pop(group, None)
+            if rows is None:
+                return None
+            restored = []
+            for bid, old in rows:
+                self.books[bid]["series_id"] = int(old)
+                restored.append({"book_id": bid, "series_id": old})
+        return UndoMoveResult(restored=restored, failed=[])
+
+    def move_targets(
+        self, series_id: str, q: str, limit: int, book_ids: list[str] | None = None
+    ) -> MoveTargets | None:
+        if series_id not in self.series:
+            return None
+        needle = q.strip().casefold()
+        rows = [
+            r
+            for r in self.visible("series")
+            if r["id"] != series_id and needle in r["title"].casefold()
+        ]
+        rows.sort(key=lambda r: r["title"].casefold())
+        if not needle:  # demo suggestions: series sharing a title word with the picked books
+            words = {
+                w
+                for bid in book_ids or []
+                for w in re.findall(
+                    r"[^\W\d_]+", str(self.books.get(bid, {}).get("title", "")).casefold()
+                )
+            }
+            hit = [r for r in rows if words & set(re.findall(r"[^\W\d_]+", r["title"].casefold()))]
+            rest = [r for r in rows if r not in hit]
+            return MoveTargets(
+                oneshots=OneshotsTarget(available=False),
+                series=[
+                    MoveTarget(
+                        id=r["id"],
+                        title=r["title"],
+                        thumb_url=r.get("thumb_url"),
+                        book_count=r.get("book_count") or 0,
+                        matched=r in hit,
+                    )
+                    for r in (hit + rest)[:limit]
+                ],
+                suggested=True,
+            )
+        return MoveTargets(
+            oneshots=OneshotsTarget(available=False),
+            series=[
+                MoveTarget(
+                    id=r["id"],
+                    title=r["title"],
+                    thumb_url=r.get("thumb_url"),
+                    book_count=r.get("book_count") or 0,
+                )
+                for r in rows[:limit]
+            ],
+        )
 
     # ── search / filter ────────────────────────────────────────────
 

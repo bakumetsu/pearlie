@@ -5,12 +5,17 @@
   import { isFinished } from "./seriesProgress";
 
   // continueId marks the Continue book (outline and scroll); null when the primary button says Read.
-  let { books, continueId = null, view = "grid", onopen }: {
+  // selectMode (Edit): a click toggles the pick instead of opening the book.
+  let { books, continueId = null, view = "grid", selectMode = false, picked = () => false, ontoggle, onopen }: {
     books: LibraryItem[];
     view?: "grid" | "list";
     continueId?: string | null;
+    selectMode?: boolean;
+    picked?: (book: LibraryItem) => boolean;
+    ontoggle?: (book: LibraryItem) => void;
     onopen: (book: LibraryItem) => void;
   } = $props();
+  const click = (book: LibraryItem): void => (selectMode ? ontoggle?.(book) : onopen(book));
   const pct = (b: LibraryItem): number =>
     typeof b.page_count === "number" && b.page_count > 0 && (b.read_page ?? 0) > 0
       ? Math.min(100, ((b.read_page ?? 0) / b.page_count) * 100)
@@ -31,23 +36,29 @@
       {@const done = isFinished(book)}
       {@const cont = continueId !== null && continueId === book.id}
       {@const p = pct(book)}
+      {@const on = selectMode && picked(book)}
       <button
         type="button"
         class={view === "grid" ? "tile" : "row"}
         class:cont
+        class:sel={selectMode}
+        class:on
         aria-label={done ? book.title + ", read" : book.title}
-        onclick={() => onopen(book)}
+        aria-pressed={selectMode ? on : undefined}
+        onclick={() => click(book)}
         data-cont={cont ? "1" : undefined}
       >
         {#if view === "grid"}
           <div class="th">
             <img src={book.thumb_url} alt="" loading="lazy" />
             <span class="num">{i + 1}</span>
+            {#if selectMode}<span class="chk" aria-hidden="true">{#if on}<Icon name="check" size={14} />{/if}</span>{/if}
             {#if done}<span class="tick" aria-hidden="true"><Icon name="check" size={14} /></span>{/if}
             {#if p > 0 && !done}<div class="pb"><i style="width: {p}%"></i></div>{/if}
           </div>
           <span class="tn">{book.title}</span>
         {:else}
+          {#if selectMode}<span class="chk" aria-hidden="true">{#if on}<Icon name="check" size={14} />{/if}</span>{/if}
           <span class="rn">{i + 1}</span>
           <img class="rt" src={book.thumb_url} alt="" loading="lazy" />
           <span class="tn">{book.title}</span>
@@ -85,12 +96,21 @@
   .rt { width: 36px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; background: var(--legacy-surface); flex: none; }
   .row .tn { flex: 1; font-size: 14px; }
   .row .tick { position: static; flex: none; }
+  /* Edit mode: select circle top-left (as Library Tile .chk); the number badge moves to bottom-left. */
+  .chk { position: absolute; left: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: rgb(0 0 0 / .45); color: var(--primary-foreground, #111); display: grid; place-items: center; }
+  .chk::before { content: ""; position: absolute; inset: -10px; }
+  .tile.on .chk, .row.on .chk { background: var(--primary, var(--accent)); border-color: var(--primary, var(--accent)); }
+  .tile.on .th { box-shadow: 0 0 0 3px var(--primary, var(--accent)); }
+  .row.on { background: var(--legacy-surface); }
+  .tile.sel .num { top: auto; bottom: 6px; opacity: 1; }
+  .row .chk { position: relative; left: auto; top: auto; flex: none; }
   /* Flag on (D-52): Tile look and read tick, under .d52 from BookPage. */
   :global(.d52) .empty, :global(.d52) .rn { color: var(--muted-foreground); }
   :global(.d52) .tile { color: var(--foreground); }
   :global(.d52) .th { border-radius: 12px; background: var(--card); }
   :global(.d52) .tile:hover .th { box-shadow: 0 0 0 2px var(--border-strong); }
   :global(.d52) .tile.cont .th { box-shadow: 0 0 0 2px var(--progress); }
+  :global(.d52) .tile.on .th { box-shadow: 0 0 0 3px var(--primary, var(--accent)); }
   :global(.d52) .tile:focus-visible, :global(.d52) .row:focus-visible { outline-color: var(--ring); }
   :global(.d52) .tick { background: var(--primary); color: var(--primary-foreground); }
   :global(.d52) .row { color: var(--foreground); }

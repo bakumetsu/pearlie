@@ -22,7 +22,7 @@
   import { viewSettings } from "../lib/stores/viewSettings.svelte";
   import { options } from "../lib/stores/options.svelte";
   import { placement } from "../lib/stores/placement.svelte";
-  import { pageOf, remapPage } from "../lib/browse/pager";
+  import { pageOf, remapPage, rangeText } from "../lib/browse/pager";
   import type { Mode } from "../lib/browse/layout";
   import ResultsGrid from "../lib/browse/ResultsGrid.svelte";
   import Pager from "../lib/browse/Pager.svelte";
@@ -30,7 +30,7 @@
   import WallOverlay from "../lib/browse/WallOverlay.svelte";
   import Toolbar from "../lib/browse/Toolbar.svelte";
   import SeeAllSearch from "../lib/browse/SeeAllSearch.svelte";
-  import { cachedSearch, clearSearchAnswers } from "../lib/stores/search.svelte";
+  import { cachedSearch, clearSearchAnswers, searchBatch } from "../lib/stores/search.svelte";
   import { nextAutohide } from "../lib/browse/autohide";
   import { parseOrder, parseRating } from "../lib/browse/filters";
   import type { SourceFilters } from "../lib/api/client";
@@ -112,6 +112,7 @@
   });
 
   const grid = $derived(gridFor(kind));
+  const rangeLine = $derived(infinite ? "" : rangeText({ page: grid.page, perPage: vs.per_page, shown: grid.items.length, total: grid.total }));
 
   const wallMode = $derived(source === "stash_images" && (vs.mode === "wall" || vs.mode === "masonry"));
   const rawOpen = $derived(parseOpen(match.query));
@@ -195,8 +196,10 @@
   const sortValue = $derived(isLibrary ? sort : order);
   const favoritesAvail = $derived(isLibrary && (caps?.favorite ?? true));
 
+  // Web lists belong to the Discover batch that was current when they opened; library lists have no batch.
+  const batchKey = $derived(sourceToKind(source) ? "" : String(searchBatch()));
   const listKey = $derived(
-    [source, q, sort, favorite ? "1" : "0", order, ratingKey, seed ?? "", String(vs.per_page), infinite ? "inf" : "pg", sfw?.on ? "safe" : "open"].join("|"),
+    [batchKey, source, q, sort, favorite ? "1" : "0", order, ratingKey, seed ?? "", String(vs.per_page), infinite ? "inf" : "pg", sfw?.on ? "safe" : "open"].join("|"),
   );
 
   $effect(() => {
@@ -596,7 +599,12 @@
       <div class="flex flex-wrap items-center gap-2 min-[720px]:flex-nowrap">
         <IconButton class="hidden lg:inline-flex" variant="outline" icon="arrow-left" label="Back" onclick={() => history.back()} />
         <h2 class="m-0 min-w-0 flex-1 truncate text-xl font-bold min-[720px]:flex-none"><span class="hidden lg:inline">{title}</span>{#if !wide && grid.total != null}<span class="font-normal text-muted-foreground lg:ml-2">{grid.total}</span>{/if}</h2>
-        {#if !wide && !isLibrary && grid.total == null && grid.status === "done" && grid.items.length > 0}<span class="text-sm text-muted-foreground" data-testid="shown">{grid.items.length} shown</span>{/if}
+        {#if !wide && grid.status === "done" && grid.items.length > 0 && (rangeLine || (!isLibrary && grid.total == null))}
+          <span class="flex flex-col items-end text-sm leading-tight text-muted-foreground">
+            {#if rangeLine}<span data-testid="range">{rangeLine}</span>{/if}
+            {#if !isLibrary && grid.total == null}<span data-testid="shown">{grid.items.length} shown</span>{/if}
+          </span>
+        {/if}
         {#if caps?.search !== false && !merged}
           <div class="order-last w-full min-[720px]:order-none min-[720px]:ml-auto min-[720px]:w-auto min-[720px]:min-w-[240px] min-[720px]:flex-1"><SeeAllSearch value={q} web={!isLibrary} onsubmit={setQuery} /></div>
         {:else}
@@ -611,8 +619,11 @@
           {#if isLibrary && selection.active}
             <SelectBar onchanged={() => void grid.goTo(grid.page)} />
           {:else if wide}
-            {#if grid.total != null}<span class="text-muted-foreground" data-testid="count">{grid.total}</span>
-            {:else if !isLibrary && grid.status === "done" && grid.items.length > 0}<span class="text-sm text-muted-foreground" data-testid="shown">{grid.items.length} shown</span>{/if}
+            <div class="flex flex-col items-end text-sm leading-tight text-muted-foreground">
+              {#if grid.status === "done" && rangeLine}<span data-testid="range">{rangeLine}</span>{/if}
+              {#if grid.total != null}<span data-testid="count">{grid.total}</span>
+              {:else if !isLibrary && grid.status === "done" && grid.items.length > 0}<span data-testid="shown">{grid.items.length} shown</span>{/if}
+            </div>
           {/if}
         </div>
       </div>
@@ -623,7 +634,7 @@
 
   {#if viewSettings.ready}
     {#if !infinite && grid.status !== "error" && grid.status !== "idle"}
-      <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} stats={grid.stats ? { megapixels: grid.stats.megapixels ?? null, size_bytes: grid.stats.size_bytes ?? null } : null} onpage={setPage} spaced bind:selectEl={pagerEl} />
+      <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} onpage={setPage} showStats={false} spaced bind:selectEl={pagerEl} />
     {/if}
 
     {#if grid.status === "loading" || grid.status === "idle"}
@@ -671,7 +682,7 @@
         <p class="m-0 p-4 text-center text-sm text-muted-foreground" data-testid="end-note">{notice?.includes("page limit") ? "Site page limit reached" : "End of results"}</p>
       {/if}
     {:else if !infinite && grid.status !== "error" && grid.status !== "idle"}
-      <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} stats={grid.stats ? { megapixels: grid.stats.megapixels ?? null, size_bytes: grid.stats.size_bytes ?? null } : null} onpage={setPage} showStats={false} spaced />
+      <Pager page={grid.page} pages={grid.pages} hasNext={grid.hasNext} perPage={vs.per_page} shown={grid.items.length} total={grid.total} onpage={setPage} showStats={false} spaced />
     {/if}
   {/if}
 </div>

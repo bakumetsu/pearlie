@@ -43,6 +43,10 @@ def comic_info(post: Post, page_count: int, placement: Plan | None = None) -> by
         add("Series", placement.series)
         if placement.number:
             add("Number", placement.number)
+    alt = [n for n in parody if n.strip().lower() != "original"]
+    add("AlternateSeries", ", ".join(alt))
+    add("Characters", ", ".join(post.tags.get("character", [])))
+    add("Publisher", ", ".join(post.tags.get("group", [])))
     add("Tags", ", ".join(post.tags.get("general", [])))
     add("Genre", ", ".join(post.tags.get("category", [])))
     add("Writer", artists)

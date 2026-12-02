@@ -34,6 +34,12 @@ describe("SiteDropdown pill", () => {
     expect(pill().querySelector("[data-label]")?.textContent).toBe("2 sites");
   });
 
+  it("draws no outline ring or overlap on the stacked icons", () => {
+    render(SiteDropdown, { sites: ["danbooru", "gelbooru", "rule34"], onsites: noop });
+    const stack = pill().querySelector("[data-stack]")!;
+    expect(stack.outerHTML).not.toMatch(/ring-|-ml-/);
+  });
+
   it("stacks at most 3 icons for 4 sites", () => {
     render(SiteDropdown, { sites: ["danbooru", "gelbooru", "rule34", "nhentai"], onsites: noop });
     expect(pill().querySelectorAll("[data-stack] img")).toHaveLength(3);

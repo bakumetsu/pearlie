@@ -14,6 +14,7 @@
     trigger,
     onchange,
     onvalues,
+    align = "start",
     class: className = "",
   }: {
     value?: string;
@@ -24,6 +25,7 @@
     trigger: Snippet<[string]>;
     onchange?: (v: string) => void;
     onvalues?: (v: string[]) => void;
+    align?: "start" | "center" | "end";
     class?: string;
   } = $props();
   const current = $derived(
@@ -48,7 +50,7 @@
       className,
     )}>{@render trigger(current)}</DropdownMenu.Trigger
   >
-  <DropdownMenu.Content sideOffset={6} align="start" collisionPadding={8} class={cn(menuPanelClass, "static z-30")}>
+  <DropdownMenu.Content sideOffset={6} {align} collisionPadding={8} class={cn(menuPanelClass, "static z-30")}>
     {#if multiple}
       {#each options as o (o.value)}
         <DropdownMenu.CheckboxItem

@@ -1,6 +1,8 @@
 import { isOffline, errorText, ApiError } from "../api/client";
-import type { Api, ChangeBlock, UpdateChangelog, UpdateStatus } from "../api/client";
+import type { Api, ChangeEntry, UpdateChangelog, UpdateStatus } from "../api/client";
 import { toasts } from "./toasts.svelte";
+
+export type ChangelogFilter = "main" | "dev" | "both";
 
 export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: number; maxMs?: number; retryMs?: number; restartMs?: number; reload?: () => void } = {}) {
   let status: UpdateStatus | null = $state(null);
@@ -14,14 +16,14 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
   let step: string | null = $state(null);
   let applyError: string | null = $state(null);
   let changelog: UpdateChangelog | null = $state(null);
-  let releases: ChangeBlock[] = $state([]);
+  let entries: ChangeEntry[] = $state([]);
   let hasMore = $state(false);
   let loadingMore = $state(false);
   let moreError = $state(false);
   let changelogLoading = $state(false);
   let changelogFailed = $state(false);
   let changelogGen = 0;
-  let viewOverride: "main" | "dev" | null = $state(null);
+  let filterOverride: ChangelogFilter | null = $state(null);
   let timer: ReturnType<typeof setTimeout> | null = null;
   let failureStart: number | null = null;
   let startedAt: number | null = null;
@@ -42,29 +44,38 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
 
   const latest = $derived.by(() => status?.latest ?? lastLatest);
 
-  const viewChannel = $derived.by((): "main" | "dev" => viewOverride ?? status?.channel ?? "main");
+  // Client-side filter: starts on the server default, kept while the store lives.
+  const filter = $derived.by((): ChangelogFilter => filterOverride ?? changelog?.default_filter ?? status?.channel ?? "main");
+  const visibleEntries = $derived(filter === "both" ? entries : entries.filter((e) => e.kind === filter));
+  const whatsNew = $derived.by(() => {
+    const list = (changelog as UpdateChangelog | null)?.whats_new;
+    return list && list.length > 0 ? list : null;
+  });
+
+  function setFilter(f: ChangelogFilter) {
+    filterOverride = f;
+  }
 
   const PAGE = 10;
 
-  function appendReleases(blocks: ChangeBlock[]) {
-    const seen = releases.map((r) => r.title);
-    const fresh = blocks.filter((b) => !seen.includes(b.title));
-    releases = [...releases, ...fresh];
+  function appendEntries(list: ChangeEntry[]) {
+    const seen = entries.map((e) => `${e.kind}:${e.version}`);
+    const fresh = list.filter((e) => !seen.includes(`${e.kind}:${e.version}`));
+    entries = [...entries, ...fresh];
   }
 
   async function loadChangelog(refresh = false) {
-    const want = viewChannel;
     const gen = ++changelogGen;
     changelogLoading = true;
     changelogFailed = false;
     moreError = false;
     loadingMore = false;
     try {
-      const c = await api.getUpdateChangelog({ channel: want, refresh, offset: 0, limit: PAGE });
+      const c = await api.getUpdateChangelog({ refresh, offset: 0, limit: PAGE });
       if (gen !== changelogGen) return;
       changelog = c;
-      releases = [];
-      appendReleases(c.history);
+      entries = [];
+      appendEntries(c.entries);
       hasMore = c.has_more;
     } catch {
       if (gen !== changelogGen) return;
@@ -82,18 +93,17 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
 
   async function loadMore() {
     if (loadingMore || !hasMore) return;
-    const want = viewChannel;
     const gen = changelogGen;
-    const offset = releases.filter((r) => r.version != null).length;
+    const offset = entries.filter((e) => e.kind === "main").length;
     loadingMore = true;
     moreError = false;
     try {
-      const c = await api.getUpdateChangelog({ channel: want, offset, limit: PAGE });
+      const c = await api.getUpdateChangelog({ offset, limit: PAGE });
       if (gen !== changelogGen) return;
-      if (c.history.length === 0 && (c.unavailable || c.stale)) {
+      if (c.entries.length === 0 && (c.unavailable || c.stale)) {
         moreError = true;
       } else {
-        appendReleases(c.history);
+        appendEntries(c.entries);
         hasMore = c.has_more;
       }
     } catch {
@@ -101,15 +111,6 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
     } finally {
       if (gen === changelogGen) loadingMore = false;
     }
-  }
-
-  async function setView(ch: "main" | "dev") {
-    if (viewChannel === ch) return;
-    viewOverride = ch;
-    changelog = null;
-    releases = [];
-    hasMore = false;
-    await loadChangelog();
   }
 
   function stopPolling() {
@@ -419,7 +420,6 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
     try {
       const result = await api.putUpdateSettings({ channel: ch });
       status = result;
-      viewOverride = null;
       await checkNow();
     } catch {
       toasts.push({ kind: "error", message: "Could not switch channel. Try again." });
@@ -451,13 +451,16 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
     get latest() { return latest; },
     get latestState() { return latestState; },
     get changelog() { return changelog; },
-    get releases() { return releases; },
+    get entries() { return entries; },
+    get visibleEntries() { return visibleEntries; },
+    get whatsNew() { return whatsNew; },
+    get filter() { return filter; },
+    setFilter,
     get hasMore() { return hasMore; },
     get loadingMore() { return loadingMore; },
     get moreError() { return moreError; },
     get changelogLoading() { return changelogLoading; },
     get changelogFailed() { return changelogFailed; },
-    get viewChannel() { return viewChannel; },
     get phase() { return phase; },
     get pending() { return pending; },
     get note() { return note; },
@@ -478,7 +481,6 @@ export function createUpdate(api: Api, opts: { intervalMs?: number; timeoutMs?: 
     dispose,
     checkNow,
     setChannel,
-    setView,
     openChangelog,
     loadMore,
     loadChangelog,

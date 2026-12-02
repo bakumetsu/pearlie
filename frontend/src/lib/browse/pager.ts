@@ -1,22 +1,10 @@
-export type PageStats = { megapixels: number | null; size_bytes: number | null };
-
-function formatThousands(n: number): string {
-  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
-
-function formatGiB(sizeBytes: number): string {
-  const gib = sizeBytes / (1024 ** 3);
-  return gib.toFixed(1) + " GiB";
-}
-
 export function rangeText(opts: {
   page: number;
   perPage: number;
   shown: number;
   total: number | null;
-  stats: PageStats | null;
 }): string {
-  const { page, perPage, shown, total, stats } = opts;
+  const { page, perPage, shown, total } = opts;
   if (shown <= 0) return "";
 
   const a = (page - 1) * perPage + 1;
@@ -27,19 +15,6 @@ export function rangeText(opts: {
     text = `${a}-${b}`;
   } else {
     text = `${a}-${b} of ${total}`;
-  }
-
-  if (stats !== null) {
-    const parts: string[] = [];
-    if (stats.megapixels !== null) {
-      parts.push(formatThousands(stats.megapixels) + " Megapixels");
-    }
-    if (stats.size_bytes !== null) {
-      parts.push(formatGiB(stats.size_bytes));
-    }
-    if (parts.length > 0) {
-      text += ` (${parts.join(" - ")})`;
-    }
   }
 
   return text;

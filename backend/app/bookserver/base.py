@@ -79,6 +79,7 @@ class SeriesDTO:
     summary: str = ""
     tags: list[str] = field(default_factory=list)
     links: list[tuple[str, str]] = field(default_factory=list)
+    creators: list[str] = field(default_factory=list)  # writers and publisher of the list row
 
 
 @dataclass(frozen=True)

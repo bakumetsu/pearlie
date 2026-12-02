@@ -23,17 +23,33 @@ from app.bookserver.map import book_detail, book_item, series_detail, series_ite
 from app.db import connect
 from app.filters.rules import load_rules
 from app.filters.safe_mode import resolve_safe, visible_tags
+from app.library import series_scan, series_suggest
+from app.library.move_suggest import SeriesMetaCache, recent_ids, suggest
+from app.library.stump_move import MoveError, is_oneshots_series, oneshots_server_path
 from app.library.trash import TrashError
 from app.models import (
     LibraryItem,
     LibraryItemDetail,
+    MoveTarget,
+    MoveTargets,
+    OneshotsTarget,
     Page,
     PatchBody,
     Problem,
     ProgressBody,
     ProgressResult,
+    RemoveBooksBody,
+    RemoveBooksResult,
+    SeriesScanInfo,
+    SeriesScanStarted,
+    Suggestion,
+    SuggestionAccepted,
+    SuggestionBook,
+    SuggestionList,
+    SuggestionTarget,
     Tag,
     TrashResult,
+    UndoMoveResult,
 )
 from app.paging import clamp_page, clamp_page_size, pages_for
 from app.stump_shuffle import ShuffleCache, fetch_all, page_slice, shuffled
@@ -63,6 +79,37 @@ def _visible[T: (BookDTO, SeriesDTO)](request: Request, dtos: list[T]) -> list[T
 def _hide_trashed(request: Request, id: str) -> None:
     if id in request.app.state.trash.stump_owned_ids():
         raise ApiError(404, "not_found", "Item not found")
+
+
+def _count_fixer(request: Request) -> Callable[[SeriesDTO], int]:
+    """Instant counts: gives the book count correction of a series (see `move_deltas`)."""
+    by_series, by_lib = request.app.state.trash.move_deltas()
+    libs: list | None = None
+
+    def delta(dto: SeriesDTO) -> int:
+        nonlocal libs
+        n = by_series.get(dto.id, 0)
+        if by_lib.get(dto.library_id):
+            if libs is None:
+                try:
+                    libs = book_server_of(request.app).list_libraries()
+                except BookServerError:
+                    libs = []
+            if is_oneshots_series(dto, libs):
+                n += by_lib[dto.library_id]
+        return n
+
+    return delta
+
+
+def _series_items(request: Request, dtos: list[SeriesDTO]) -> list[LibraryItem]:
+    delta = _count_fixer(request)
+    items = []
+    for dto in dtos:
+        item = series_item(dto)
+        item.book_count = max(0, dto.book_count + delta(dto))
+        items.append(item)
+    return items
 
 
 def _cache(request: Request) -> ShuffleCache:
@@ -154,7 +201,13 @@ def _random_page(
     else:
         notice = _ignored_notice("newest", favorite)
     return Page[LibraryItem](
-        items=_rated(request, kind, [mapper(r) for r in _visible(request, chunk)]),
+        items=_rated(
+            request,
+            kind,
+            _series_items(request, _visible(request, chunk))
+            if kind == "series"
+            else [mapper(r) for r in _visible(request, chunk)],
+        ),
         page=page,
         page_size=page_size,
         pages=pages,
@@ -221,7 +274,7 @@ def list_stump_series(
     except BookServerError as e:
         raise _up(e) from None
     return Page[LibraryItem](
-        items=_rated(request, "series", [series_item(r) for r in _visible(request, reply.items)]),
+        items=_rated(request, "series", _series_items(request, _visible(request, reply.items))),
         page=served,
         page_size=page_size,
         pages=pages,
@@ -285,7 +338,15 @@ def get_series(request: Request, id: str):
         raise _up(e) from None
     if series.deleted:
         raise ApiError(404, "not_found", "Item not found")
+    books = _visible(request, books)
     detail = series_detail(series, books, truncated)
+    detail.book_count = max(0, series.book_count + _count_fixer(request)(series))
+    detail.pending_moves = request.app.state.trash.pending_moves()
+    try:
+        libs = server.list_libraries()
+        detail.can_edit = bool(books) and not is_oneshots_series(series, libs)
+    except BookServerError:
+        detail.can_edit = False
     detail.rating = _rating_of(request, "series", id)
     _apply_safe_tags(request, detail)
     return detail
@@ -388,3 +449,204 @@ def set_progress(request: Request, id: str, body: ProgressBody) -> ProgressResul
     except BookServerError as e:
         raise _up(e) from None
     return ProgressResult(page=page, completed=completed)
+
+
+def _mover(request: Request):  # noqa: ANN202
+    return stump_trash_of(request).mover
+
+
+def _move_error(e: MoveError) -> ApiError:
+    return ApiError(e.status, e.code, e.message)
+
+
+@router.post("/library/stump/series/{id}/remove-books", response_model=RemoveBooksResult)
+def remove_books(request: Request, id: str, body: RemoveBooksBody) -> dict:
+    """Move books out of a series to the Oneshots folder or another series (undoable)."""
+    _check_id(request, id)
+    to = body.to
+    if to.kind == "series" and not (to.series_id and _ID_RE.fullmatch(to.series_id)):
+        raise ApiError(422, "invalid", "Bad destination series")
+    try:
+        return _mover(request).remove_books(id, body.book_ids, to.model_dump())
+    except MoveError as e:
+        raise _move_error(e) from None
+
+
+@router.post("/library/stump/moves/{group}/undo", response_model=UndoMoveResult)
+def undo_move(request: Request, group: str) -> dict:
+    if not _ID_RE.fullmatch(group):
+        raise ApiError(404, "not_found", "Move not found or expired")
+    try:
+        result = _mover(request).undo(group)
+    except MoveError as e:
+        raise _move_error(e) from None
+    series_suggest.reopen_group(request.app.state.settings.db_path, group)
+    return result
+
+
+@router.get("/library/stump/series/{id}/move-targets", response_model=MoveTargets)
+def move_targets(
+    request: Request,
+    id: str,
+    q: str = Query("", max_length=200),
+    limit: int = Query(30, ge=1, le=50),
+    book_ids: str = Query("", max_length=1000),
+) -> MoveTargets:
+    _check_id(request, id)
+    server = book_server_of(request.app)
+    picked = [b for b in book_ids.split(",") if _ID_RE.fullmatch(b)][:50]
+    ranked: list[tuple[SeriesDTO, bool]] | None = None
+    try:
+        source = server.get_series(id)
+        libs = server.list_libraries()
+        lib = next((x for x in libs if x.id == source.library_id), None)
+        found: list[SeriesDTO] = []
+        if not q.strip():
+            cache = getattr(request.app.state, "series_meta", None)
+            if cache is None:
+                cache = request.app.state.series_meta = SeriesMetaCache()
+            oneshot_ids = {
+                d.id for d in cache.get(server, source.library_id) if is_oneshots_series(d, libs)
+            }
+            ranked = suggest(
+                server,
+                cache,
+                source,
+                picked,
+                limit,
+                request.app.state.trash.stump_owned_ids() | oneshot_ids,
+                recent_ids(request.app.state.settings.db_path),
+            )
+        for page in range(1, 6) if ranked is None else ():
+            reply = server.list_series(page, 100, q.strip(), SORT_CREATED_DESC, source.library_id)
+            found += [
+                d
+                for d in _visible(request, reply.items)
+                if d.id != id and not is_oneshots_series(d, libs)
+            ]
+            if reply.last or (q.strip() and len(found) >= limit):
+                break
+    except BookServerError as e:
+        raise _up(e) from None
+    found.sort(key=lambda d: d.title.casefold())
+    name = oneshots_server_path(lib) if lib else None
+    if ranked is not None:
+        items = _series_items(request, [s for s, _ in ranked])
+        matched = [m for _, m in ranked]
+    else:
+        items = _series_items(request, found[:limit])
+        matched = [True] * len(items)
+    return MoveTargets(
+        oneshots=OneshotsTarget(
+            available=bool(name), name=name.rsplit("/", 1)[-1] if name else None
+        ),
+        series=[
+            MoveTarget(
+                id=i.id,
+                title=i.title,
+                thumb_url=i.thumb_url,
+                book_count=i.book_count or 0,
+                matched=m,
+            )
+            for i, m in zip(items, matched, strict=True)
+        ],
+        suggested=ranked is not None,
+        pending_moves=request.app.state.trash.pending_moves(),
+    )
+
+
+# -- series check (D-61 G3) -------------------------------------------------------------
+
+
+def _scan_of(request: Request) -> series_scan.SeriesScan:
+    scan = getattr(request.app.state, "series_scan", None)
+    if scan is None:
+        scan = request.app.state.series_scan = series_scan.SeriesScan(
+            request.app.state.settings.db_path
+        )
+    return scan
+
+
+def _suggestion(row: dict) -> Suggestion:
+    meta = row["meta"]
+    target = meta.get("target") or {}
+    return Suggestion(
+        id=row["id"],
+        verdict="SURE" if row["verdict"] == "SURE" else "UNSURE",
+        score=round(row["score"], 2),
+        kind="merge_series" if row["target_kind"] == "merge_series" else "move_book",
+        state=row["state"],
+        books=[
+            SuggestionBook(
+                id=b["id"], title=b["title"], thumb_url=f"/api/media/stump/books/{b['id']}/thumb"
+            )
+            for b in meta.get("books", [])
+        ],
+        target=SuggestionTarget(
+            id=row["target_id"],
+            title=target.get("title") or row["target_folder"],
+            book_count=target.get("book_count", 0),
+        ),
+        reasons=list(meta.get("reasons", [])),
+        left=meta.get("left", 0),
+        scanned_at=meta.get("scanned_at"),
+    )
+
+
+def _suggest_error(e: series_scan.SuggestError) -> ApiError:
+    return ApiError(e.status, e.code, e.message)
+
+
+@router.get("/library/stump/suggestions", response_model=SuggestionList)
+def list_suggestions(
+    request: Request,
+    state: str = Query("pending", pattern="^(pending|rejected|stale)$"),
+    limit: int = Query(50, ge=1, le=200),
+) -> SuggestionList:
+    db = request.app.state.settings.db_path
+    rows = series_suggest.suggestion_rows(db, state, limit)
+    if state == "pending":
+        rows = [r for r in rows if r["book_id"] and r["target_id"]]  # a scan fills the ids
+    return SuggestionList(
+        items=[_suggestion(r) for r in rows],
+        scan=SeriesScanInfo(**_scan_of(request).info()),
+        rejected_count=len(series_suggest.suggestion_rows(db, "rejected", 1000)),
+    )
+
+
+@router.post("/library/stump/suggestions/scan", status_code=202, response_model=SeriesScanStarted)
+def start_scan(request: Request) -> SeriesScanStarted:
+    scan = _scan_of(request)
+    server = book_server_of(request.app)
+    if not scan.start(server, request.app.state.trash.stump_owned_ids):
+        raise ApiError(409, "scan_busy", "A check is already running")
+    return SeriesScanStarted(scan=SeriesScanInfo(**scan.info()))
+
+
+@router.post("/library/stump/suggestions/{sid}/accept", response_model=SuggestionAccepted)
+def accept_suggestion(request: Request, sid: int) -> dict:
+    try:
+        return series_scan.accept(
+            book_server_of(request.app),
+            _mover(request),
+            request.app.state.settings.db_path,
+            sid,
+        )
+    except series_scan.SuggestError as e:
+        raise _suggest_error(e) from None
+
+
+@router.post("/library/stump/suggestions/{sid}/reject", status_code=204)
+def reject_suggestion(request: Request, sid: int) -> None:
+    try:
+        series_scan.reject(request.app.state.settings.db_path, sid)
+    except series_scan.SuggestError as e:
+        raise _suggest_error(e) from None
+
+
+@router.post("/library/stump/suggestions/{sid}/restore", status_code=204)
+def restore_suggestion(request: Request, sid: int) -> None:
+    try:
+        series_scan.restore(request.app.state.settings.db_path, sid)
+    except series_scan.SuggestError as e:
+        raise _suggest_error(e) from None

@@ -15,7 +15,6 @@ function baseProps() {
     perPage: 60,
     shown: 60,
     total: 600,
-    stats: null,
     onpage: vi.fn(),
   };
 }
@@ -97,7 +96,6 @@ describe("PagerComponent", () => {
       perPage: 60,
       shown: 60,
       total: null,
-      stats: null,
       onpage: vi.fn(),
     });
 
@@ -116,7 +114,6 @@ describe("PagerComponent", () => {
       perPage: 60,
       shown: 60,
       total: null,
-      stats: null,
       onpage: vi.fn(),
     });
 
@@ -152,19 +149,14 @@ describe("PagerComponent", () => {
     expect(input.value).toBe("3");
   });
 
-  it("stats: megapixels text rendered when showStats is true", () => {
-    const props = {
-      ...baseProps(),
-      stats: { megapixels: 1234, size_bytes: 1073741824 },
-    };
-    render(PagerComponent, props);
-    expect(screen.getByText(/Megapixels/)).not.toBeNull();
+  it("range text shows the range and total only", () => {
+    render(PagerComponent, baseProps());
+    expect(screen.getByText("121-180 of 600")).not.toBeNull();
   });
 
-  it("stats: no megapixels or range text when showStats is false", () => {
+  it("range text hidden when showStats is false", () => {
     const props = {
       ...baseProps(),
-      stats: { megapixels: 1234, size_bytes: 1073741824 },
       showStats: false,
     };
     render(PagerComponent, props);

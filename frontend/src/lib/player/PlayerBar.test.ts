@@ -155,6 +155,16 @@ describe("PlayerBar controls: prev/next, skip, speed", () => {
     expect(barSource).toMatch(/@container\s*\(max-width:\s*679px\)\s*\{\s*\.d53-vol\s*\{\s*display:\s*none/);
   });
 
+  it("play button: transparent at rest, primary circle only on hover/focus-visible", () => {
+    const rest = barSource.match(/\.d53-play,\s*\.d53-play:hover\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(rest).toMatch(/background:\s*transparent/);
+    expect(rest).not.toMatch(/var\(--primary\)/);
+    const hov = barSource.match(/@media\s*\(hover:\s*hover\)\s*\{([\s\S]*?\})\s*\}/)?.[1] ?? "";
+    expect(hov).toMatch(/\.d53-play:not\(:disabled\):hover/);
+    expect(hov).toMatch(/\.d53-play:not\(:disabled\):focus-visible/);
+    expect(hov).toMatch(/background:\s*var\(--primary\)/);
+  });
+
   it("no fixed width that overflows at 360/768/1280", () => {
     const widthRules = [...barSource.matchAll(/([^{}]+)\{([^}]*)\}/g)]
       .filter(([, , body]) => /(^|[\s;])(width|min-width)\s*:\s*\d+px/.test(body))

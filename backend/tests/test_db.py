@@ -424,6 +424,58 @@ SNAPSHOTS = {
 }
 
 SNAPSHOTS[11] = {**SNAPSHOTS[10], "stump_purged": ["id", "kind", "library_id", "purged_at"]}
+SNAPSHOTS[12] = {
+    **SNAPSHOTS[11],
+    "book_moves": [
+        "id",
+        "group_id",
+        "target",
+        "library_id",
+        "old_id",
+        "new_id",
+        "old_path",
+        "new_path",
+        "old_series_id",
+        "meta",
+        "state",
+        "created_at",
+    ],
+}
+SNAPSHOTS[13] = {**SNAPSHOTS[12], "move_recent": ["series_id", "chosen_at"]}
+SNAPSHOTS[14] = {
+    **SNAPSHOTS[13],
+    "series_signals": [
+        "source",
+        "post_id",
+        "root",
+        "root_fold",
+        "number",
+        "sub_number",
+        "part_word",
+        "is_range",
+        "page_count",
+        "series_tag",
+        "circle_json",
+        "parody_json",
+        "characters_json",
+        "series_folder",
+        "saved_at",
+    ],
+    "series_suggestions": [
+        "id",
+        "book_key",
+        "book_id",
+        "target_kind",
+        "target_id",
+        "target_folder",
+        "score",
+        "verdict",
+        "signals_json",
+        "state",
+        "created_at",
+        "decided_at",
+    ],
+}
 
 
 def test_init_db_creates_tables(tmp_path: Path) -> None:

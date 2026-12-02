@@ -322,22 +322,27 @@ describe("UpdateCard", () => {
 
 describe("UpdateCard what's new", () => {
   afterEach(() => cleanup());
-  const whatsNew = {
-    title: "What's new",
-    range: "1.2.3 → 1.2.4",
-    version: null,
+  const entry = (version: string, groups: object[]) => ({
+    kind: "main",
+    version,
     date: null,
-    groups: [{ kind: "Fixed", items: ["a fix"] }, { kind: "Added", items: ["a feature"] }],
-    total: 2,
+    groups,
     more: 0,
     more_url: null,
-  };
+    source: "release",
+  });
+  const whatsNew = [
+    entry("1.2.4", [
+      { type: "fixed", items: [{ area: null, text: "a fix", commits: [] }] },
+      { type: "added", items: [{ area: null, text: "a feature", commits: [] }] },
+    ]),
+  ];
   const changelog = (o: object = {}) => ({
-    channel: "main",
+    default_filter: "main",
     unavailable: false,
     stale: false,
     whats_new: whatsNew,
-    history: [],
+    entries: [],
     has_more: false,
     ...o,
   });

@@ -116,6 +116,14 @@ class LibraryItemDetail(LibraryItem):
     books: list[LibraryItem] = Field(default_factory=list)
     notice: Problem | None = None
     source_url_text: str | None = None
+    can_edit: bool = Field(
+        default=False,
+        description="Stump series detail only. True when books can be removed from the series.",
+    )
+    pending_moves: int = Field(
+        default=0,
+        description="Stump series detail only. Book moves the library scan has not finished.",
+    )
     page_url: str | None = Field(
         default=None,
         description=(
@@ -135,6 +143,64 @@ class LibraryItemDetail(LibraryItem):
             "small page thumbnail."
         ),
     )
+
+
+class MoveTo(BaseModel):
+    kind: Literal["oneshot", "series"]
+    series_id: str | None = None
+
+
+class RemoveBooksBody(BaseModel):
+    book_ids: list[str] = Field(min_length=1, max_length=50)
+    to: MoveTo
+
+
+class MovedBook(BaseModel):
+    book_id: str
+    new_series_id: str
+    title: str
+
+
+class MoveFailed(BaseModel):
+    book_id: str
+    code: str
+
+
+class RemoveBooksResult(BaseModel):
+    group: str
+    moved: list[MovedBook]
+    failed: list[MoveFailed]
+    series_emptied: bool
+
+
+class RestoredBook(BaseModel):
+    book_id: str
+    series_id: str
+
+
+class UndoMoveResult(BaseModel):
+    restored: list[RestoredBook]
+    failed: list[MoveFailed]
+
+
+class MoveTarget(BaseModel):
+    id: str
+    title: str
+    thumb_url: str | None = None
+    book_count: int = 0
+    matched: bool = True
+
+
+class OneshotsTarget(BaseModel):
+    available: bool
+    name: str | None = None
+
+
+class MoveTargets(BaseModel):
+    oneshots: OneshotsTarget
+    series: list[MoveTarget]
+    suggested: bool = False
+    pending_moves: int = 0
 
 
 class WebItem(BaseModel):
@@ -430,6 +496,60 @@ class SaveBody(BaseModel):
     placement: PlacementBody | None = None
 
 
+class SuggestionBook(BaseModel):
+    id: str
+    title: str
+    thumb_url: str | None = None
+
+
+class SuggestionTarget(BaseModel):
+    id: str
+    title: str
+    book_count: int = 0
+
+
+class Suggestion(BaseModel):
+    id: int
+    verdict: Literal["SURE", "UNSURE"]
+    score: float
+    kind: Literal["move_book", "merge_series"]
+    state: Literal["pending", "rejected", "stale"]
+    books: list[SuggestionBook]
+    target: SuggestionTarget
+    reasons: list[str]
+    left: int = 0
+    scanned_at: str | None = None
+
+
+class SeriesScanInfo(BaseModel):
+    state: Literal["idle", "running", "done", "error"]
+    done: int = 0
+    total: int = 0
+    started_at: str | None = None
+    partial: bool = False
+    message: str | None = None
+
+
+class SuggestionList(BaseModel):
+    items: list[Suggestion]
+    scan: SeriesScanInfo
+    rejected_count: int = 0
+
+
+class SeriesScanStarted(BaseModel):
+    scan: SeriesScanInfo
+
+
+class SuggestionAccepted(RemoveBooksResult):
+    left: int = 0
+
+
+class PossibleSeries(BaseModel):
+    title: str
+    folder: str
+    score: float
+
+
 class PlacementSuggestion(BaseModel):
     kind: PlacementKind
     series: str | None
@@ -437,6 +557,7 @@ class PlacementSuggestion(BaseModel):
     joins_existing: bool
     moves_first: bool
     reason: str
+    possible: PossibleSeries | None = None
 
 
 class SaveAccepted(BaseModel):

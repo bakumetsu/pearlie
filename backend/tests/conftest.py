@@ -1,3 +1,4 @@
+import ssl
 from pathlib import Path
 from typing import Any
 
@@ -48,3 +49,20 @@ def _same_origin_header(request: pytest.FixtureRequest, monkeypatch: pytest.Monk
         self.headers.setdefault("Origin", str(self.base_url).rstrip("/"))
 
     monkeypatch.setattr(TestClient, "__init__", _patched_init)
+
+
+_ssl_contexts: dict[tuple, ssl.SSLContext] = {}
+
+
+@pytest.fixture(autouse=True)
+def _cached_ssl_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every httpx.Client loads the CA bundle (about 0.15 s); build each context once per run."""
+    original = ssl.create_default_context
+
+    def _cached(*args: Any, **kwargs: Any) -> ssl.SSLContext:
+        key = (args, tuple(sorted(kwargs.items())))
+        if key not in _ssl_contexts:
+            _ssl_contexts[key] = original(*args, **kwargs)
+        return _ssl_contexts[key]
+
+    monkeypatch.setattr(ssl, "create_default_context", _cached)
