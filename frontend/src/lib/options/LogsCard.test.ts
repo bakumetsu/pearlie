@@ -18,11 +18,31 @@ vi.mock("../stores/toasts.svelte", () => ({
   toasts: { push: vi.fn() },
 }));
 
-const line = (n: number, level = "info", text = `line ${n}`) => ({
+const line = (n: number, level = "info", msg = `line ${n}`) => ({
+  pos: n * 100,
   ts: `2026-11-13 10:00:${String(n).padStart(2, "0")}.000`,
   level,
   logger: "pearlie.test",
-  text,
+  source: "system",
+  job: null,
+  ref: null,
+  step: null,
+  msg,
+  fields: [] as [string, string][],
+  text: msg,
+});
+
+const page = (lines: unknown[], extra = {}) => ({
+  date: "2026-11-13",
+  level: "info",
+  lines,
+  next_cursor: null,
+  tail: 500,
+  partial: false,
+  scanned_to: null,
+  reset: false,
+  next_day: null,
+  ...extra,
 });
 
 const files = (extra = {}) => ({
@@ -37,29 +57,26 @@ const files = (extra = {}) => ({
   ...extra,
 });
 
+const texts = (c: HTMLElement) => [...c.querySelectorAll("li .m")].map((e) => e.textContent);
+
 describe("LogsCard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     hoisted.api = {
       getLogs: vi.fn().mockResolvedValue(files()),
-      getLogLines: vi.fn().mockResolvedValue({
-        date: "2026-11-13",
-        level: "info",
-        lines: [line(2, "error", "boom"), line(1)],
-        next_cursor: null,
-      }),
+      getLogLines: vi.fn().mockResolvedValue(page([line(1), line(2, "error", "boom")])),
       putLogDebug: vi.fn().mockResolvedValue({ debug: true }),
       logDownloadUrl: vi.fn((d: string, l: string) => `/api/logs/${d}/download?level=${l}`),
     };
   });
   afterEach(() => cleanup());
 
-  it("loads the newest day at info level and shows the lines", async () => {
-    render(LogsCard);
+  it("loads the newest day at info level, oldest first", async () => {
+    const { container } = render(LogsCard);
     expect(await screen.findByText("boom")).toBeTruthy();
     expect(hoisted.api.getLogLines).toHaveBeenCalledWith("2026-11-13", { level: "info", limit: 200 });
-    expect(screen.getByText("10:00:02")).toBeTruthy();
-    expect(screen.getByText("line 1")).toBeTruthy();
+    expect(texts(container)).toEqual(["line 1", "boom"]);
+    expect(screen.getByText("Start of 2026-11-13")).toBeTruthy();
     expect(screen.queryByText("Load older")).toBeNull();
   });
 
@@ -74,21 +91,21 @@ describe("LogsCard", () => {
     expect(screen.getByRole("button", { name: "Info" }).getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("reloads when another day is picked", async () => {
+  it("reloads when another day is picked and disables Follow for it", async () => {
     render(LogsCard);
     await screen.findByText("boom");
-    const select = screen.getByLabelText("Day") as HTMLSelectElement;
-    await fireEvent.change(select, { target: { value: "2026-11-12" } });
+    await fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2026-11-12" } });
     await waitFor(() =>
       expect(hoisted.api.getLogLines).toHaveBeenLastCalledWith("2026-11-12", { level: "info", limit: 200 }),
     );
+    expect((screen.getByRole("button", { name: "Follow" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("appends older lines with the cursor", async () => {
+  it("prepends older lines with the cursor", async () => {
     hoisted.api.getLogLines
-      .mockResolvedValueOnce({ date: "2026-11-13", level: "info", lines: [line(5)], next_cursor: "123" })
-      .mockResolvedValueOnce({ date: "2026-11-13", level: "info", lines: [line(4)], next_cursor: null });
-    render(LogsCard);
+      .mockResolvedValueOnce(page([line(5)], { next_cursor: "123" }))
+      .mockResolvedValueOnce(page([line(4)]));
+    const { container } = render(LogsCard);
     await screen.findByText("line 5");
     await fireEvent.click(screen.getByRole("button", { name: "Load older" }));
     expect(await screen.findByText("line 4")).toBeTruthy();
@@ -97,7 +114,7 @@ describe("LogsCard", () => {
       cursor: "123",
       limit: 200,
     });
-    expect(screen.getByText("line 5")).toBeTruthy();
+    expect(texts(container)).toEqual(["line 4", "line 5"]);
     expect(screen.queryByText("Load older")).toBeNull();
   });
 
@@ -117,12 +134,13 @@ describe("LogsCard", () => {
   it("links Download to the day and level", async () => {
     render(LogsCard);
     await screen.findByText("boom");
-    const a = screen.getByRole("link", { name: "Download" });
-    expect(a.getAttribute("href")).toBe("/api/logs/2026-11-13/download?level=info");
+    expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe(
+      "/api/logs/2026-11-13/download?level=info",
+    );
     await fireEvent.click(screen.getByRole("button", { name: "Debug" }));
-    expect(
-      (screen.getByRole("link", { name: "Download" }) as HTMLAnchorElement).getAttribute("href"),
-    ).toBe("/api/logs/2026-11-13/download?level=debug");
+    expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe(
+      "/api/logs/2026-11-13/download?level=debug",
+    );
   });
 
   it("refresh reads the file list and lines again", async () => {
@@ -134,7 +152,7 @@ describe("LogsCard", () => {
   });
 
   it("shows the empty state for a day with no lines at this level", async () => {
-    hoisted.api.getLogLines.mockResolvedValue({ date: "2026-11-13", level: "error", lines: [], next_cursor: null });
+    hoisted.api.getLogLines.mockResolvedValue(page([]));
     render(LogsCard);
     expect(await screen.findByText("No lines at this level for this day.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Copy" }) as HTMLButtonElement).disabled).toBe(true);
@@ -157,7 +175,7 @@ describe("LogsCard", () => {
 
   it("keeps the loaded lines when Load older fails", async () => {
     hoisted.api.getLogLines
-      .mockResolvedValueOnce({ date: "2026-11-13", level: "info", lines: [line(5)], next_cursor: "9" })
+      .mockResolvedValueOnce(page([line(5)], { next_cursor: "9" }))
       .mockRejectedValueOnce(new Error("x"));
     render(LogsCard);
     await screen.findByText("line 5");
@@ -185,33 +203,83 @@ describe("LogsCard", () => {
     );
   });
 
-  it("shows a line without a timestamp as a continuation and expands long lines", async () => {
-    const long = "x".repeat(150);
-    hoisted.api.getLogLines.mockResolvedValue({
-      date: "2026-11-13",
-      level: "info",
-      lines: [
-        { ts: "", level: "info", logger: "", text: "  File trace.py, line 3" },
-        { ...line(1), text: long },
-      ],
-      next_cursor: null,
-    });
+  it("shows a line without a timestamp as a continuation and expands a row", async () => {
+    hoisted.api.getLogLines.mockResolvedValue(
+      page([{ ...line(0), pos: 1, ts: "", text: "  File trace.py, line 3" }, line(1)]),
+    );
     const { container } = render(LogsCard);
-    await screen.findByText(long);
+    await screen.findByText("line 1");
     expect(container.querySelector("li.cont")).toBeTruthy();
-    const btn = container.querySelector("button.linebtn") as HTMLButtonElement;
+    const btn = container.querySelector("button.toggle") as HTMLButtonElement;
     expect(btn.getAttribute("aria-expanded")).toBe("false");
-    expect(container.querySelector(".text.clamp")).toBeTruthy();
     await fireEvent.click(btn);
     expect(btn.getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelector(".text.clamp")).toBeNull();
+    expect(container.querySelector(".detail")).toBeTruthy();
+  });
+
+  it("searches only from two characters, after a delay, and sends q", async () => {
+    render(LogsCard);
+    await screen.findByText("boom");
+    const input = screen.getByLabelText("Search this day");
+    await fireEvent.input(input, { target: { value: "b" } });
+    await new Promise((r) => setTimeout(r, 400));
+    expect(hoisted.api.getLogLines).toHaveBeenCalledTimes(1);
+    await fireEvent.input(input, { target: { value: "bo" } });
+    await waitFor(() =>
+      expect(hoisted.api.getLogLines).toHaveBeenLastCalledWith("2026-11-13", {
+        level: "info",
+        limit: 200,
+        q: "bo",
+      }),
+    );
+  });
+
+  it("filters by source and shows a chip that removes the filter", async () => {
+    render(LogsCard);
+    await screen.findByText("boom");
+    await fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await fireEvent.click(await screen.findByRole("button", { name: /Jobs/ }));
+    await waitFor(() =>
+      expect(hoisted.api.getLogLines).toHaveBeenLastCalledWith("2026-11-13", {
+        level: "info",
+        limit: 200,
+        source: "jobs",
+      }),
+    );
+    await fireEvent.click(await screen.findByRole("button", { name: "Remove filter Source: Jobs" }));
+    await waitFor(() =>
+      expect(hoisted.api.getLogLines).toHaveBeenLastCalledWith("2026-11-13", { level: "info", limit: 200 }),
+    );
+  });
+
+  it("shows a no-match state with Clear filters when filtered", async () => {
+    render(LogsCard);
+    await screen.findByText("boom");
+    hoisted.api.getLogLines.mockResolvedValue(page([]));
+    await fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await fireEvent.click(await screen.findByRole("button", { name: /Jobs/ }));
+    expect(await screen.findByText("No lines match these filters on 2026-11-13.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
+  });
+
+  it("follows today: polls with after and appends new lines", async () => {
+    render(LogsCard);
+    await screen.findByText("boom");
+    hoisted.api.getLogLines.mockResolvedValueOnce(page([line(3, "info", "fresh")], { tail: 600 }));
+    await fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+    expect(await screen.findByText("fresh", {}, { timeout: 4000 })).toBeTruthy();
+    expect(hoisted.api.getLogLines).toHaveBeenLastCalledWith("2026-11-13", {
+      level: "info",
+      limit: 200,
+      after: 500,
+    });
   });
 
   it("gives every toolbar control a label and a 44 px minimum size", async () => {
     const { container } = render(LogsCard);
     await screen.findByText("boom");
     const controls = container.querySelectorAll(".toolbar button, .toolbar a, .toolbar select");
-    expect(controls.length).toBe(8);
+    expect(controls.length).toBe(10);
     for (const c of controls) {
       expect(c.getAttribute("aria-label")).toBeTruthy();
     }

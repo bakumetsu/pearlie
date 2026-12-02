@@ -74,8 +74,42 @@ export type DebugKeyTtl = S["CreateBody"]["ttl"];
 export type LogLevel = "error" | "warning" | "info" | "debug";
 export type LogFileInfo = { date: string; size_bytes: number; lines: number };
 export type LogFiles = { debug: boolean; keep_days: number; dir_name: string; files: LogFileInfo[]; cap_bytes: number };
-export type LogLine = { ts: string; level: LogLevel; logger: string; text: string };
-export type LogPage = { date: string; level: LogLevel; lines: LogLine[]; next_cursor: string | null };
+export type LogSource = "jobs" | "sites" | "stash" | "stump" | "browse" | "update" | "system";
+export type LogLine = {
+  pos: number;
+  ts: string;
+  level: LogLevel;
+  logger: string;
+  source: LogSource;
+  job: string | null;
+  ref: string | null;
+  step: string | null;
+  msg: string;
+  fields: [string, string][];
+  text: string;
+};
+export type LogPage = {
+  date: string;
+  level: LogLevel;
+  lines: LogLine[];
+  next_cursor: string | null;
+  tail: number;
+  partial: boolean;
+  scanned_to: string | null;
+  reset: boolean;
+  next_day: string | null;
+};
+export type LogQuery = {
+  level: LogLevel;
+  cursor?: string | null;
+  limit?: number;
+  q?: string;
+  source?: string;
+  job?: string;
+  from?: string;
+  to?: string;
+  after?: string | number;
+};
 
 export type RecommendResponse = S["RecommendResponse"];
 export type RecommendItem = S["RecommendItem"];
@@ -206,7 +240,7 @@ export interface Api {
   rollbackUpdate(body: UpdateRollbackIn, signal?: AbortSignal): Promise<UpdateApplied>;
   getUpdateChangelog(p?: { refresh?: boolean; offset?: number; limit?: number }, signal?: AbortSignal): Promise<UpdateChangelog>;
   getLogs(signal?: AbortSignal): Promise<LogFiles>;
-  getLogLines(date: string, p: { level: LogLevel; cursor?: string | null; limit?: number }, signal?: AbortSignal): Promise<LogPage>;
+  getLogLines(date: string, p: LogQuery, signal?: AbortSignal): Promise<LogPage>;
   putLogDebug(debug: boolean, signal?: AbortSignal): Promise<{ debug: boolean }>;
   logDownloadUrl(date: string, level: LogLevel): string;
   getDebugKey(signal?: AbortSignal): Promise<DebugKeyStatus>;
@@ -632,6 +666,12 @@ export function createApi(baseUrl = "", f: typeof fetch = (...a) => fetch(...a))
           level: p.level,
           limit: p.limit ? String(p.limit) : undefined,
           cursor: p.cursor ?? undefined,
+          q: p.q || undefined,
+          source: p.source || undefined,
+          job: p.job || undefined,
+          from: p.from || undefined,
+          to: p.to || undefined,
+          after: p.after === undefined ? undefined : String(p.after),
         }),
         undefined,
         signal,

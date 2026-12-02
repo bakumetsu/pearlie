@@ -5,6 +5,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { logsRoute } from "./stub-logs.mjs";
 
 const JSON_HEADERS = { "content-type": "application/json" };
 const TTL = { never: null, "1h": 3600e3, "24h": 86400e3, "7d": 7 * 86400e3 };
@@ -365,6 +366,11 @@ export function createStub() {
       if (url.pathname === "/api/jobs" && req.method === "GET") {
         const job = (n, state) => ({ id: `job-${n}`, source: "danbooru", post_id: String(n), title: `Job ${n}`, thumb_url: "/api/stub/thumb/" + n, target: "stash", state, progress: state === "done" ? 1 : 0.4, eta_s: null, pages_done: null, pages_total: null, error: state === "failed" ? "boom" : null, error_code: null, library_ref: null, created_at: new Date(Date.now() - n * 6e4).toISOString(), finished_at: state === "done" ? new Date(Date.now() - n * 3e4).toISOString() : null });
         return send(200, { items: [job(1, "running"), job(2, "failed"), job(3, "done"), job(4, "done")] });
+      }
+      // Log viewer (T-520, D-60): files, lines with filters, debug switch.
+      if (url.pathname.startsWith("/api/logs")) {
+        const out = logsRoute(url, req.method, body);
+        if (out) return send(200, out);
       }
       // Changelog (T-515, D-57): ChangelogOut with every group type, commit ids, a Dev entry and What's new.
       if (url.pathname === "/api/update/changelog" && req.method === "GET") {
