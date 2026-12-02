@@ -304,6 +304,9 @@ def format_line(record: logging.LogRecord, when: datetime | None = None) -> str:
         msg += " | " + logging.Formatter().formatException(record.exc_info)
     elif record.exc_text:
         msg += " | " + record.exc_text
+    tag = _job.get()
+    if tag and not msg.startswith("job="):
+        msg = tag + " " + msg
     name = record.name
     head = f"{ts:%Y-%m-%d %H:%M:%S}.{ts.microsecond // 1000:03d} {record.levelname:<5} {name}  "
     return _cut(_escape(scrub(head + msg)))
