@@ -1,12 +1,13 @@
 """Log inspection and download endpoints."""
 
 import re
+import time
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import BinaryIO
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StrictBool
 
@@ -21,6 +22,34 @@ _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _LINE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) ([A-Z]+)  (\S+)  (.*)$")
 _LEVEL_RANK: dict[str, int] = {"debug": 0, "info": 1, "warning": 2, "error": 3}
 _CHUNK = 64 * 1024
+_SCAN_BYTES = 8 * 1024 * 1024  # one request scans at most this much of a day file ...
+_SCAN_SECONDS = 1.5  # ... or this long, whichever ends first
+_MAX_FIELDS = 24
+_JOB_RE = re.compile(r"^job=(\d+)(?:\s+|$)")
+_FIELD_RE = re.compile(r"^([A-Za-z_][\w.-]*)=(\S+)$")
+_TS_RE = re.compile(rb"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$")
+_TIME_RE = re.compile(r"^(\d{2}):(\d{2})(?::(\d{2}))?$")
+# Longest prefix of the logger name wins; anything else is "system".
+_SOURCES: tuple[tuple[str, str], ...] = (
+    ("pearlie.jobs", "jobs"),
+    ("pearlie.save", "jobs"),
+    ("pearlie.out", "sites"),
+    ("pearlie.throttle", "sites"),
+    ("app.sources.", "sites"),
+    ("httpx", "sites"),
+    ("httpcore", "sites"),
+    ("app.targets.stash", "stash"),
+    ("pearlie.stump", "stump"),
+    ("app.stump", "stump"),
+    ("pearlie.media_web", "browse"),
+    ("pearlie.media_owned", "browse"),
+    ("pearlie.thumbcache", "browse"),
+    ("pearlie.image_slots", "browse"),
+    ("pearlie.discover_merge", "browse"),
+    ("app.api.update", "update"),
+    ("app.update", "update"),
+)
+SOURCE_NAMES = frozenset({"jobs", "sites", "stash", "stump", "browse", "update", "system"})
 
 
 class DebugBody(BaseModel):
@@ -239,6 +268,228 @@ def download_log(date: str, level: str | None = None) -> StreamingResponse:
     )
 
 
+def _source_of(logger: str) -> str:
+    best = ""
+    source = "system"
+    for prefix, name in _SOURCES:
+        if len(prefix) > len(best) and logger.startswith(prefix):
+            best = prefix
+            source = name
+    return source
+
+
+def _split_text(text: str) -> tuple[str | None, str | None, str | None, str, list[list[str]]]:
+    """Split scrubbed text into (job, ref, step, msg, fields); msg is the text after the job tag."""
+    job: str | None = None
+    msg = text
+    m = _JOB_RE.match(text)
+    if m:
+        job = m.group(1)
+        msg = text[m.end() :]
+    ref: str | None = None
+    step: str | None = None
+    fields: list[list[str]] = []
+    for i, tok in enumerate(msg.split()):
+        if i == 0 and job is not None and "/" in tok and "=" not in tok:
+            ref = tok
+            continue
+        fm = _FIELD_RE.match(tok)
+        if fm is None:
+            continue
+        if fm.group(1) == "step":
+            if step is None:
+                step = fm.group(2)
+        elif len(fields) < _MAX_FIELDS:
+            fields.append([fm.group(1), fm.group(2)])
+    return job, ref, step, msg, fields
+
+
+def _parse_clock(value: str | None, name: str, *, end: bool) -> str | None:
+    """HH:MM or HH:MM:SS to a 'HH:MM:SS.mmm' bound (an end bound covers the whole minute)."""
+    if value is None:
+        return None
+    m = _TIME_RE.match(value)
+    if m is None or int(m[1]) > 23 or int(m[2]) > 59 or int(m[3] or 0) > 59:
+        raise ApiError(422, "invalid", f"{name} must be HH:MM or HH:MM:SS")
+    if m[3] is not None:
+        return f"{m[1]}:{m[2]}:{m[3]}.{'999' if end else '000'}"
+    return f"{m[1]}:{m[2]}:{'59.999' if end else '00.000'}"
+
+
+def _complete_end(path: Path, size: int) -> int:
+    """Offset just after the last complete line (a line being written is not complete yet)."""
+    if size == 0:
+        return 0
+    with path.open("rb") as fh:
+        fh.seek(size - 1)
+        if fh.read(1) == b"\n":
+            return size
+    return _line_start(path, size)
+
+
+def _first_line_after(path: Path, size: int, to_clock: str) -> int:
+    """Byte offset of the first line whose time is after to_clock (size if none).
+
+    Lines are written in time order, so this is a binary search by byte offset.
+    """
+    lo, hi = 0, size
+    with path.open("rb") as fh:
+        while lo < hi:
+            start = _line_start(path, (lo + hi) // 2)
+            fh.seek(start)
+            raw = fh.readline()
+            m = _LINE_RE.match(raw.decode("utf-8", errors="replace").rstrip("\r\n"))
+            if m is not None and m.group(1)[11:] > to_clock:
+                hi = start
+            else:
+                lo = start + len(raw)
+    return lo
+
+
+class _Filter:
+    """The per-line filters of one request, cheapest check first."""
+
+    def __init__(
+        self,
+        min_rank: int,
+        q: str | None,
+        sources: frozenset[str] | None,
+        job: str | None,
+        from_clock: str | None,
+        to_clock: str | None,
+    ) -> None:
+        self.min_rank = min_rank
+        self.q_lower = q.lower() if q else None
+        self.q_bytes = re.compile(re.escape(q.encode()), re.I) if q and q.isascii() else None
+        self.sources = sources
+        self.job = job
+        self.job_bytes = f"job={job}".encode() if job else None
+        self.from_clock = from_clock
+        self.to_clock = to_clock
+
+    def match(self, raw: bytes, start: int) -> dict | None:
+        """The line object when raw passes every filter, else None."""
+        if self.job_bytes is not None and self.job_bytes not in raw:
+            return None
+        if self.q_bytes is not None and self.q_bytes.search(raw) is None:
+            return None
+        text = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+        ts, lvl, logger, scrubbed = _parse_line(text)
+        if _line_rank(lvl) < self.min_rank:
+            return None
+        source = _source_of(logger)
+        if ts:
+            if self.sources is not None and source not in self.sources:
+                return None
+            clock = ts[11:]
+            if self.from_clock is not None and clock < self.from_clock:
+                return None
+            if self.to_clock is not None and clock > self.to_clock:
+                return None
+        elif (
+            self.sources is not None
+            or self.job is not None
+            or self.from_clock is not None
+            or self.to_clock is not None
+        ):
+            return None
+        if self.q_lower is not None and self.q_lower not in scrubbed.lower():
+            return None
+        job, ref, step, msg, fields = _split_text(scrubbed)
+        if self.job is not None and job != self.job:
+            return None
+        return {
+            "pos": start,
+            "ts": ts,
+            "level": lvl,
+            "logger": logger,
+            "source": source,
+            "job": job,
+            "ref": ref,
+            "step": step,
+            "msg": msg,
+            "fields": fields,
+            "text": scrubbed,
+        }
+
+
+def _next_day(log_dir: Path, date: str) -> str | None:
+    """The first later day that has a log file."""
+    later: list[str] = []
+    try:
+        for entry in log_dir.iterdir():
+            m = logs.FILE_RE.fullmatch(entry.name)
+            if m is not None and f"{m[1]}-{m[2]}-{m[3]}" > date:
+                later.append(f"{m[1]}-{m[2]}-{m[3]}")
+    except OSError:
+        return None
+    return min(later) if later else None
+
+
+def _read_after(
+    path: Path, after: int, size: int, limit: int, flt: _Filter
+) -> tuple[list[dict], int]:
+    """Lines from byte offset `after` to the last complete line, plus the new tail."""
+    after = _line_start(path, after)
+    with path.open("rb") as fh:
+        fh.seek(after)
+        data = fh.read(min(size - after, _SCAN_BYTES))
+    cut = data.rfind(b"\n") + 1
+    results: list[dict] = []
+    offset = after
+    for raw in data[:cut].split(b"\n")[:-1]:
+        start = offset
+        offset += len(raw) + 1
+        if not raw:
+            continue
+        line = flt.match(raw, start)
+        if line is None:
+            continue
+        results.append(line)
+        if len(results) >= limit:
+            return results, offset  # the client polls again at once for the rest
+    return results, after + cut
+
+
+def _scan_back(
+    path: Path, end: int, limit: int, flt: _Filter
+) -> tuple[list[dict], str | None, bool, str | None]:
+    """Walk backwards from `end`; returns (lines newest first, next_cursor, partial, scanned_to)."""
+    results: list[dict] = []
+    last_start: int | None = None
+    last_ts = ""
+    partial = False
+    t0 = time.monotonic()
+    n = 0
+    with path.open("rb") as fh:
+        for start, raw in _iter_lines_backwards(fh, end):
+            last_start = start
+            line = flt.match(raw, start)
+            if line is not None:
+                results.append(line)
+                if line["ts"]:
+                    last_ts = line["ts"]
+                if len(results) >= limit:
+                    break
+            else:
+                m = _TS_RE.match(raw[:23])
+                if m is not None:
+                    last_ts = m.group().decode()
+                    if flt.from_clock is not None and last_ts[11:] < flt.from_clock:
+                        last_start = None  # older than `from`: nothing more to find
+                        break
+            n += 1
+            if end - start >= _SCAN_BYTES or (
+                n % 256 == 0 and time.monotonic() - t0 > _SCAN_SECONDS
+            ):
+                partial = True
+                break
+    next_cursor = str(last_start) if last_start else None
+    partial = partial and next_cursor is not None
+    scanned_to = last_ts[11:19] if partial and last_ts else None
+    return results, next_cursor, partial, scanned_to
+
+
 @router.get("/{date}")
 def get_log_lines(
     date: str,
@@ -246,6 +497,11 @@ def get_log_lines(
     limit: int = 200,
     cursor: str | None = None,
     q: str | None = None,
+    source: str | None = None,
+    job: str | None = None,
+    from_: str | None = Query(None, alias="from"),
+    to: str | None = None,
+    after: str | None = None,
 ) -> dict:
     log_dir = logs.log_dir()
     if log_dir is None:
@@ -256,43 +512,65 @@ def get_log_lines(
     min_rank = _check_level(level)
     if not 1 <= limit <= 1000:
         raise ApiError(422, "invalid", "limit must be between 1 and 1000")
+    if q is not None and len(q) < 2:
+        raise ApiError(422, "invalid", "q must have at least 2 characters")
+    sources: frozenset[str] | None = None
+    if source:
+        names = frozenset(p.strip() for p in source.split(",") if p.strip())
+        if not names or not names <= SOURCE_NAMES:
+            raise ApiError(422, "invalid", "unknown source")
+        sources = names
+    if job is not None and not (job.isascii() and job.isdigit()):
+        raise ApiError(422, "invalid", "job must be digits only")
+    from_clock = _parse_clock(from_, "from", end=False)
+    to_clock = _parse_clock(to, "to", end=True)
+    if from_clock is not None and to_clock is not None and from_clock > to_clock:
+        raise ApiError(422, "invalid", "from must not be after to")
+    for name, value in (("cursor", cursor), ("after", after)):
+        if value is not None and not (value.isascii() and value.isdigit()):
+            raise ApiError(422, "invalid", f"invalid {name}")
+    flt = _Filter(min_rank, q, sources, job, from_clock, to_clock)
+
+    lines: list[dict] = []
+    next_cursor: str | None = None
+    partial = False
+    scanned_to: str | None = None
+    reset = False
+    next_day: str | None = None
     try:
-        end = path.stat().st_size
-        if cursor is not None:
-            if not (cursor.isascii() and cursor.isdigit()):
-                raise ApiError(422, "invalid", "invalid cursor")
-            end = int(cursor)
-            if end > path.stat().st_size:
-                raise ApiError(422, "invalid", "invalid cursor")
-            end = _line_start(path, end)
-
-        q_lower = q.lower() if q else None
-        results: list[dict] = []
-        last_start: int | None = None
-
-        with path.open("rb") as fh:
-            for start, raw in _iter_lines_backwards(fh, end):
-                last_start = start
-                text = raw.decode("utf-8", errors="replace").rstrip("\r\n")
-                ts, lvl, logger, scrubbed_text = _parse_line(text)
-                if _line_rank(lvl) < min_rank:
-                    continue
-                if q_lower is not None and q_lower not in scrubbed_text.lower():
-                    continue
-                results.append({"ts": ts, "level": lvl, "logger": logger, "text": scrubbed_text})
-                if len(results) >= limit:
-                    break
+        size = path.stat().st_size
+        if after is not None:
+            if int(after) > size:
+                reset = True
+                tail = size
+            else:
+                lines, tail = _read_after(path, int(after), size, limit, flt)
+                if tail >= _complete_end(path, size):
+                    next_day = _next_day(log_dir, date)
+        else:
+            tail = _complete_end(path, size)
+            end = size
+            if cursor is not None:
+                end = int(cursor)
+                if end > size:
+                    raise ApiError(422, "invalid", "invalid cursor")
+                end = _line_start(path, end)
+            if to_clock is not None:
+                end = min(end, _first_line_after(path, size, to_clock))
+            lines, next_cursor, partial, scanned_to = _scan_back(path, end, limit, flt)
+            lines.reverse()
     except OSError:
         # The file went away (rotation or cleanup) after the is_file check.
         raise ApiError(404, "not_found", "No log for that day") from None
 
-    next_cursor: str | None = None
-    if last_start is not None and last_start > 0:
-        next_cursor = str(last_start)
-
     return {
         "date": date,
         "level": level,
-        "lines": results,
+        "lines": lines,
         "next_cursor": next_cursor,
+        "tail": tail,
+        "partial": partial,
+        "scanned_to": scanned_to,
+        "reset": reset,
+        "next_day": next_day,
     }

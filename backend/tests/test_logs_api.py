@@ -152,7 +152,7 @@ def test_cursor_paging(client: Any, settings: Any) -> None:
     assert r.status_code == 200, r.text
     body = r.json()
     texts = [ln["text"] for ln in body["lines"]]
-    assert texts == [f"line-{i:02d}" for i in range(24, 14, -1)]
+    assert texts == [f"line-{i:02d}" for i in range(15, 25)]
     assert body["next_cursor"] is not None
 
     cursor = body["next_cursor"]
@@ -162,7 +162,7 @@ def test_cursor_paging(client: Any, settings: Any) -> None:
     assert r2.status_code == 200, r2.text
     body2 = r2.json()
     texts2 = [ln["text"] for ln in body2["lines"]]
-    assert texts2 == [f"line-{i:02d}" for i in range(14, 4, -1)]
+    assert texts2 == [f"line-{i:02d}" for i in range(5, 15)]
 
     cursor2 = body2["next_cursor"]
 
@@ -171,7 +171,7 @@ def test_cursor_paging(client: Any, settings: Any) -> None:
     assert r3.status_code == 200, r3.text
     body3 = r3.json()
     texts3 = [ln["text"] for ln in body3["lines"]]
-    assert texts3 == [f"line-{i:02d}" for i in range(4, -1, -1)]
+    assert texts3 == [f"line-{i:02d}" for i in range(0, 5)]
     assert body3["next_cursor"] is None
 
     # no duplicates, all 25 seen
@@ -195,9 +195,9 @@ def test_cursor_paging_big_file(client: Any, settings: Any) -> None:
 
     all_lines = _collect_all_pages(client, date, level="info", limit=1000)
     assert len(all_lines) == n
-    # in reverse order
-    assert all_lines[0]["text"].startswith(f"line-{n - 1:04d}")
-    assert all_lines[-1]["text"].startswith("line-0000")
+    # pages walk backwards, each page is oldest to newest
+    assert all_lines[0]["text"].startswith(f"line-{n - 1000:04d}")
+    assert all_lines[-1]["text"].startswith("line-0999")
     # exactly once
     texts = [ln["text"] for ln in all_lines]
     assert len(set(texts)) == n

@@ -5534,6 +5534,11 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
                 q?: string | null;
+                source?: string | null;
+                job?: string | null;
+                from?: string | null;
+                to?: string | null;
+                after?: string | null;
             };
             header?: never;
             path: {

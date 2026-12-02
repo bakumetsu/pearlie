@@ -63,7 +63,7 @@ def test_mid_line_cursor_snaps_to_line_start(client: Any, day: str) -> None:
     mid = third_start + 10  # inside line-02
     assert data[mid - 1 : mid] != b"\n"
     body = client.get(f"/api/logs/{day}", params={"cursor": str(mid), "level": "debug"}).json()
-    assert [ln["text"] for ln in body["lines"]] == ["line-01", "line-00"]
+    assert [ln["text"] for ln in body["lines"]] == ["line-00", "line-01"]
 
 
 @pytest.mark.parametrize("cursor", [" 40", "4_0", "-1", "+4", "٤٠", "1.5", ""])
