@@ -496,6 +496,54 @@ class SaveBody(BaseModel):
     placement: PlacementBody | None = None
 
 
+class SuggestionBook(BaseModel):
+    id: str
+    title: str
+    thumb_url: str | None = None
+
+
+class SuggestionTarget(BaseModel):
+    id: str
+    title: str
+    book_count: int = 0
+
+
+class Suggestion(BaseModel):
+    id: int
+    verdict: Literal["SURE", "UNSURE"]
+    score: float
+    kind: Literal["move_book", "merge_series"]
+    state: Literal["pending", "rejected", "stale"]
+    books: list[SuggestionBook]
+    target: SuggestionTarget
+    reasons: list[str]
+    left: int = 0
+    scanned_at: str | None = None
+
+
+class SeriesScanInfo(BaseModel):
+    state: Literal["idle", "running", "done", "error"]
+    done: int = 0
+    total: int = 0
+    started_at: str | None = None
+    partial: bool = False
+    message: str | None = None
+
+
+class SuggestionList(BaseModel):
+    items: list[Suggestion]
+    scan: SeriesScanInfo
+    rejected_count: int = 0
+
+
+class SeriesScanStarted(BaseModel):
+    scan: SeriesScanInfo
+
+
+class SuggestionAccepted(RemoveBooksResult):
+    left: int = 0
+
+
 class PossibleSeries(BaseModel):
     title: str
     folder: str

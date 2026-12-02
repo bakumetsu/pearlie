@@ -182,3 +182,72 @@ def drop_stale(db_path: Path) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def _meta(raw: str) -> dict:
+    try:
+        data = json.loads(raw or "{}")
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def suggestion_rows(db_path: Path, state: str, limit: int = 50) -> list[dict]:
+    """Rows in *state*, newest first. `signals_json` is parsed into `meta`."""
+    conn = connect(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT * FROM series_suggestions WHERE state = ? ORDER BY score DESC, id LIMIT ?",
+            (state, limit),
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()
+    return [{**dict(r), "meta": _meta(r["signals_json"])} for r in rows]
+
+
+def suggestion_row(db_path: Path, sid: int) -> dict | None:
+    conn = connect(db_path)
+    try:
+        r = conn.execute("SELECT * FROM series_suggestions WHERE id = ?", (sid,)).fetchone()
+    finally:
+        conn.close()
+    return None if r is None else {**dict(r), "meta": _meta(r["signals_json"])}
+
+
+def set_state(db_path: Path, sid: int, state: str, meta: dict | None = None) -> None:
+    """Set the state of one row (and its stored meta when given)."""
+    conn = connect(db_path)
+    try:
+        if meta is None:
+            conn.execute(
+                "UPDATE series_suggestions SET state = ?, decided_at = CURRENT_TIMESTAMP "
+                "WHERE id = ?",
+                (state, sid),
+            )
+        else:
+            conn.execute(
+                "UPDATE series_suggestions SET state = ?, signals_json = ?, "
+                "decided_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (state, json.dumps(meta, ensure_ascii=False), sid),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def reopen_group(db_path: Path, group: str) -> None:
+    """A move was undone: its accepted suggestion is pending again."""
+    conn = connect(db_path)
+    try:
+        conn.execute(
+            "UPDATE series_suggestions SET state = 'pending', decided_at = NULL "
+            "WHERE state = 'accepted' AND json_extract(signals_json, '$.group') = ?",
+            (group,),
+        )
+        conn.commit()
+    except sqlite3.Error:
+        logger.warning("STUMP series suggestion not reopened")
+    finally:
+        conn.close()

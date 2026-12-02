@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from fastapi import APIRouter, Depends, Query
 
 from app.api.errors import ApiError
@@ -6,6 +8,7 @@ from app.fixtures.store import store
 from app.models import (
     LibraryItem,
     LibraryItemDetail,
+    MovedBook,
     MoveTargets,
     Page,
     PatchBody,
@@ -13,6 +16,13 @@ from app.models import (
     ProgressResult,
     RemoveBooksBody,
     RemoveBooksResult,
+    SeriesScanInfo,
+    SeriesScanStarted,
+    Suggestion,
+    SuggestionAccepted,
+    SuggestionBook,
+    SuggestionList,
+    SuggestionTarget,
     TrashResult,
     UndoMoveResult,
 )
@@ -123,3 +133,63 @@ def move_targets(
     if result is None:
         raise ApiError(404, "not_found", "Item not found")
     return result
+
+
+def _suggestion(row: dict) -> Suggestion:
+    return Suggestion(
+        id=row["id"],
+        verdict=row["verdict"],
+        score=row["score"],
+        kind=row["kind"],
+        state=row["state"],
+        books=[
+            SuggestionBook(id=i, title=t, thumb_url=f"/api/media/stump/books/{i}/thumb")
+            for i, t in zip(row["book_ids"], row["titles"], strict=True)
+        ],
+        target=SuggestionTarget(**row["target"]),
+        reasons=row["reasons"],
+        left=row["left"],
+    )
+
+
+@router.get("/library/stump/suggestions", response_model=SuggestionList)
+def list_suggestions(
+    state: str = Query("pending", pattern="^(pending|rejected|stale)$"),
+    limit: int = Query(50, ge=1, le=200),
+) -> SuggestionList:
+    rows = store.suggestion_list(state)[:limit]
+    return SuggestionList(
+        items=[_suggestion(r) for r in rows],
+        scan=SeriesScanInfo(state=store.scan_state, done=1, total=1),  # type: ignore[arg-type]
+        rejected_count=len(store.suggestion_list("rejected")),
+    )
+
+
+@router.post("/library/stump/suggestions/scan", status_code=202, response_model=SeriesScanStarted)
+def start_scan() -> SeriesScanStarted:
+    store.scan_state = "done"
+    return SeriesScanStarted(scan=SeriesScanInfo(state="done", done=1, total=1))
+
+
+@router.post("/library/stump/suggestions/{sid}/accept", response_model=SuggestionAccepted)
+def accept_suggestion(sid: int) -> SuggestionAccepted:
+    row = store.suggestion_set(sid, ("pending",), "accepted")
+    if row is None:
+        raise ApiError(404, "not_found", "Suggestion not found")
+    moved = [
+        MovedBook(book_id=b, new_series_id=row["target"]["id"], title=t)
+        for b, t in zip(row["book_ids"], row["titles"], strict=True)
+    ]
+    return SuggestionAccepted(group=uuid4().hex, moved=moved, failed=[], series_emptied=False)
+
+
+@router.post("/library/stump/suggestions/{sid}/reject", status_code=204)
+def reject_suggestion(sid: int) -> None:
+    if store.suggestion_set(sid, ("pending", "stale"), "rejected") is None:
+        raise ApiError(404, "not_found", "Suggestion not found")
+
+
+@router.post("/library/stump/suggestions/{sid}/restore", status_code=204)
+def restore_suggestion(sid: int) -> None:
+    if store.suggestion_set(sid, ("rejected",), "pending") is None:
+        raise ApiError(404, "not_found", "Suggestion not found")

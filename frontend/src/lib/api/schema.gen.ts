@@ -274,6 +274,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/stump/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suggestions */
+        get: operations["list_suggestions_api_library_stump_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/stump/suggestions/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Scan */
+        post: operations["start_scan_api_library_stump_suggestions_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/stump/suggestions/{sid}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Suggestion */
+        post: operations["accept_suggestion_api_library_stump_suggestions__sid__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/stump/suggestions/{sid}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Suggestion */
+        post: operations["reject_suggestion_api_library_stump_suggestions__sid__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/stump/suggestions/{sid}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Suggestion */
+        post: operations["restore_suggestion_api_library_stump_suggestions__sid__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/stash/images": {
         parameters: {
             query?: never;
@@ -2907,6 +2992,37 @@ export interface components {
             error?: components["schemas"]["Problem"] | null;
             notice?: components["schemas"]["Problem"] | null;
         };
+        /** SeriesScanInfo */
+        SeriesScanInfo: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idle" | "running" | "done" | "error";
+            /**
+             * Done
+             * @default 0
+             */
+            done: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Partial
+             * @default false
+             */
+            partial: boolean;
+            /** Message */
+            message?: string | null;
+        };
+        /** SeriesScanStarted */
+        SeriesScanStarted: {
+            scan: components["schemas"]["SeriesScanInfo"];
+        };
         /** SettingsIn */
         SettingsIn: {
             /** Channel */
@@ -3034,6 +3150,88 @@ export interface components {
             state: "ok" | "down" | "not_configured";
             /** Version */
             version?: string | null;
+        };
+        /** Suggestion */
+        Suggestion: {
+            /** Id */
+            id: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "SURE" | "UNSURE";
+            /** Score */
+            score: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "move_book" | "merge_series";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "rejected" | "stale";
+            /** Books */
+            books: components["schemas"]["SuggestionBook"][];
+            target: components["schemas"]["SuggestionTarget"];
+            /** Reasons */
+            reasons: string[];
+            /**
+             * Left
+             * @default 0
+             */
+            left: number;
+            /** Scanned At */
+            scanned_at?: string | null;
+        };
+        /** SuggestionAccepted */
+        SuggestionAccepted: {
+            /** Group */
+            group: string;
+            /** Moved */
+            moved: components["schemas"]["MovedBook"][];
+            /** Failed */
+            failed: components["schemas"]["MoveFailed"][];
+            /** Series Emptied */
+            series_emptied: boolean;
+            /**
+             * Left
+             * @default 0
+             */
+            left: number;
+        };
+        /** SuggestionBook */
+        SuggestionBook: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Thumb Url */
+            thumb_url?: string | null;
+        };
+        /** SuggestionList */
+        SuggestionList: {
+            /** Items */
+            items: components["schemas"]["Suggestion"][];
+            scan: components["schemas"]["SeriesScanInfo"];
+            /**
+             * Rejected Count
+             * @default 0
+             */
+            rejected_count: number;
+        };
+        /** SuggestionTarget */
+        SuggestionTarget: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Book Count
+             * @default 0
+             */
+            book_count: number;
         };
         /** Tab */
         Tab: {
@@ -3910,6 +4108,147 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MoveTargets"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suggestions_api_library_stump_suggestions_get: {
+        parameters: {
+            query?: {
+                state?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_scan_api_library_stump_suggestions_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesScanStarted"];
+                };
+            };
+        };
+    };
+    accept_suggestion_api_library_stump_suggestions__sid__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_suggestion_api_library_stump_suggestions__sid__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_suggestion_api_library_stump_suggestions__sid__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

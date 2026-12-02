@@ -100,11 +100,65 @@ class Store:
             self.web: dict[str, list[dict]] = raw["web"]
             self.trash: dict[str, dict] = {}
             self.moves: dict[str, list[tuple[str, str]]] = {}
+            self.suggestions: list[dict] = self._canned_suggestions()
+            self.scan_state = "idle"
             self.retention_days = 7
             self.jobs = JobBoard(self.web)
             self.scenario = "default"
             rules.reset()
             self.jobs.reset()
+
+    # ── series check (demo data) ───────────────────────────────────
+
+    def _canned_suggestions(self) -> list[dict]:
+        """A few rows for the UI: two pending (one Sure, one Possible), one rejected, one stale."""
+        series = list(self.series.values())
+        books = list(self.books.values())
+        if len(series) < 2 or len(books) < 4:
+            return []
+        target = series[0]
+        rows = []
+        for i, (verdict, state, kind, score, reasons) in enumerate(
+            (
+                ("SURE", "pending", "merge_series", 0.94, ["same name", "same circle"]),
+                ("UNSURE", "pending", "move_book", 0.68, ["similar name", "no number"]),
+                ("UNSURE", "rejected", "move_book", 0.61, ["similar name"]),
+                ("SURE", "stale", "move_book", 0.88, ["same name", "same circle"]),
+            )
+        ):
+            picked = books[i : i + (2 if kind == "merge_series" else 1)]
+            rows.append(
+                {
+                    "id": i + 1,
+                    "verdict": verdict,
+                    "state": state,
+                    "kind": kind,
+                    "score": score,
+                    "reasons": reasons,
+                    "left": 0,
+                    "book_ids": [str(b["id"]) for b in picked],
+                    "titles": [b["title"] for b in picked],
+                    "target": {
+                        "id": str(target["id"]),
+                        "title": target["title"],
+                        "book_count": len([b for b in books if b.get("series_id") == target["id"]]),
+                    },
+                }
+            )
+        return rows
+
+    def suggestion_list(self, state: str) -> list[dict]:
+        with self._lock:
+            return [r for r in self.suggestions if r["state"] == state]
+
+    def suggestion_set(self, sid: int, allowed: tuple[str, ...], state: str) -> dict | None:
+        """Move one row to *state* when it is in an *allowed* state. None: no such row."""
+        with self._lock:
+            row = next((r for r in self.suggestions if r["id"] == sid), None)
+            if row is None or row["state"] not in allowed:
+                return None
+            row["state"] = state
+            return dict(row)
 
     # ── bucket helpers ─────────────────────────────────────────────
 
