@@ -1,3 +1,10 @@
+<script lang="ts" module>
+  import type { SourceFilters } from "../lib/api/client";
+
+  // Kept across mounts: a remount that starts with no caps reads a site Order (Popular today) as unknown, changes the list key and drops the kept grid with its scroll place.
+  let capsCache: Record<string, SourceFilters> = {};
+</script>
+
 <script lang="ts">
   import { untrack, tick } from "svelte";
   import { getApi } from "../lib/api/client";
@@ -33,7 +40,6 @@
   import { cachedSearch, clearSearchAnswers, searchBatch } from "../lib/stores/search.svelte";
   import { nextAutohide } from "../lib/browse/autohide";
   import { parseOrder, parseRating } from "../lib/browse/filters";
-  import type { SourceFilters } from "../lib/api/client";
   import { parseOpen, openKey, withOpen, findTile } from "../lib/browse/overlayState";
   import { parseWeb, webKey as webRefKey, withWeb, webTileHref, fetchWebPost } from "../lib/browse/webOpen";
 
@@ -52,10 +58,10 @@
     selection.clear();
     viewSettings.load(api);
     // Capability list for the toolbar. No answer yet or a failed call: no Order/Rating controls, plain list.
-    api.searchFilters().then((f) => { filterCaps = f; }).catch(() => {});
+    api.searchFilters().then((f) => { capsCache = f; filterCaps = f; }).catch(() => {});
   });
 
-  let filterCaps = $state<Record<string, SourceFilters>>({});
+  let filterCaps = $state<Record<string, SourceFilters>>(capsCache);
 
   const source = $derived.by(() => {
     switch (match.name) {
