@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import type { Settings } from "./settings";
 import {
   SETTINGS_KEY,
@@ -7,6 +7,8 @@ import {
   parseSettings,
   loadSettings,
   saveSettings,
+  loadReaderSettings,
+  saveReaderSettings,
 } from "./settings";
 
 describe("parseSettings", () => {
@@ -104,5 +106,63 @@ describe("page turn setting", () => {
     expect(parseSettings(JSON.stringify({ turn: "swipe" }), null).turn).toBe("swipe");
     expect(parseSettings(JSON.stringify({ turn: "none" }), null).turn).toBe("none");
     expect(parseSettings(JSON.stringify({ turn: "bogus" }), null).turn).toBe("slide");
+  });
+});
+
+function memStore(init: Record<string, string> = {}) {
+  const m = { ...init };
+  return {
+    m,
+    getItem: (k: string) => (k in m ? m[k] : null),
+    setItem: (k: string, v: string) => {
+      m[k] = v;
+    },
+  };
+}
+
+const RTL: Settings = { mode: "spread", fit: "width", dir: "rtl", zoom: 150, turn: "swipe" };
+
+describe("loadReaderSettings", () => {
+  it("uses the server value over a browser value", async () => {
+    const st = memStore({ [SETTINGS_KEY]: JSON.stringify(DEFAULT_SETTINGS) });
+    const api = { getReaderSettings: vi.fn(async () => ({ stored: true, settings: RTL })), putReaderSettings: vi.fn() };
+    expect(await loadReaderSettings(api as never, st)).toEqual(RTL);
+    expect(api.putReaderSettings).not.toHaveBeenCalled();
+    expect(JSON.parse(st.m[SETTINGS_KEY])).toEqual(RTL);
+  });
+
+  it("moves a browser value to the server when the server has none", async () => {
+    const st = memStore({ [SETTINGS_KEY]: JSON.stringify(RTL) });
+    const api = {
+      getReaderSettings: vi.fn(async () => ({ stored: false, settings: DEFAULT_SETTINGS })),
+      putReaderSettings: vi.fn(async (b: Settings) => b),
+    };
+    expect(await loadReaderSettings(api as never, st)).toEqual(RTL);
+    expect(api.putReaderSettings).toHaveBeenCalledWith(RTL);
+  });
+
+  it("returns defaults when neither side has a value", async () => {
+    const api = {
+      getReaderSettings: vi.fn(async () => ({ stored: false, settings: DEFAULT_SETTINGS })),
+      putReaderSettings: vi.fn(),
+    };
+    expect(await loadReaderSettings(api as never, memStore())).toEqual(DEFAULT_SETTINGS);
+    expect(api.putReaderSettings).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the browser value when the server fails", async () => {
+    const st = memStore({ [SETTINGS_KEY]: JSON.stringify(RTL) });
+    const api = { getReaderSettings: vi.fn(async () => Promise.reject(new Error("net"))), putReaderSettings: vi.fn() };
+    expect(await loadReaderSettings(api as never, st)).toEqual(RTL);
+  });
+});
+
+describe("saveReaderSettings", () => {
+  it("saves to the browser and the server, and ignores a server failure", () => {
+    const st = memStore();
+    const api = { getReaderSettings: vi.fn(), putReaderSettings: vi.fn(async () => Promise.reject(new Error("net"))) };
+    expect(() => saveReaderSettings(api as never, RTL, st)).not.toThrow();
+    expect(api.putReaderSettings).toHaveBeenCalledWith(RTL);
+    expect(JSON.parse(st.m[SETTINGS_KEY])).toEqual(RTL);
   });
 });

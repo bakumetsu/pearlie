@@ -1,4 +1,5 @@
 import type { Mode, Fit, Dir, Turn } from "./pages";
+import type { Api } from "../api/client";
 
 export type Settings = { mode: Mode | null; fit: Fit; dir: Dir; zoom: number; turn: Turn };
 
@@ -94,4 +95,48 @@ export function saveSettings(s: Settings, storage?: Pick<Storage, "setItem">): v
   } catch {
     // Ignore storage failures.
   }
+}
+
+type ReaderApi = Pick<Api, "getReaderSettings" | "putReaderSettings">;
+
+function hasLocal(store: Pick<Storage, "getItem">): boolean {
+  try {
+    return store.getItem(SETTINGS_KEY) !== null || store.getItem(OLD_MODE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+// The server holds the one global set. A browser value moves to the server once, when the server has none.
+// If the server cannot be reached, the browser copy is the fallback.
+export async function loadReaderSettings(
+  api: ReaderApi,
+  storage?: Pick<Storage, "getItem" | "setItem">,
+): Promise<Settings> {
+  const store = storage ?? globalStorage();
+  try {
+    const res = await api.getReaderSettings();
+    if (res.stored) {
+      const s = fromRaw(JSON.stringify(res.settings)) ?? { ...DEFAULT_SETTINGS };
+      saveSettings(s, store);
+      return s;
+    }
+    if (store && hasLocal(store)) {
+      const local = loadSettings(store);
+      try {
+        await api.putReaderSettings(local);
+      } catch {
+        // Try again on the next load.
+      }
+      return local;
+    }
+    return { ...DEFAULT_SETTINGS };
+  } catch {
+    return store ? loadSettings(store) : { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveReaderSettings(api: ReaderApi, s: Settings, storage?: Pick<Storage, "setItem">): void {
+  saveSettings(s, storage);
+  void api.putReaderSettings(s).catch(() => {});
 }

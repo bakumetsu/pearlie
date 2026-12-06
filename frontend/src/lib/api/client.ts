@@ -53,6 +53,8 @@ export type ViewSettings = S["ViewSettings"];
 export type ViewSettingItem = S["ViewSettingItem"];
 export type ViewSettingBody = S["ViewSettingBody"];
 export type PlayerSettings = S["PlayerSettings"];
+export type ReaderSettings = S["ReaderSettings"];
+export type ReaderSettingsState = S["ReaderSettingsState"];
 export type Options = S["Options"];
 export type OptionsUpdate = S["OptionsUpdate"];
 export type ConnectionOut = S["ConnectionOut"];
@@ -221,6 +223,8 @@ export interface Api {
   putViewSetting(source: string, body: ViewSettingBody, signal?: AbortSignal): Promise<ViewSettingItem>;
   getPlayerSettings(signal?: AbortSignal): Promise<PlayerSettings>;
   putPlayerSettings(body: PlayerSettings, signal?: AbortSignal): Promise<PlayerSettings>;
+  getReaderSettings(signal?: AbortSignal): Promise<ReaderSettingsState>;
+  putReaderSettings(body: ReaderSettings, signal?: AbortSignal): Promise<ReaderSettings>;
   getOptions(signal?: AbortSignal): Promise<Options>;
   putOptions(body: OptionsUpdate, signal?: AbortSignal): Promise<Options>;
   getConnections(signal?: AbortSignal): Promise<ConnectionsOut>;
@@ -597,6 +601,20 @@ export function createApi(baseUrl = "", f: typeof fetch = (...a) => fetch(...a))
     putPlayerSettings(body, signal) {
       return request<PlayerSettings>(
         baseUrl + "/api/player-settings",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+        signal,
+      );
+    },
+    getReaderSettings(signal) {
+      return request<ReaderSettingsState>(baseUrl + "/api/reader-settings", undefined, signal);
+    },
+    putReaderSettings(body, signal) {
+      return request<ReaderSettings>(
+        baseUrl + "/api/reader-settings",
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },

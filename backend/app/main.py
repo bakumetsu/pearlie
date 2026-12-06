@@ -35,6 +35,7 @@ from app.api import (
     media_web_real,
     options,
     player_settings,
+    reader_settings,
     recommend,
     rules,
     rules_real,
@@ -459,6 +460,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tabs.router)
     app.include_router(logs_api.router)
     app.include_router(player_settings.router)
+    app.include_router(reader_settings.router)
     app.include_router(options.router)
     app.include_router(debug_key_admin.router)
     app.include_router(debug_api.router)
