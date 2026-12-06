@@ -43,6 +43,7 @@
   import { nextAutohide } from "../lib/browse/autohide";
   import { parseOrder, parseRating } from "../lib/browse/filters";
   import { parseOpen, openKey, withOpen, findTile } from "../lib/browse/overlayState";
+  import { readPlace, writePlace, atOfKey } from "../lib/browse/urlPlace";
   import { parseWeb, webKey as webRefKey, withWeb, webTileHref, fetchWebPost } from "../lib/browse/webOpen";
 
   let { match }: { match: Match } = $props();
@@ -126,6 +127,10 @@
   const rawOpen = $derived(parseOpen(match.query));
   const openId = $derived(wallMode && viewSettings.ready ? rawOpen : null);
   const isOpen = $derived(openId !== null);
+  // Infinite booru/nhentai lists keep `page` and `at` (the top tile) in the URL; library lists and the merged list do not.
+  const placeList = $derived(infinite && !isLibrary && !merged && source !== "");
+  // The tile named by `at` when the list opened from the URL; scrolled to once, after the grid is ready.
+  let pendingAt: string | null = null;
   let openedByPush = false;
   let openedPage = 0;
   let lastOpenId = "";
@@ -224,8 +229,13 @@
     const rat = ratingKey ? ratingKey.split(",") : [];
     const pp = vs.per_page;
     const adopt = untrack(() => grid.listKey === listKey && grid.status === "done" && grid.takeCrossed());
-    // Infinite mode has no pager: it always starts at page 1 (the URL sync below drops ?page=)
-    const pg = inf ? 1 : adopt ? untrack(() => grid.page) : page;
+    // Infinite mode has no pager. A web list starts at the URL page (read once, untracked: a URL write must not reopen
+    // the list) unless the grid is kept, which wins; other lists start at page 1 (the URL sync below drops ?page=).
+    const web = !k && src !== "merged" && src !== "";
+    const kept = untrack(() => grid.listKey === listKey);
+    const place = inf && web && !kept ? untrack(() => readPlace(match.query)) : null;
+    if (!kept) pendingAt = place?.at ? src + ":" + place.at : null;
+    const pg = inf ? (web ? (kept ? untrack(() => grid.page) : (place?.page ?? 1)) : 1) : adopt ? untrack(() => grid.page) : page;
 
     if (k) {
       const loader = async (p: number, signal: AbortSignal) => {
@@ -294,6 +304,7 @@
 
   // Sync URL page param to served page
   $effect(() => {
+    if (placeList) return;
     if (grid.status !== "done") return;
     if (pendingCloseQuery !== null) return;
     const gp = grid.page;
@@ -326,13 +337,35 @@
     openedKey = leftByLink ? (gridEl?.keyOfNode(link) ?? null) : null;
   }
 
+  // Replace the URL's `page` and `at` with the place of the top tile. No new history entry; nothing while an overlay is open.
+  function writePlaceNow() {
+    if (!placeList || grid.status !== "done" || pendingAt !== null || openId !== null || pendingCloseQuery !== null) return;
+    const a = gridEl?.getAnchor();
+    if (!a) return;
+    const p = grid.pageOf(a.key);
+    if (p === null) return;
+    const at = p > 1 ? atOfKey(a.key, source) : null;
+    const cur = readPlace(match.query);
+    if (cur.page === p && cur.at === at) return;
+    const search = writePlace(match.query, p, at);
+    try {
+      router.navigate(match.path + (search ? `?${search}` : ""), { replace: true });
+    } catch {
+      // replaceState is rate-limited by some browsers; the next change tries again.
+    }
+  }
+
   // Leaving for a tile and coming back reuses the kept grid; remember the scroll place for it.
   $effect(() => {
     let y = 0;
     let anchor: { key: string; offset: number; sig: string } | null = null;
     let raf = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => {
       y = window.scrollY;
+      // 250 ms after the last scroll event, write the place of the top tile into the URL.
+      clearTimeout(timer);
+      timer = setTimeout(writePlaceNow, 250);
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
@@ -342,6 +375,7 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
+      clearTimeout(timer);
       if (raf) cancelAnimationFrame(raf);
       // The grid may be gone already; then the last anchor seen on scroll stands.
       const a = gridEl?.getAnchor() ?? anchor;
@@ -392,7 +426,8 @@
     if (status !== "done") return;
     if (untrack(() => openId) !== null) return;
     const pg = untrack(() => page);
-    if (gp !== pg) return;
+    // An infinite web list serves from its start page on; its URL page follows the scroll, so it is no gate.
+    if (!untrack(() => placeList) && gp !== pg) return;
     const key = untrack(() => listKey) + "|" + String(gp);
     if (lastFocusedKey === key) return;
     lastFocusedKey = key;
@@ -410,6 +445,17 @@
         });
         return;
       }
+      // Reload or new tab at ?page=N&at=<id>: land on that tile; a tile that is gone leaves the top of page N.
+      if (pendingAt) {
+        const at = pendingAt;
+        pendingAt = null;
+        whenGridReady(() => {
+          if (gridEl?.scrollToKey(at, 0)) keepOpenedInView(at);
+          else window.scrollTo(0, 0);
+        });
+        return;
+      }
+      pendingAt = null;
       window.scrollTo(0, 0);
       (async () => {
         await tick();
@@ -514,6 +560,7 @@
   // --- URL query updates ---
   function setPage(p: number) {
     const qs = new SvelteURLSearchParams(match.query);
+    qs.delete("at");
     if (p === 1) qs.delete("page");
     else qs.set("page", String(p));
     const search = qs.toString();
@@ -524,6 +571,7 @@
   function onToolbar(next: { sort: string; rating: string[] }) {
     const qs = new SvelteURLSearchParams(match.query);
     qs.delete("page");
+    qs.delete("at");
     if (isLibrary) {
       if (next.sort) {
         qs.set("sort", next.sort);
@@ -549,6 +597,7 @@
     if (text === q.trim()) return;
     const qs = new SvelteURLSearchParams(match.query);
     qs.delete("page");
+    qs.delete("at");
     if (text) qs.set("q", text);
     else qs.delete("q");
     const search = qs.toString();
@@ -559,7 +608,7 @@
 
   function clearFilters() {
     const qs = new SvelteURLSearchParams(match.query);
-    for (const k of ["sort", "order", "rating", "favorite", "seed", "page"]) qs.delete(k);
+    for (const k of ["sort", "order", "rating", "favorite", "seed", "page", "at"]) qs.delete(k);
     const search = qs.toString();
     router.navigate(match.path + (search ? `?${search}` : ""), { replace: true });
   }
@@ -567,6 +616,7 @@
   function onFavToggle() {
     const qs = new SvelteURLSearchParams(match.query);
     qs.delete("page");
+    qs.delete("at");
     if (favorite) qs.delete("favorite");
     else qs.set("favorite", "true");
     const search = qs.toString();
@@ -579,6 +629,7 @@
     // URL and store change in the same tick so the grid effect sees the new pair once
     const qs = new SvelteURLSearchParams(match.query);
     const pg = remapPage(first, n);
+    qs.delete("at");
     if (pg === 1) qs.delete("page");
     else qs.set("page", String(pg));
     const search = qs.toString();

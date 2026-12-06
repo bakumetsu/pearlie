@@ -1,4 +1,4 @@
-import { SvelteSet } from "svelte/reactivity";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 
 export type PageResult<T> = {
   items: T[];
@@ -63,10 +63,19 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
   let accumulate = false;
   // Keys of state.items, kept in step with it so loadMore never rescans the list.
   const seenKeys = new SvelteSet<string>();
+  // The page each item came from; a key seen twice keeps its first page.
+  const pageOfKey = new SvelteMap<string, number>();
 
   function resync() {
     seenKeys.clear();
     for (const t of state.items) seenKeys.add(keyOf(t));
+  }
+
+  function tagPage(items: T[], page: number) {
+    for (const t of items) {
+      const k = keyOf(t);
+      if (!pageOfKey.has(k)) pageOfKey.set(k, page);
+    }
   }
 
   function abortInFlight() {
@@ -82,6 +91,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     currentLoader = null;
     state.items = [];
     seenKeys.clear();
+    pageOfKey.clear();
     state.total = null;
     state.page = 1;
     state.lastPage = 1;
@@ -118,6 +128,8 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
       resync();
       state.total = result.total;
       state.page = result.page ?? page;
+      pageOfKey.clear();
+      tagPage(result.items, state.page);
       state.lastPage = state.page;
       state.pages = result.pages ?? null;
       state.perPage = result.page_size ?? null;
@@ -145,6 +157,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     state.listKey = listKey;
     state.items = [];
     seenKeys.clear();
+    pageOfKey.clear();
     state.page = page;
     state.lastPage = page;
     state.total = null;
@@ -167,6 +180,8 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     state.listKey = listKey;
     state.items = [...items];
     resync();
+    pageOfKey.clear();
+    tagPage(state.items, 1);
     state.page = 1;
     state.lastPage = 1;
     state.requested = 1;
@@ -208,6 +223,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
       if (fresh.length) state.items.push(...fresh);
       state.total = result.total;
       state.lastPage = result.page ?? next;
+      tagPage(fresh, state.lastPage);
       state.pages = result.pages ?? state.pages;
       state.perPage = result.page_size ?? state.perPage;
       state.hidden += result.hidden ?? 0;
@@ -235,6 +251,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     abortInFlight();
     state.items = [];
     seenKeys.clear();
+    pageOfKey.clear();
     await fetchPage(p);
   }
 
@@ -280,6 +297,11 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
   // Items hidden by the caller's predicate stay in state (index ops use them) but are not served.
   function shown(): T[] {
     return visible ? state.items.filter(visible) : state.items;
+  }
+
+  // The page that served a tile (its first page); null for a key not in the list.
+  function pageOf(key: string): number | null {
+    return pageOfKey.get(key) ?? null;
   }
 
   function indexOf(id: string) {
@@ -359,6 +381,8 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
   function restoreSnapshot(snap: GridSnapshot<T>) {
     state.items = [...snap.items];
     resync();
+    pageOfKey.clear();
+    tagPage(state.items, snap.page);
     state.page = snap.page;
     state.lastPage = snap.page;
     state.requested = snap.page;
@@ -410,6 +434,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     markCrossed,
     takeCrossed,
     indexOf,
+    pageOf,
     neighbors,
     removeAt,
     insertAt,
