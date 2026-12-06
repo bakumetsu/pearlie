@@ -43,6 +43,15 @@ def _item(area: str | None, text: str, commits: list[str]) -> dict[str, Any]:
     return {"area": area, "text": text, "commits": commits}
 
 
+def hide_commit_ids(entry: Entry) -> Entry:
+    """Copy of an entry whose items carry no commit ids (also for old cached entries)."""
+    groups = [
+        {**g, "items": [{**it, "commits": []} for it in g.get("items", [])]}
+        for g in entry.get("groups", [])
+    ]
+    return {**entry, "groups": groups}
+
+
 def _split_area(line: str) -> tuple[str | None, str]:
     head, sep, rest = line.partition(": ")
     head = head.strip().strip("*").strip()
@@ -55,15 +64,13 @@ def _parse_bullet(raw: str) -> dict[str, Any] | None:
     text = raw.strip()
     if text.lower().startswith("[dev]"):
         return None
-    commits: list[str] = []
     m = _IDS_RE.search(text)
     if m is not None:
-        commits = [c.strip() for c in m.group(1).split(",")]
         text = text[: m.start()].rstrip()
     area, body = _split_area(text)
     if not body:
         return None
-    return _item(area, body, commits)
+    return _item(area, body, [])
 
 
 def _cap(by_type: dict[str, list[dict[str, Any]]]) -> tuple[list[dict[str, Any]], int]:
@@ -163,9 +170,7 @@ def _commit_item(c: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     if not text or _DEV_TEXT_RE.search(text):
         return None
     area = scope.replace("-", " ").replace("_", " ").title() if scope else None
-    sha = c.get("sha")
-    ids = [sha[:7]] if isinstance(sha, str) and len(sha) >= 7 else []
-    return gtype, _item(area, text, ids)
+    return gtype, _item(area, text, [])
 
 
 def clean_commits(commits: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:

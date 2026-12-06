@@ -112,10 +112,10 @@ def test_one_releases_call_builds_entries_sorted_and_filtered(tmp_path: Path) ->
     assert out["has_more"] is False and out["stale"] is False
 
 
-def test_entry_items_carry_commit_ids_and_no_total(tmp_path: Path) -> None:
+def test_entry_items_hide_commit_ids_and_no_total(tmp_path: Path) -> None:
     out = _get(_mk(tmp_path, _REL))
     e = out["entries"][1]
-    assert e["groups"][0]["items"][0] == {"area": "Area", "text": "five", "commits": ["abc1234"]}
+    assert e["groups"][0]["items"][0] == {"area": "Area", "text": "five", "commits": []}
     assert "total" not in e and "highlights" not in e
 
 

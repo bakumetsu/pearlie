@@ -17,6 +17,7 @@ from app.update.release_notes import (
     Entry,
     clean_commits,
     commit_date,
+    hide_commit_ids,
     make_entry,
     release_entry,
 )
@@ -116,7 +117,9 @@ class Changelog:
                 )
                 ok = ok and wn_ok
             self._save(store)
-        shown: list[Entry] = ([dev] if dev else []) + page
+        shown: list[Entry] = [hide_commit_ids(e) for e in ([dev] if dev else []) + page]
+        if whats_new is not None:
+            whats_new = [hide_commit_ids(e) for e in whats_new]
         return {
             "default_filter": channel if channel in ("main", "dev") else "main",
             "unavailable": not shown and not whats_new,

@@ -6,6 +6,7 @@ from app.update.release_notes import (
     MAX_ITEMS,
     clean_commits,
     commit_date,
+    hide_commit_ids,
     make_entry,
     parse_release,
     release_entry,
@@ -71,14 +72,14 @@ def test_new_format_groups_in_fixed_order_and_ignores_highlights_internal() -> N
     assert "Something big." not in texts and "Tests for the update parser." not in texts
 
 
-def test_area_split_and_commit_ids_split_off() -> None:
+def test_area_split_and_commit_ids_hidden() -> None:
     entry = release_entry("v0.11.0", None, NEW_BODY, None)
     assert entry is not None
     fixed = next(g for g in entry["groups"] if g["type"] == "fixed")["items"][0]
     assert fixed == {
         "area": "Trash",
         "text": "a purge can no longer race a Restore.",
-        "commits": ["abc1234", "def5678"],
+        "commits": [],
     }
     added = next(g for g in entry["groups"] if g["type"] == "added")["items"]
     assert added[1] == {"area": None, "text": "A line with no area.", "commits": []}
@@ -143,7 +144,7 @@ def test_commit_types_map_and_dev_types_drop() -> None:
         "fixed": ["Stop race"],
         "changed": ["Tidy", "Quick"],
     }
-    assert got["added"][0]["area"] == "Discover" and got["added"][0]["commits"] == ["aaaaaaa"]
+    assert got["added"][0]["area"] == "Discover" and got["added"][0]["commits"] == []
 
 
 def test_dev_scopes_and_patterns_drop() -> None:
@@ -192,3 +193,35 @@ def test_commit_date_reads_newest_commit() -> None:
     assert commit_date([c]) == "2026-11-30"
     assert commit_date([]) is None
     assert commit_date([{"commit": {"committer": {"date": "bad"}}}]) is None
+
+
+def test_trailing_commit_ids_are_stripped_but_other_parentheses_stay() -> None:
+    got = parse_release(
+        """## Fixed
+- A: one id. (abc1234)
+- B: two ids. (abc1234, def5678)
+- C: no id.
+- D: keeps (not hex) here. (see notes)
+- E: short (abc123)
+"""
+    )
+    items = got["fixed"]
+    assert [i["text"] for i in items] == [
+        "one id.",
+        "two ids.",
+        "no id.",
+        "keeps (not hex) here. (see notes)",
+        "short (abc123)",
+    ]
+    assert all(i["commits"] == [] for i in items)
+
+
+def test_hide_commit_ids_clears_old_cached_items() -> None:
+    old = {
+        "version": "1",
+        "groups": [
+            {"type": "fixed", "items": [{"area": None, "text": "x", "commits": ["abc1234"]}]}
+        ],
+    }
+    assert hide_commit_ids(old)["groups"][0]["items"][0]["commits"] == []
+    assert old["groups"][0]["items"][0]["commits"] == ["abc1234"]
