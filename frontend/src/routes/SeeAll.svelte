@@ -3,6 +3,8 @@
 
   // Kept across mounts: a remount that starts with no caps reads a site Order (Popular today) as unknown, changes the list key and drops the kept grid with its scroll place.
   let capsCache: Record<string, SourceFilters> = {};
+  // The scroll-restoration mode the page had before any list took it over; a list left for a tile keeps "manual" (see below).
+  let baseRestoration: History["scrollRestoration"] | null = null;
 </script>
 
 <script lang="ts">
@@ -305,11 +307,24 @@
   });
 
   // The browser would put its own saved Y back after ours (a layout that grew since is another place); the grid restores by tile.
+  // Leaving for a tile keeps it manual: a browser that restores after popstate (a phone) would undo ours on Back.
   $effect(() => {
-    const prev = history.scrollRestoration;
+    baseRestoration ??= history.scrollRestoration;
     history.scrollRestoration = "manual";
-    return () => { history.scrollRestoration = prev; };
+    return () => {
+      if (!leftByLink) history.scrollRestoration = baseRestoration ?? "auto";
+    };
   });
+
+  // The tile the user opened by a tap or click; Back must land on it, whatever the header or screen height is by then.
+  let openedKey: string | null = null;
+  let leftByLink = false;
+  function noteOpened(e: Event) {
+    const link = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+    // A link that stays on this page opens an overlay, not another page.
+    leftByLink = !!link && link.pathname !== location.pathname;
+    openedKey = leftByLink ? (gridEl?.keyOfNode(link) ?? null) : null;
+  }
 
   // Leaving for a tile and coming back reuses the kept grid; remember the scroll place for it.
   $effect(() => {
@@ -330,7 +345,7 @@
       if (raf) cancelAnimationFrame(raf);
       // The grid may be gone already; then the last anchor seen on scroll stands.
       const a = gridEl?.getAnchor() ?? anchor;
-      untrack(() => grid.setScroll({ y, key: a?.key ?? null, offset: a?.offset ?? 0, sig: a?.sig ?? "" }));
+      untrack(() => grid.setScroll({ y, key: a?.key ?? null, offset: a?.offset ?? 0, sig: a?.sig ?? "", opened: openedKey }));
     };
   });
 
@@ -347,6 +362,27 @@
     run.forEach((fn) => fn());
   }
   $effect(() => () => { readyWaiters = []; });
+
+  // The sticky header and a changing screen height (phone address bar) can leave the opened tile hidden after the
+  // restore. Check now and once more after the layout settles; any scroll by the user ends the checks.
+  function keepOpenedInView(key: string) {
+    const check = () => { gridEl?.ensureInView(key, headerEl?.getBoundingClientRect().bottom ?? 0); };
+    check();
+    const vv = window.visualViewport;
+    const timer = setTimeout(() => { stop(); check(); }, 500);
+    const onResize = () => { check(); };
+    const stop = () => {
+      clearTimeout(timer);
+      vv?.removeEventListener("resize", onResize);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+    };
+    vv?.addEventListener("resize", onResize);
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+  }
 
   // Scroll to top and focus pager after a page finishes loading
   let lastFocusedKey = "";
@@ -365,10 +401,12 @@
         const y = grid.scrollY;
         const key = grid.scrollKey;
         const offset = grid.scrollOffset;
+        const opened = grid.scrollOpened;
         grid.setScrollY(0);
         whenGridReady(() => {
           // By tile, not by Y: the remounted layout lacks the aspect fix-ups of loaded images, so the same Y is another place.
           if (!key || !gridEl?.scrollToKey(key, offset)) window.scrollTo(0, y);
+          if (opened) keepOpenedInView(opened);
         });
         return;
       }
@@ -602,7 +640,7 @@
 
 <svelte:window onkeydown={onKey} onscroll={onScrollBar} bind:innerWidth={vw} />
 
-<div class="min-w-0 bg-background px-[var(--gutter)] text-foreground" inert={openId !== null}>
+<div class="min-w-0 bg-background px-[var(--gutter)] text-foreground" inert={openId !== null} onclickcapture={noteOpened}>
   <h1 class="sr-only" tabindex="-1" bind:this={h1}>{title}</h1>
 
   

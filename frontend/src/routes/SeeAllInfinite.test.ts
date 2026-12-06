@@ -198,6 +198,31 @@ describe("SeeAll infinite scroll", () => {
     unmount();
     expect(history.scrollRestoration).toBe("auto");
   });
+  it("on: opening a tile keeps the browser's own scroll restore off, so Back is not undone by it", async () => {
+    history.replaceState({}, "", "/see-all?source=nhentai&q=cat");
+    const base = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "http://localhost");
+      if (url.pathname === "/api/search") {
+        const items = [1, 2].map((n) => ({ source: "nhentai", post_id: `1${n}`, title: `p1${n}`, thumb_url: `/t/1${n}`, tags: [] }));
+        return Promise.resolve(new Response(JSON.stringify({ sections: [{ id: "nhentai", items, next_page: null, pages: 1 }] }), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
+      return (base as typeof fetch)(input, init);
+    });
+    history.scrollRestoration = "auto";
+    tl = await import("@testing-library/svelte");
+    const { default: App } = await import("../App.svelte");
+    const { container } = tl.render(App);
+    await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(2));
+    expect(history.scrollRestoration).toBe("manual");
+    container.querySelector<HTMLElement>("a.open")!.click();
+    await vi.waitFor(() => expect(location.pathname).toMatch(/^\/web\/nhentai\//));
+    expect(history.scrollRestoration).toBe("manual");
+    history.back();
+    await vi.waitFor(() => expect(location.pathname).toBe("/see-all"));
+    await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(2));
+    expect(history.scrollRestoration).toBe("manual");
+  });
   it("on: nhentai, open a tile and go back, no new search request", async () => {
     history.replaceState({}, "", "/see-all?source=nhentai&q=cat");
     const searched: number[] = [];

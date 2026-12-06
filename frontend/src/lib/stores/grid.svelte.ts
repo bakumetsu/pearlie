@@ -23,11 +23,13 @@ export type GridSnapshot<T> = {
   scrollKey?: string | null;
   scrollOffset?: number;
   scrollSig?: string;
+  scrollOpened?: string | null;
 };
 
 // Where the page was: window scroll `y`, plus the first visible item (`key`, `offset` px above its top).
 // `sig` = `mode|zoom|width`; the same sig means `y` is still exact, else the key is used.
-export type ScrollPlace = { y: number; key: string | null; offset: number; sig: string };
+// `opened` = the tile the user opened when leaving (null when the list was left another way).
+export type ScrollPlace = { y: number; key: string | null; offset: number; sig: string; opened?: string | null };
 
 type Status = "idle" | "loading" | "done" | "error";
 
@@ -51,6 +53,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     scrollKey: null as string | null,
     scrollOffset: 0 as number,
     scrollSig: "" as string,
+    scrollOpened: null as string | null,
   });
 
   let requestToken = 0;
@@ -253,6 +256,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     state.scrollKey = p.key;
     state.scrollOffset = p.offset;
     state.scrollSig = p.sig;
+    state.scrollOpened = p.opened ?? null;
   }
 
   function clearScroll() {
@@ -260,6 +264,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     state.scrollKey = null;
     state.scrollOffset = 0;
     state.scrollSig = "";
+    state.scrollOpened = null;
   }
 
   function markCrossed() {
@@ -347,6 +352,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
       scrollKey: state.scrollKey,
       scrollOffset: state.scrollOffset,
       scrollSig: state.scrollSig,
+      scrollOpened: state.scrollOpened,
     };
   }
 
@@ -363,6 +369,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     state.scrollKey = snap.scrollKey ?? null;
     state.scrollOffset = snap.scrollOffset ?? 0;
     state.scrollSig = snap.scrollSig ?? "";
+    state.scrollOpened = snap.scrollOpened ?? null;
     state.status = "done";
   }
 
@@ -390,6 +397,7 @@ export function createGrid<T>(keyOf: (t: T) => string, visible?: (t: T) => boole
     get scrollKey() { return state.scrollKey; },
     get scrollOffset() { return state.scrollOffset; },
     get scrollSig() { return state.scrollSig; },
+    get scrollOpened() { return state.scrollOpened; },
     get ids() { return shown().map(keyOf); },
     open,
     seed,
