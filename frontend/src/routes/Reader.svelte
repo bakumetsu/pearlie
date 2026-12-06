@@ -19,7 +19,7 @@
 	import SfwEye from "../lib/shell/SfwEye.svelte";
 	import { createAutoHide, createMoveGuard, keyShowsChrome } from "../lib/reader/autohide";
 	import { createProgress } from "../lib/reader/progress";
-	import { loadSettings, saveSettings, type Settings } from "../lib/reader/settings";
+	import { loadReaderSettings, saveReaderSettings, type Settings } from "../lib/reader/settings";
 	import {
 		clampPage,
 		bookStart,
@@ -137,7 +137,7 @@
 
 	function setSettings(patch: Partial<Settings>) {
 		settings = { ...settings, ...patch };
-		saveSettings(settings);
+		saveReaderSettings(api, settings);
 	}
 
 	const FITS: Fit[] = ["width", "height", "both", "actual"];
@@ -165,6 +165,7 @@
 
 	// ── loading ────────────────────────────────────────────────────────
 	let loadToken = 0;
+	let settingsLoaded = false;
 	async function load() {
 		const token = ++loadToken;
 		progress.flush();
@@ -179,9 +180,15 @@
 		books = [];
 		notice = null;
 		saveItem = null;
-		setSettings({ zoom: 100 });
+		// A reset, not a choice: do not save it.
+		settings = { ...settings, zoom: 100 };
 
 		try {
+			if (!settingsLoaded) {
+				settings = { ...(await loadReaderSettings(api)), zoom: 100 };
+				if (token !== loadToken) return;
+				settingsLoaded = true;
+			}
 			const d = await source.load();
 			if (token !== loadToken) return;
 			title = d.title;
@@ -343,7 +350,6 @@
 
 	// ── lifecycle ──────────────────────────────────────────────────────
 	onMount(() => {
-		settings = loadSettings();
 		hide.poke();
 		window.addEventListener("keydown", onKey);
 		window.addEventListener("pointermove", onPointer);

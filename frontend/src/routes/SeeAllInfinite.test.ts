@@ -190,6 +190,39 @@ describe("SeeAll infinite scroll", () => {
     expect(requested).toEqual([1, 2, 3]);
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1234);
   });
+  it("on: the browser's own scroll restore is off while the list is shown, back on after", async () => {
+    history.scrollRestoration = "auto";
+    const { container, unmount } = await firstPage();
+    expect(container.querySelectorAll("a.tile").length).toBe(2);
+    expect(history.scrollRestoration).toBe("manual");
+    unmount();
+    expect(history.scrollRestoration).toBe("auto");
+  });
+  it("on: opening a tile keeps the browser's own scroll restore off, so Back is not undone by it", async () => {
+    history.replaceState({}, "", "/see-all?source=nhentai&q=cat");
+    const base = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "http://localhost");
+      if (url.pathname === "/api/search") {
+        const items = [1, 2].map((n) => ({ source: "nhentai", post_id: `1${n}`, title: `p1${n}`, thumb_url: `/t/1${n}`, tags: [] }));
+        return Promise.resolve(new Response(JSON.stringify({ sections: [{ id: "nhentai", items, next_page: null, pages: 1 }] }), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
+      return (base as typeof fetch)(input, init);
+    });
+    history.scrollRestoration = "auto";
+    tl = await import("@testing-library/svelte");
+    const { default: App } = await import("../App.svelte");
+    const { container } = tl.render(App);
+    await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(2));
+    expect(history.scrollRestoration).toBe("manual");
+    container.querySelector<HTMLElement>("a.open")!.click();
+    await vi.waitFor(() => expect(location.pathname).toMatch(/^\/web\/nhentai\//));
+    expect(history.scrollRestoration).toBe("manual");
+    history.back();
+    await vi.waitFor(() => expect(location.pathname).toBe("/see-all"));
+    await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(2));
+    expect(history.scrollRestoration).toBe("manual");
+  });
   it("on: nhentai, open a tile and go back, no new search request", async () => {
     history.replaceState({}, "", "/see-all?source=nhentai&q=cat");
     const searched: number[] = [];
@@ -222,5 +255,40 @@ describe("SeeAll infinite scroll", () => {
     await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(6));
     await new Promise((r) => setTimeout(r, 50));
     expect(searched).toEqual([1, 2, 3]);
+  });
+  it("on: nhentai Popular mode, open a tile and go back, the kept list stays (no new search request)", async () => {
+    history.replaceState({}, "", "/see-all?source=nhentai&order=popular-today");
+    const searched: string[] = [];
+    const base = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "http://localhost");
+      const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
+      if (url.pathname === "/api/search/filters") return ok({ sources: { nhentai: { order: ["newest", "popular-today"], rating: [], order_blocked_when: null } } });
+      if (url.pathname === "/api/search") {
+        const p = Number(url.searchParams.get("page") ?? "1");
+        searched.push(`${p}:${url.searchParams.get("order") ?? ""}`);
+        const items = [1, 2].map((n) => ({ source: "nhentai", post_id: `${p}${n}`, title: `p${p}${n}`, thumb_url: `/t/${p}${n}`, tags: [] }));
+        return ok({ sections: [{ id: "nhentai", items, next_page: p < 3 ? p + 1 : null, pages: 3 }] });
+      }
+      return (base as typeof fetch)(input, init);
+    });
+    tl = await import("@testing-library/svelte");
+    const { default: App } = await import("../App.svelte");
+    const { container } = tl.render(App);
+    await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(2));
+    nearEnd();
+    await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(4));
+    nearEnd();
+    await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(6));
+    expect(searched).toEqual(["1:popular-today", "2:popular-today", "3:popular-today"]);
+    const seeAll = location.pathname + location.search;
+
+    container.querySelector<HTMLElement>("a.open")!.click();
+    await vi.waitFor(() => expect(location.pathname).toMatch(/^\/web\/nhentai\//));
+    history.back();
+    await vi.waitFor(() => expect(location.pathname + location.search).toBe(seeAll));
+    await vi.waitFor(() => expect(container.querySelectorAll(".tile.web").length).toBe(6));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(searched).toEqual(["1:popular-today", "2:popular-today", "3:popular-today"]);
   });
 });

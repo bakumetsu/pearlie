@@ -55,6 +55,17 @@ describe("grid scroll place", () => {
     expect(grid.scrollSig).toBe("");
   });
 
+  it("setScroll keeps the opened tile through a snapshot; a leave without one drops it", () => {
+    const grid = createGrid(keyOf);
+    grid.setScroll({ y: 10, key: "a", offset: 2, sig: "s", opened: "web:7" });
+    expect(grid.scrollOpened).toBe("web:7");
+    const snap = grid.snapshot();
+    grid.setScroll({ y: 10, key: "a", offset: 2, sig: "s" });
+    expect(grid.scrollOpened).toBeNull();
+    grid.restoreSnapshot(snap);
+    expect(grid.scrollOpened).toBe("web:7");
+  });
+
   it("loadMore over 5,000 items keeps seenKeys right (no cap)", async () => {
     const grid = createGrid(keyOf);
     const loader = vi.fn(async (p: number) => page(p, 100));

@@ -219,6 +219,27 @@
     return true;
   }
 
+  // The key of the tile that holds `node` (an element inside a cell), for "which tile did the user open".
+  export function keyOfNode(node: Element | null): string | undefined {
+    const cell = node?.closest?.(".vcell");
+    const pos = Number(cell?.getAttribute("aria-posinset"));
+    return pos > 0 ? layout.keyAt(pos - 1) : undefined;
+  }
+
+  // Bring a tile fully into the band below `inset` px (a sticky header). On screen already: left alone. Else centered in the band.
+  export function ensureInView(key: string, inset = 0): boolean {
+    const i = built ? layout.indexOf(key) : -1;
+    const r = i >= 0 ? layout.rect(i) : undefined;
+    if (!r || !el) return false;
+    const vh = window.innerHeight || 800;
+    const top = -el.getBoundingClientRect().top;
+    if (r.y >= top + inset && r.y + r.h <= top + vh) return true;
+    const band = Math.max(0, vh - inset);
+    window.scrollTo(0, Math.max(0, pageTop() + r.y + r.h / 2 - inset - band / 2));
+    computeWindow();
+    return true;
+  }
+
   // The rendered range changes only when its first or last index (or the layout) changes.
   function computeWindow() {
     if (!built || !el) return;

@@ -21,7 +21,7 @@
     const el =
       content?.querySelector<HTMLElement>('[aria-checked="true"]:not(:disabled), [aria-pressed="true"]:not(:disabled)') ??
       content?.querySelector<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled)");
-    el?.focus();
+    el?.focus({ preventScroll: true });
   }
 </script>
 

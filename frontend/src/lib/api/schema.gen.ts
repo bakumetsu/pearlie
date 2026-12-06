@@ -1260,6 +1260,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reader-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reader Settings */
+        get: operations["get_reader_settings_api_reader_settings_get"];
+        /** Put Reader Settings */
+        put: operations["put_reader_settings_api_reader_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/options": {
         parameters: {
             query?: never;
@@ -2743,6 +2761,40 @@ export interface components {
             page: number;
             /** Completed */
             completed: boolean;
+        };
+        /** ReaderSettings */
+        ReaderSettings: {
+            /** Mode */
+            mode?: ("single" | "spread" | "scroll") | null;
+            /**
+             * Fit
+             * @default both
+             * @enum {string}
+             */
+            fit: "width" | "height" | "both" | "actual";
+            /**
+             * Dir
+             * @default ltr
+             * @enum {string}
+             */
+            dir: "ltr" | "rtl";
+            /**
+             * Zoom
+             * @default 100
+             */
+            zoom: number;
+            /**
+             * Turn
+             * @default slide
+             * @enum {string}
+             */
+            turn: "none" | "slide" | "swipe";
+        };
+        /** ReaderSettingsState */
+        ReaderSettingsState: {
+            /** Stored */
+            stored: boolean;
+            settings: components["schemas"]["ReaderSettings"];
         };
         /** RecommendItem */
         RecommendItem: {
@@ -5959,6 +6011,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reader_settings_api_reader_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReaderSettingsState"];
+                };
+            };
+        };
+    };
+    put_reader_settings_api_reader_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReaderSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReaderSettings"];
                 };
             };
             /** @description Validation Error */
