@@ -71,6 +71,7 @@ describe("SeeAll nhentai, measured width", () => {
 
   for (const inf of [false, true]) {
     for (const m of ["grid", "wall", "masonry", "list"]) {
+      // T-533: infinite wall holds the open last row back while more pages follow, so fewer than 25 tiles show.
       it(`draws the tiles (${inf ? "infinite" : "paged"}, ${m})`, async () => {
         infinite = inf;
         mode = m;
@@ -78,7 +79,7 @@ describe("SeeAll nhentai, measured width", () => {
         const { default: App } = await import("../App.svelte");
         const r = tl.render(App);
         // The list rows are tall, so the window holds the first rows only.
-        await vi.waitFor(() => expect(r.container.querySelectorAll(".tile").length).toBeGreaterThanOrEqual(m === "list" ? 10 : 25));
+        await vi.waitFor(() => expect(r.container.querySelectorAll(".tile").length).toBeGreaterThanOrEqual(m === "list" ? 10 : inf && m === "wall" ? 15 : 25));
       });
     }
   }

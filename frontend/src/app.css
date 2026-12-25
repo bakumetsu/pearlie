@@ -258,3 +258,15 @@ html[data-sfw="on"] video:not([data-sfw-shown]) {
     animation: none !important;
   }
 }
+
+/*
+ * T-533: iOS zooms the page when a text field under 16 px gets focus, and keeps the zoom.
+ * Unlayered on purpose: it must beat the text-sm utilities. Touch screens only; user zoom stays on.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

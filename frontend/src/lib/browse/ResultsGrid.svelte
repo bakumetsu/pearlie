@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, tick } from "svelte";
+  import { untrack, tick, flushSync } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import Tile from "../components/Tile.svelte";
   import type { LibraryItem, WebItem } from "../api/client";
@@ -24,7 +24,8 @@
   }
 
   let {
-    items,
+    items: allItems,
+    holdTail = false,
     mode,
     zoom,
     loading,
@@ -42,6 +43,8 @@
     badgeIcon,
   }: {
     items: Item[];
+    // More pages follow: the open last wall row is held back, so a page that closes it never resizes tiles on screen.
+    holdTail?: boolean;
     mode: Mode;
     zoom: number;
     loading: boolean;
@@ -72,6 +75,22 @@
 
   // 16:9 video cells are wider, so a row holds 4-5.
   const size = $derived(zoomSize(mode, zoom) * (landscape && mode === "grid" ? 1.6 : 1));
+
+  // A landing key (reload at ?at=, Back) may sit in the held last row: scrollToKey then opens the hold.
+  // holdFloor: the shown count when a landing opened the row; the hold never hides an item below it.
+  let holdFloor = $state(0);
+  let holdFirst: string | undefined;
+  $effect(() => {
+    const first = allItems.length ? keyOf(allItems[0]) : undefined;
+    if (holdFloor && (!holdTail || allItems.length < holdFloor || first !== holdFirst)) holdFloor = 0;
+  });
+
+  const items = $derived.by(() => {
+    if (!holdTail || mode !== "wall" || width <= 0 || allItems.length === 0) return allItems;
+    const rows = wallRows(allItems.map(itemAspect), width, size, WALL_GAP);
+    if (rows.length <= 1) return allItems;
+    return allItems.slice(0, Math.max(rows[rows.length - 1][0], holdFloor));
+  });
 
   // ---- unmeasured-width fallback: today's flow layout over the first items ----
   const flowItems = $derived(items.slice(0, FLOW_COUNT));
@@ -204,6 +223,11 @@
   // With `offset` the tile top lands `offset` px below the screen top. Without it the tile is
   // left alone when it is on screen, else centered.
   export function scrollToKey(key: string, offset?: number): boolean {
+    if (holdTail && built && layout.indexOf(key) < 0 && allItems.some((it) => keyOf(it) === key)) {
+      holdFirst = keyOf(allItems[0]);
+      holdFloor = allItems.length;
+      flushSync();
+    }
     const i = built ? layout.indexOf(key) : -1;
     const r = i >= 0 ? layout.rect(i) : undefined;
     if (!r || !el) return false;
@@ -284,9 +308,6 @@
     if (pending.size === 0 || !built || !el) return;
     const top = -el.getBoundingClientRect().top;
     const bottom = top + (window.innerHeight || 800);
-    const anchor = layout.range(top, bottom)[0];
-    const anchorKey = anchor ? layout.keyAt(anchor.index) : undefined;
-    const y0 = anchor?.rect.y ?? 0;
     let applied = false;
     for (const [key, aspect] of [...pending]) {
       const i = layout.indexOf(key);
@@ -296,6 +317,14 @@
         continue;
       }
       if (r.y + r.h > top && r.y < bottom) continue;
+      // T-533: a fix-up above the screen would shift tiles that are on screen (wall: later rows reflow;
+      // masonry: the rest of one column), and no scrollBy can hold them all (on iOS it also jumps a
+      // momentum scroll). So it is dropped: that tile keeps its estimated box (the picture is cropped
+      // to it) until the next full layout build. A fix-up below the screen moves nothing visible.
+      if (r.y + r.h <= top) {
+        pending.delete(key);
+        continue;
+      }
       layout.applyAspect(i, aspect);
       pending.delete(key);
       applied = true;
@@ -303,10 +332,6 @@
     if (!applied) return;
     ver++;
     total = layout.total;
-    // Keep the first visible tile where it was when the change happened above it.
-    const j = anchorKey ? layout.indexOf(anchorKey) : -1;
-    const y1 = j >= 0 ? layout.rect(j)?.y : undefined;
-    if (y1 !== undefined && y1 !== y0) window.scrollBy?.(0, y1 - y0);
   }
 
   // ---- caption metrics: measured once from one rendered caption, again when the zoom changes ----

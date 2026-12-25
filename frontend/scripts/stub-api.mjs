@@ -41,6 +41,8 @@ const webItem = (source, color, n) => ({
   blur: null,
   gif_url: null,
 });
+// Other sources: created on first PUT from the images defaults.
+const viewOther = {};
 let viewImages = { mode: "grid", per_page: 60, zoom: 3, per_page_options: [60], per_page_max: 200, modes: ["grid", "wall", "masonry", "list"] };
 // Scenarios: ok, partial (Gelbooru failed), slow (Rule34 late: pending on the first call), failed, empty, loading (never answers).
 // Set with /__merged?mode=<name>; the default is ok.
@@ -153,11 +155,14 @@ export function createStub() {
         key = { ...key, state: "expired", expires_at: new Date(Date.now() - 2 * 3600e3).toISOString() };
         return send(200, { ok: true });
       }
-      // View settings (wall overlay shots): stash_images only, kept in memory; PUT merges the body.
-      if (url.pathname === "/api/view-settings" && req.method === "GET") return send(200, { sources: { stash_images: viewImages } });
-      if (url.pathname === "/api/view-settings/stash_images" && req.method === "PUT") {
-        viewImages = { ...viewImages, ...JSON.parse(body || "{}") };
-        return send(200, viewImages);
+      // View settings (wall overlay shots): kept in memory; PUT merges the body.
+      if (url.pathname === "/api/view-settings" && req.method === "GET") return send(200, { sources: { stash_images: viewImages, ...viewOther } });
+      const vs = url.pathname.match(/^\/api\/view-settings\/([a-z_]+)$/);
+      if (vs && req.method === "PUT") {
+        const cur = vs[1] === "stash_images" ? viewImages : (viewOther[vs[1]] ?? { ...viewImages });
+        const next = { ...cur, ...JSON.parse(body || "{}") };
+        if (vs[1] === "stash_images") viewImages = next; else viewOther[vs[1]] = next;
+        return send(200, next);
       }
       if (url.pathname === "/__merged") {
         mergedMode = url.searchParams.get("mode") ?? "ok";
