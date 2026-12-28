@@ -13,6 +13,8 @@ describe("SeeAll infinite scroll", () => {
   let failPage: number | null;
   let blurPage1: boolean;
   let limitNotice: boolean;
+  let holdPage2: ((v: void) => void) | null;
+  let gate: Promise<void> | null;
   let tl: typeof import("@testing-library/svelte");
   let observers: { cb: (e: Entries) => void; live: boolean }[];
 
@@ -52,6 +54,8 @@ describe("SeeAll infinite scroll", () => {
     failPage = null;
     blurPage1 = false;
     limitNotice = false;
+    holdPage2 = null;
+    gate = null;
     globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "http://localhost");
       const json = (body: unknown, status = 200) =>
@@ -62,6 +66,7 @@ describe("SeeAll infinite scroll", () => {
       if (url.pathname.startsWith("/api/library/")) {
         const p = Number(url.searchParams.get("page") ?? "1");
         requested.push(p);
+        if (p === 2 && gate) return gate.then(() => json({ items: [tile("2a"), tile("2b")], page: 2, page_size: 60, total: 6, pages: 3, next_page: 3 }));
         if (p === failPage) {
           failPage = null;
           return json({ error: { code: "boom", message: "boom" } }, 500);
@@ -124,6 +129,17 @@ describe("SeeAll infinite scroll", () => {
     // The list ends with a quiet note, never silently and never with Retry
     expect(tl.screen.getByTestId("end-note").textContent).toBe("End of results");
     expect(tl.screen.queryByText("Retry")).toBeNull();
+  });
+
+  it("on: a visible spinner shows while the next page loads and goes when it lands", async () => {
+    gate = new Promise<void>((r) => { holdPage2 = r; });
+    const { container } = await firstPage();
+    expect(container.querySelector('[data-testid="more-spinner"]')).toBeNull();
+    nearEnd();
+    await vi.waitFor(() => expect(container.querySelector('[data-testid="more-spinner"]')).toBeTruthy());
+    holdPage2?.();
+    await vi.waitFor(() => expect(container.querySelectorAll("a.tile").length).toBe(4));
+    expect(container.querySelector('[data-testid="more-spinner"]')).toBeNull();
   });
 
   it("on: a site page limit ends the list with a limit note, no Retry", async () => {

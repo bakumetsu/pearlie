@@ -298,6 +298,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(DebugKeyGuard)  # inside HostGuard: the Host check runs first
     app.add_middleware(HostGuard)
     app.add_middleware(SecurityHeaders)
+    app.add_middleware(logs.ListTiming)  # outermost: arrival time of a list request
     app.state.settings = settings
     app.state.update_root = runner.LAYOUT_ROOT
     app.state.update_run = subprocess.run

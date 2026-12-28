@@ -14,7 +14,7 @@ import time
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote, quote_plus, urlsplit
+from urllib.parse import parse_qs, quote, quote_plus, urlsplit
 
 import httpx
 
@@ -596,3 +596,82 @@ def install_http_hooks(client: httpx.Client, site: str, save: bool = False) -> h
 
     client.send = send  # type: ignore[method-assign]
     return client
+
+
+# -- list request timing (T-534) ---------------------------------------------
+
+_timing_log = logging.getLogger("pearlie.timing")
+TIMED_PATHS = ("/api/search",)
+_timing: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
+    "pearlie_list_timing", default=None
+)
+
+
+def timing_step(name: str, ms: float) -> None:
+    """Add one named wait step (ms) to the running list request; no-op outside one."""
+    cur = _timing.get()
+    if cur is not None:
+        cur["steps"].append(f"{name}={ms:.0f}")
+
+
+def timing_start() -> None:
+    """The handler thread began: store the lag since the request arrived."""
+    cur = _timing.get()
+    if cur is not None and cur["lag"] is None:
+        cur["lag"] = (time.perf_counter() - cur["t0"]) * 1000
+
+
+class ListTiming:
+    """ASGI middleware: one INFO line per list request with arrival, total ms and steps.
+
+    Logs the path, the page number and the source ids only; never the query text.
+    """
+
+    def __init__(self, app) -> None:  # type: ignore[no-untyped-def]
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:  # type: ignore[no-untyped-def]
+        if scope["type"] != "http" or scope["path"] not in TIMED_PATHS:
+            await self.app(scope, receive, send)
+            return
+        cur: dict = {"t0": time.perf_counter(), "lag": None, "steps": [], "status": 0}
+        arrived = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        token = _timing.set(cur)
+        done = False
+
+        def finish(note: str = "") -> None:
+            nonlocal done
+            if done:
+                return
+            done = True
+            total = (time.perf_counter() - cur["t0"]) * 1000
+            qs = parse_qs(scope.get("query_string", b"").decode("latin-1"))
+            page = (qs.get("page") or ["1"])[0][:6]
+            srcs = (qs.get("sources") or [""])[0][:80]
+            lag = cur["lag"]
+            _timing_log.info(
+                "LIST %s page=%s sources=%s arrived=%s status=%s total_ms=%.0f "
+                "lag_ms=%s steps=[%s]%s",
+                scope["path"],
+                page,
+                srcs,
+                arrived,
+                cur["status"],
+                total,
+                "none" if lag is None else f"{lag:.0f}",
+                " ".join(cur["steps"]),
+                note,
+            )
+
+        async def wrapped(message) -> None:  # type: ignore[no-untyped-def]
+            if message["type"] == "http.response.start":
+                cur["status"] = message["status"]
+            await send(message)
+            if message["type"] == "http.response.body" and not message.get("more_body"):
+                finish()
+
+        try:
+            await self.app(scope, receive, wrapped)
+        finally:
+            finish(" aborted=1")  # no-op when the answer completed
+            _timing.reset(token)

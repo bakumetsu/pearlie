@@ -777,6 +777,7 @@
         </div>
       {:else if grid.hasNext}
         <div class="min-h-11 p-4 text-center" data-testid="more-sentinel" bind:this={sentinelEl}>
+          {#if grid.more === "loading"}<span class="inline-block size-6 animate-spin rounded-full border-[3px] border-muted-foreground/30 border-t-muted-foreground motion-reduce:animate-none" data-testid="more-spinner" aria-hidden="true"></span>{/if}
           <span class="sr-only" role="status">{grid.more === "loading" ? "Loading more" : ""}</span>
         </div>
       {:else if grid.items.length > 0}
