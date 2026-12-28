@@ -42,6 +42,16 @@ describe("createApi", () => {
     );
   });
 
+  it("a search request sends X-Sent-At as epoch ms and nothing else extra", async () => {
+    const fakeFetch = vi.fn().mockResolvedValue(ok({ sections: [] }));
+    const api = createApi("", fakeFetch);
+    const before = Date.now();
+    await api.search({ q: "" });
+    const headers = (fakeFetch.mock.calls[0]![1] as RequestInit).headers as Record<string, string>;
+    expect(Object.keys(headers)).toEqual(["X-Sent-At"]);
+    expect(Number(headers["X-Sent-At"])).toBeGreaterThanOrEqual(before);
+  });
+
   it("every search request carries the safe flag", async () => {
     const fakeFetch = vi.fn().mockResolvedValue(ok({ sections: [] }));
     const api = createApi("", fakeFetch);

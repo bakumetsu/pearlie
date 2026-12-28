@@ -605,6 +605,20 @@ TIMED_PATHS = ("/api/search",)
 _timing: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
     "pearlie_list_timing", default=None
 )
+_last_arrival: dict[str, float] = {}  # path -> time.monotonic() of the previous arrival
+MAX_TRANSIT_MS = 24 * 3600 * 1000  # a sent-at further away than a day is not a clock, drop it
+
+
+def _sent_at_ms(scope) -> int | None:  # type: ignore[no-untyped-def]
+    """The X-Sent-At header as epoch ms, or None when it is missing or not a number."""
+    for name, value in scope.get("headers") or []:
+        if name == b"x-sent-at":
+            try:
+                v = int(value.decode("latin-1").strip())
+            except ValueError:
+                return None
+            return v if v > 0 else None
+    return None
 
 
 def timing_step(name: str, ms: float) -> None:
@@ -635,7 +649,18 @@ class ListTiming:
             await self.app(scope, receive, send)
             return
         cur: dict = {"t0": time.perf_counter(), "lag": None, "steps": [], "status": 0}
-        arrived = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        now = datetime.now()
+        arrived = now.strftime("%H:%M:%S.%f")[:-3]
+        mono = time.monotonic()
+        prev = _last_arrival.get(scope["path"])
+        _last_arrival[scope["path"]] = mono
+        gap = "" if prev is None else f" gap_s={mono - prev:.1f}"
+        sent = _sent_at_ms(scope)
+        transit = ""
+        if sent is not None:
+            ms = now.timestamp() * 1000 - sent
+            if abs(ms) < MAX_TRANSIT_MS:
+                transit = f" transit_ms={ms:.0f}"
         token = _timing.set(cur)
         done = False
 
@@ -651,7 +676,7 @@ class ListTiming:
             lag = cur["lag"]
             _timing_log.info(
                 "LIST %s page=%s sources=%s arrived=%s status=%s total_ms=%.0f "
-                "lag_ms=%s steps=[%s]%s",
+                "lag_ms=%s steps=[%s]%s%s%s",
                 scope["path"],
                 page,
                 srcs,
@@ -660,6 +685,8 @@ class ListTiming:
                 total,
                 "none" if lag is None else f"{lag:.0f}",
                 " ".join(cur["steps"]),
+                gap,
+                transit,
                 note,
             )
 

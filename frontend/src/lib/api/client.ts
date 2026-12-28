@@ -345,7 +345,8 @@ export function createApi(baseUrl = "", f: typeof fetch = (...a) => fetch(...a))
           // The server drops the safe-mode posts; unknown value fails closed.
           safe: (sfw?.on ?? true) ? "1" : "0",
         }),
-        undefined,
+        // T-534: send time only, so the server log can show how long the request travelled
+        { headers: { "X-Sent-At": String(Date.now()) } },
         signal,
       );
     },

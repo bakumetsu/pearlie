@@ -50,3 +50,40 @@ def test_throttle_wait_is_a_step():
     finally:
         logs._timing.reset(token)  # pyright: ignore[reportPrivateUsage]
     assert any(x.startswith("rule34.throttle_wait=") for x in cur["steps"])
+
+
+def _lines(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == "pearlie.timing"]
+
+
+def test_gap_s_marks_time_since_the_previous_arrival(tmp_path, caplog):
+    """First request has no gap_s; the next one has it."""
+    from app import logs
+
+    logs._last_arrival.clear()  # pyright: ignore[reportPrivateUsage]
+    client = make_client(tmp_path, lambda r: httpx.Response(200, json=load("search")))
+    with caplog.at_level(logging.INFO, logger="pearlie.timing"):
+        client.get("/api/search?q=a&sources=danbooru&page=1")
+        client.get("/api/search?q=b&sources=danbooru&page=1")
+    first, second = _lines(caplog)
+    assert "gap_s=" not in first
+    assert "gap_s=" in second
+
+
+def test_transit_ms_from_sent_at_header(tmp_path, caplog):
+    """A valid X-Sent-At gives transit_ms; a missing or bad one gives nothing."""
+    import time
+
+    client = make_client(tmp_path, lambda r: httpx.Response(200, json=load("search")))
+    url = "/api/search?q=a&sources=danbooru&page=1"
+    with caplog.at_level(logging.INFO, logger="pearlie.timing"):
+        client.get(url, headers={"X-Sent-At": str(int(time.time() * 1000) - 15000)})
+        client.get(url, headers={"X-Sent-At": "abc"})
+        client.get(url, headers={"X-Sent-At": "1"})
+        client.get(url)
+    ok, bad, old, none = _lines(caplog)
+    transit = int(ok.split("transit_ms=")[1].split()[0])
+    assert 14000 < transit < 20000
+    assert "transit_ms=" not in bad
+    assert "transit_ms=" not in old
+    assert "transit_ms=" not in none
