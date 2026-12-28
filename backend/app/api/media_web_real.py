@@ -217,6 +217,48 @@ async def web_media(request: Request, source: str, post_id: str, kind: str) -> R
         raise
 
 
+_TOTALS: OrderedDict[str, str] = OrderedDict()
+_TOTALS_MAX = 256
+
+
+def _log_range(
+    src: Source, url: str, request: Request, upstream: httpx.Response, sent: int
+) -> None:
+    """One line per Range request: what the player asked, what the site and we answered.
+
+    Normal 206 answers go to DEBUG. A 416, a 200 to a Range request, any other refusal, or a
+    Content-Range total that differs from an earlier answer for the same file go to INFO.
+    """
+    rng = request.headers.get("range")
+    if rng is None:
+        return
+    path = urlparse(url).path  # never the query string
+    crange = upstream.headers.get("content-range", "-")
+    total = crange.rpartition("/")[2] if "/" in crange else ""
+    changed = False
+    if total and total != "*":
+        key = f"{src.id}{path}"
+        old = _TOTALS.get(key)
+        changed = old is not None and old != total
+        _TOTALS[key] = total
+        _TOTALS.move_to_end(key)
+        while len(_TOTALS) > _TOTALS_MAX:
+            _TOTALS.popitem(last=False)
+    odd = upstream.status_code != 206 or sent != 206 or changed
+    logger.log(
+        logging.INFO if odd else logging.DEBUG,
+        "range %s%s ask=%s site=%d content-range=%s content-length=%s sent=%d%s",
+        src.id,
+        path,
+        rng,
+        upstream.status_code,
+        crange,
+        upstream.headers.get("content-length", "-"),
+        sent,
+        " TOTAL-CHANGED" if changed else "",
+    )
+
+
 def _stream_media(request: Request, src: Source, url: str, slot: Slot) -> Response:
     client: httpx.Client = src._client  # type: ignore[attr-defined]
     try:
@@ -234,6 +276,7 @@ def _stream_media(request: Request, src: Source, url: str, slot: Slot) -> Respon
         # a seek past the end: answer the player as the site did, not as an error
         upstream.close()
         slot.finish(None)
+        _log_range(src, url, request, upstream, 416)
         headers = {"Cache-Control": "no-store"}
         if "content-range" in upstream.headers:
             headers["Content-Range"] = upstream.headers["content-range"]
@@ -241,6 +284,7 @@ def _stream_media(request: Request, src: Source, url: str, slot: Slot) -> Respon
     if status not in (200, 206) or not media_type.startswith(("image/", "video/")):
         upstream.close()
         slot.finish(None if status in (200, 206) else status, _retry_after(upstream))
+        _log_range(src, url, request, upstream, {404: 404, 429: 429}.get(status, 502))
         if status == 404:
             raise ApiError(404, "not_found", "Media not found")
         if status == 429:
@@ -255,6 +299,7 @@ def _stream_media(request: Request, src: Source, url: str, slot: Slot) -> Respon
         if h in upstream.headers:
             headers["-".join(w.capitalize() for w in h.split("-"))] = upstream.headers[h]
     video = media_type.startswith("video/")
+    _log_range(src, url, request, upstream, status)
     body = SlotBody(
         upstream,
         slot,
