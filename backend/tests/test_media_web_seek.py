@@ -61,3 +61,53 @@ def test_seek_after_cancelled_read_is_exact(tmp_path):
     assert r.content == VIDEO[500_000:]
     again = client.get(URL)
     assert again.status_code == 200 and again.content == VIDEO
+
+
+def _records(caplog):
+    return [
+        r for r in caplog.records if r.name == "pearlie.media_web" and r.msg.startswith("range")
+    ]
+
+
+def test_range_log_levels_and_no_query(tmp_path, caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG, logger="pearlie.media_web")
+    client = TestClient(_app(tmp_path, _video_handler([])))
+    client.get(URL + "?prio=focus", headers={"Range": "bytes=10-19"})
+    client.get(URL, headers={"Range": f"bytes={len(VIDEO)}-"})
+    client.get(URL)  # no Range: no line
+    ok, past = _records(caplog)
+    assert ok.levelno == logging.DEBUG
+    text = ok.getMessage()
+    assert "ask=bytes=10-19" in text and "site=206" in text and "sent=206" in text
+    assert f"content-range=bytes 10-19/{len(VIDEO)}" in text and "content-length=10" in text
+    assert "prio" not in text and "?" not in text
+    assert past.levelno == logging.INFO
+    assert "site=416" in past.getMessage() and "sent=416" in past.getMessage()
+
+
+def test_range_log_flags_200_and_changed_total(tmp_path, caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG, logger="pearlie.media_web")
+    state = {"total": 1000}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host != "cdn.donmai.us":
+            return httpx.Response(200, json=_post(file_url="https://cdn.donmai.us/original/7.mp4"))
+        head = {"content-type": "video/mp4"}
+        if request.headers.get("range") == "bytes=0-4":
+            return stream_response(200, b"12345", head)  # a site that ignores Range
+        t = state["total"]
+        return stream_response(206, b"1234", {**head, "content-range": f"bytes 0-3/{t}"})
+
+    client = TestClient(_app(tmp_path, handler))
+    client.get(URL, headers={"Range": "bytes=0-4"})
+    client.get(URL, headers={"Range": "bytes=0-3"})
+    state["total"] = 2000
+    client.get(URL, headers={"Range": "bytes=0-3"})
+    full, first, changed = _records(caplog)
+    assert full.levelno == logging.INFO and "site=200" in full.getMessage()
+    assert first.levelno == logging.DEBUG
+    assert changed.levelno == logging.INFO and "TOTAL-CHANGED" in changed.getMessage()
