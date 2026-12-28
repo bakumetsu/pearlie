@@ -33,3 +33,20 @@ def test_cached_second_call_marks_cached_step(tmp_path, caplog):
         client.get(url)
     lines = [r.getMessage() for r in caplog.records if r.name == "pearlie.timing"]
     assert "danbooru.cached_or_joined=" in lines[-1]
+
+
+def test_throttle_wait_is_a_step():
+    """A throttle sleep inside a list request adds a throttle_wait step."""
+    from app import logs
+    from app.sources.throttle import Throttle
+
+    cur: dict = {"t0": 0.0, "lag": None, "steps": [], "status": 0}
+    token = logs._timing.set(cur)  # pyright: ignore[reportPrivateUsage]
+    try:
+        th = Throttle(1.0, sleep=lambda s: None, site="rule34")
+        th.reserve()
+        th.wait()
+        th.nap(0.25)
+    finally:
+        logs._timing.reset(token)  # pyright: ignore[reportPrivateUsage]
+    assert any(x.startswith("rule34.throttle_wait=") for x in cur["steps"])

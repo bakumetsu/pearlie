@@ -8,6 +8,8 @@ import threading
 import time
 from collections.abc import Callable
 
+from app import logs
+
 logger = logging.getLogger("pearlie.throttle")
 
 MAX_WAIT: float = 300.0
@@ -85,6 +87,7 @@ class Throttle:
         """Sleep `delay` seconds with the throttle's own sleep function."""
         logger.debug("THROTTLE site=%s wait=%.1fs", self._site, delay)
         self._sleep(delay)
+        logs.timing_step(f"{self._site}.throttle_wait", delay * 1000)
 
     def wait(self) -> None:
         """Block until the next slot, then advance."""
@@ -92,6 +95,7 @@ class Throttle:
         if delay > 0:
             logger.debug("THROTTLE site=%s wait=%.1fs", self._site, delay)
             self._sleep(delay)
+            logs.timing_step(f"{self._site}.throttle_wait", delay * 1000)
 
     def report(self, status: int, retry_after: float | None = None, floor: float = 0.0) -> None:
         """Record a response; raise pace on 429/503, ease on success.
