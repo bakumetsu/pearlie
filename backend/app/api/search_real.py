@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import time
 import typing
 
 from fastapi import APIRouter, Query, Request
 
+from app import logs
 from app.api.errors import ApiError
 from app.api.library_stash_real import fetch_stash_page
 from app.api.library_stump_real import fetch_book_page
@@ -105,7 +107,19 @@ def site_items(
         order,
         tuple(rating),
     )
-    return cache.get_or_join(ckey, lambda: src.search(tags, pg, size, order, rating))
+    ran = False
+
+    def fetch() -> SearchPage:
+        nonlocal ran
+        ran = True
+        return src.search(tags, pg, size, order, rating)
+
+    t0 = time.perf_counter()
+    try:
+        return cache.get_or_join(ckey, fetch)
+    finally:
+        kind = "fetch" if ran else "cached_or_joined"
+        logs.timing_step(f"{sid}.{kind}", (time.perf_counter() - t0) * 1000)
 
 
 def _web_thumb(post: Post) -> str:
@@ -205,6 +219,7 @@ def search(
     safe: bool | None = None,
 ) -> SearchResponse:
     """Search across configured sources and library sections."""
+    logs.timing_start()
     safe_on, allow_blurred = resolve_safe(request, safe)
     order_v = parse_order(order)
     rating_v = parse_rating(rating)
@@ -230,11 +245,14 @@ def search(
             # Stump search is full text: it gets only the title text. Tag terms read the walk.
             lib_q = " ".join(t.value for t in titles)
             lib_tags = others or None
+        t_lib = time.perf_counter()
         lib = (
             _library_section(request, sid, lib_q, page, page_size, multi, lib_tags)
             if sid in _LIBRARY
             else None
         )
+        if sid in _LIBRARY:
+            logs.timing_step(f"{sid}.library", (time.perf_counter() - t_lib) * 1000)
         if lib is not None:
             sections.append(lib)
         elif sid in source_map:
@@ -308,11 +326,13 @@ def search(
                             blur=blur,
                         )
                     )
+                t_db = time.perf_counter()
                 saved = JobStore(request.app.state.settings.db_path).saved_refs(
                     sid,
                     [p.post_id for p in visible],
                     {p.post_id: p.md5 for p in visible if p.md5},
                 )
+                logs.timing_step(f"{sid}.saved_refs", (time.perf_counter() - t_db) * 1000)
                 for it in items:
                     if isinstance(it, WebItem):
                         it.saved = saved.get(it.post_id)
