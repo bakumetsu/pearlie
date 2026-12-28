@@ -1,8 +1,10 @@
 """Web video seek: skip, overlap and cancelled ranges return the exact bytes."""
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
+from app.api import media_web_real
 from tests.test_media_stash_real import stream_response
 from tests.test_media_web_real import _app, _post
 
@@ -61,6 +63,14 @@ def test_seek_after_cancelled_read_is_exact(tmp_path):
     assert r.content == VIDEO[500_000:]
     again = client.get(URL)
     assert again.status_code == 200 and again.content == VIDEO
+
+
+@pytest.fixture(autouse=True)
+def _clear_totals():
+    """The size memory is module state: each test starts with none."""
+    media_web_real._TOTALS.clear()
+    yield
+    media_web_real._TOTALS.clear()
 
 
 def _records(caplog):
