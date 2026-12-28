@@ -46,6 +46,7 @@ _SOURCES: tuple[tuple[str, str], ...] = (
     ("pearlie.thumbcache", "browse"),
     ("pearlie.image_slots", "browse"),
     ("pearlie.discover_merge", "browse"),
+    ("pearlie.timing", "browse"),
     ("app.api.update", "update"),
     ("app.update", "update"),
 )
